@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612192304">
+<link rel="stylesheet" href="css/style.css?v=202612192315">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612192304"></script>
+<script type="module" src="js/app.js?v=202612192315"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -264,6 +264,20 @@
         <label class="btn-ghost file-btn">読み込み<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
       </div>
       <p class="hint">書き出した JSON は、ほかの端末で読み込んだり、AI に渡して分析してもらったりできます。</p>
+    </div>
+  </section>
+</div>
+
+<!-- ================= はじめる前に：答え方をえらぶ ================= -->
+<div class="sheet-overlay" id="inputOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
+    <header class="panel-head"><h2 id="inputTitle">どうやって答える？</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <p class="hint" id="inputWhat"></p>
+    <div class="input-pick" id="inputPick">
+      <button data-v="tap"><span class="ip-ico">🎹</span><span><b>画面の鍵盤</b><small>鍵盤のボタンをタップ（PCはキーボードでも）</small></span></button>
+      <button data-v="voice"><span class="ip-ico">🗣</span><span><b>声で</b><small>「ド」「レ」と声に出して答える</small></span></button>
+      <button data-v="midi" id="pickMidi"><span class="ip-ico">🔌</span><span><b>電子ピアノ（USB）</b><small>USBでつないだ鍵盤を弾く</small></span></button>
+      <button data-v="mic" id="pickMic"><span class="ip-ico">🎤</span><span><b>ピアノの音（マイク）</b><small>ピアノの近くで1音ずつ弾く。静かな部屋で</small></span></button>
     </div>
   </section>
 </div>

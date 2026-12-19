@@ -559,3 +559,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-unlocks li span { flex: none; width: 3.4em; color: var(--accent); }
 .gc-profile { margin: 0 0 8px; font-size: .82rem; line-height: 1.6; opacity: .85; }
 .seg.grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+.input-pick { display: grid; gap: 8px; margin-top: 10px; }
+.input-pick button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 14px;
+  border: var(--card-border); background: var(--chip-bg); color: var(--ink); font: inherit; cursor: pointer; position: relative; }
+.input-pick button b { display: block; font-size: 1rem; }
+.input-pick button small { display: block; font-size: .75rem; opacity: .75; margin-top: 2px; }
+.input-pick .ip-ico { font-size: 1.5rem; width: 1.8em; text-align: center; }
+.input-pick button.last { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--chip-bg)); }
+.input-pick button.last::after { content: '前回'; position: absolute; right: 12px; top: 10px; font-size: .68rem; font-weight: 900; color: var(--accent); }

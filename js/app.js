@@ -1,17 +1,17 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192304';
-import * as Q from './quiz.js?v=202612192304';
-import * as S from './store.js?v=202612192304';
-import { renderQuestion, viewFor } from './staff.js?v=202612192304';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192304';
-import * as ST from './stats.js?v=202612192304';
-import { DriveSync } from './sync.js?v=202612192304';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192304';
-import * as G from './gachan.js?v=202612192304';
-import { LINES } from './gachan-lines.js?v=202612192304';
-import * as K from './keyboard.js?v=202612192304';
-import { PianoMic, micSupported } from './mic.js?v=202612192304';
-import { Piano } from './audio.js?v=202612192304';
+import * as T from './theory.js?v=202612192315';
+import * as Q from './quiz.js?v=202612192315';
+import * as S from './store.js?v=202612192315';
+import { renderQuestion, viewFor } from './staff.js?v=202612192315';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192315';
+import * as ST from './stats.js?v=202612192315';
+import { DriveSync } from './sync.js?v=202612192315';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192315';
+import * as G from './gachan.js?v=202612192315';
+import { LINES } from './gachan-lines.js?v=202612192315';
+import * as K from './keyboard.js?v=202612192315';
+import { PianoMic, micSupported } from './mic.js?v=202612192315';
+import { Piano } from './audio.js?v=202612192315';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -310,8 +310,34 @@ $$('.quick .chip').forEach(b => b.addEventListener('click', () => {
   persistSettings();
   renderHome();
 }));
-$('#btnStart').addEventListener('click', () => startSession());
-$('#btnTA').addEventListener('click', () => startTimeAttack());
+/* はじめる前に答え方をえらぶ（前回の方法に印。押したらそのまま始まる） */
+let pickThen = null;
+function currentInput() { return settings.mode === 'voice' ? 'voice' : settings.input || 'tap'; }
+function chooseInput(what, fn) {
+  pickThen = fn;
+  $('#inputWhat').textContent = what.replace(/^(声で・|鍵盤で・|ピアノの音で・|声で答える・)/, '');
+  $('#pickMidi').hidden = !midiSupported();
+  $('#pickMic').hidden = !micSupported();
+  $$('#inputPick button').forEach(b => b.classList.toggle('last', b.dataset.v === currentInput()));
+  openSheet('#inputOverlay');
+  const last = $('#inputPick button.last');
+  if (last) last.focus({ preventScroll: true });
+}
+$('#inputPick').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || !pickThen) return;
+  const v = b.dataset.v;
+  if (v === 'voice') settings.input = 'voice';
+  else { settings.input = v; if (settings.mode === 'voice') settings.mode = 'see'; }
+  persistSettings();
+  const fn = pickThen;
+  pickThen = null;
+  closeSheets();
+  renderHome();
+  fn();   // タップの中で始める（音とマイクを使えるように）
+});
+$('#btnStart').addEventListener('click', () => chooseInput(presetText(), () => startSession()));
+$('#btnTA').addEventListener('click', () => chooseInput('タイムアタック（1分）・' + presetText().replace(/・\d+問$|・エンドレス$/, ''), () => startTimeAttack()));
 $('#btnSetup').addEventListener('click', () => { renderSetup(); openSheet('#setupOverlay'); });
 $('#btnStats').addEventListener('click', () => { renderStats(); openSheet('#statsOverlay'); });
 $('#btnSettings').addEventListener('click', () => { renderSettings(); openSheet('#settingsOverlay'); });
@@ -601,11 +627,11 @@ function startWeak() {
   }
   const pool = keys.map(k => { const [clef, id] = k.split(':'); return { clef, note: T.parseNote(id), key: k }; });
   const grand = pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
-  startSession({
+  chooseInput('苦手克服（まちがいが多い音を20問）', () => startSession({
     pool, weak: true, count: 20,
     score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
     mode: ear ? 'hear' : (settings.mode === 'hear' ? 'see' : settings.mode),
-  });
+  }));
 }
 $('#btnWeak').addEventListener('click', () => startWeak());
 
