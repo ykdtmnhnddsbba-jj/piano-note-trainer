@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchNoteName, normalize } from '../js/speech.js';
+import { matchNoteName, matchPitch, normalize } from '../js/speech.js';
 
 const L = { ド: 0, レ: 1, ミ: 2, ファ: 3, ソ: 4, ラ: 5, シ: 6 };
 
@@ -40,4 +40,13 @@ test('英語音名・日本音名は、その表示のときだけ', () => {
   assert.equal(matchNoteName('ロ', 'jp'), 6);
   // 表示が CDE でも、ドレミで言えば通じる
   assert.equal(matchNoteName('ソ', 'letter'), 4);
+});
+
+test('♯・♭つきの聞き取り', () => {
+  assert.deepEqual(matchPitch('ファシャープ'), { letter: 3, acc: 1 });
+  assert.deepEqual(matchPitch('シフラット'), { letter: 6, acc: -1 });
+  assert.deepEqual(matchPitch('ドーシャープ'), { letter: 0, acc: 1 });
+  assert.deepEqual(matchPitch('ミナチュラル'), { letter: 2, acc: 0 });
+  assert.deepEqual(matchPitch('ソ'), { letter: 4, acc: 0 });
+  assert.equal(matchPitch('シャープ'), null);
 });

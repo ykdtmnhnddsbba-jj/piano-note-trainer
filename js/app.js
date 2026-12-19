@@ -1,13 +1,13 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191435';
-import * as Q from './quiz.js?v=202612191435';
-import * as S from './store.js?v=202612191435';
-import { renderQuestion, viewFor } from './staff.js?v=202612191435';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191435';
-import * as ST from './stats.js?v=202612191435';
-import { DriveSync } from './sync.js?v=202612191435';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191435';
-import { Piano } from './audio.js?v=202612191435';
+import * as T from './theory.js?v=202612191440';
+import * as Q from './quiz.js?v=202612191440';
+import * as S from './store.js?v=202612191440';
+import { renderQuestion, viewFor } from './staff.js?v=202612191440';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191440';
+import * as ST from './stats.js?v=202612191440';
+import { DriveSync } from './sync.js?v=202612191440';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191440';
+import { Piano } from './audio.js?v=202612191440';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -117,8 +117,12 @@ function presetText() {
   let mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
   if (settings.mode !== 'voice' && settings.input === 'voice') mode += '声で・';
   if (settings.mode !== 'voice' && settings.input === 'midi') mode += '鍵盤で・';
-  if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}・${cnt}`;
-  return `${mode}${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}・${cnt}`;
+  let extra = '';
+  if ((settings.accidentals || 'none') !== 'none') extra += '・♯♭';
+  if (settings.keySig && settings.mode !== 'hear') extra += '・調号';
+  if (settings.dual && settings.mode !== 'hear' && (settings.score === 'grand' || settings.level === 'advanced')) extra += '・上下同時';
+  if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}${extra}・${cnt}`;
+  return `${mode}${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}${extra}・${cnt}`;
 }
 
 /* ---------------- VexFlow の準備 ---------------- */
@@ -248,6 +252,8 @@ const paintLevel = bindSeg('#segLevel', () => settings.level, v => {
   if (v === 'advanced') settings.score = 'grand';
 });
 const paintCount = bindSeg('#segCount', () => settings.count, v => (settings.count = +v));
+const paintAcc = bindSeg('#segAcc', () => settings.accidentals || 'none', v => (settings.accidentals = v));
+const paintKey = bindSeg('#segKey', () => settings.keySig || 0, v => (settings.keySig = +v));
 const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voice' : settings.input), v => {
   settings.input = v;
   if (settings.mode === 'voice' && v === 'tap') settings.mode = 'see';
@@ -256,6 +262,8 @@ const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voic
 function afterSetupChange() {
   paintScore(); paintLevel(); paintMode(); paintInput();
   const inp = settings.mode === 'voice' ? 'voice' : settings.input;
+  $('#chkDual').checked = !!settings.dual;
+  $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand');
   $('#optMidi').hidden = !midiSupported();
   $('#midiStrictRow').hidden = inp !== 'midi';
   $('#chkMidiStrict').checked = settings.midiStrict !== false;
@@ -280,13 +288,15 @@ function afterSetupChange() {
 }
 
 function renderSetup() {
-  paintMode(); paintScore(); paintLevel(); paintCount(); paintInput();
+  paintMode(); paintScore(); paintLevel(); paintCount(); paintInput(); paintAcc(); paintKey();
+  $('#chkDual').checked = !!settings.dual;
   fillRangeSelects();
   $('#chkStopMiss').checked = !!settings.stopOnMiss;
   afterSetupChange();
 }
 $('#chkStopMiss').addEventListener('change', e => { settings.stopOnMiss = e.target.checked; persistSettings(); });
 $('#chkMidiStrict').addEventListener('change', e => { settings.midiStrict = e.target.checked; persistSettings(); });
+$('#chkDual').addEventListener('change', e => { settings.dual = e.target.checked; if (e.target.checked && settings.score !== 'grand') settings.score = 'grand'; persistSettings(); afterSetupChange(); });
 $('#btnSetupStart').addEventListener('click', () => { closeSheets(); startSession(); });
 
 /* ---------------- 設定 ---------------- */
@@ -407,7 +417,7 @@ function renderStats() {
   const keys = ST.keyMastery(answers);
   const lit = keys.filter(k => k.mastered).length;
   const weak = ST.weakRanking(answers);
-  const nm = id => { const n = T.parseNote(id); return T.nameOf(n.letter, settings.nameStyle) + n.octave; };
+  const nm = id => { const n = T.parseNote(id); return T.spelledName(n, settings.nameStyle) + n.octave; };
   const modes = ST.byMode(answers);
   $('#statsBody').innerHTML = `
     <div class="stat-grid">
@@ -462,31 +472,45 @@ function startWeak() {
 }
 $('#btnWeak').addEventListener('click', () => startWeak());
 
-/* ---------------- 回答ボタン（白鍵） ---------------- */
-function buildKeys() {
+/* ---------------- 回答ボタン（鍵盤） ---------------- */
+const WHITE_PC = [0, 2, 4, 5, 7, 9, 11];
+function useBlackKeys() {
+  return (settings.accidentals || 'none') !== 'none' || (settings.keySig || 0) > 0;
+}
+function buildKeys(black = session ? session.black : useBlackKeys()) {
   const wrap = $('#keys');
   const sub = settings.nameStyle === 'solfege' ? 'letter' : 'solfege';
   let html = '';
   for (let i = 0; i < 7; i++) {
-    html += `<button class="wkey" data-letter="${i}" aria-label="${T.nameOf(i, settings.nameStyle)}">
+    html += `<button class="wkey" data-pc="${WHITE_PC[i]}" data-letter="${i}" aria-label="${T.nameOf(i, settings.nameStyle)}">
       <b>${T.nameOf(i, settings.nameStyle)}</b><small>${T.nameOf(i, sub)}</small></button>`;
   }
-  // 飾りの黒鍵（ド#・レ#・ファ#・ソ#・ラ#）。将来の♯/♭の回答用に位置を合わせてある
-  for (const after of [1, 2, 4, 5, 6]) html += `<span class="bkey" style="left:calc(${(after * 100) / 7}% - 4.1%)"></span>`;
+  // 黒鍵（ド♯・レ♯・ファ♯・ソ♯・ラ♯）。♯・♭や調号を練習するときは押して答えられる
+  for (const [after, pc] of [[1, 1], [2, 3], [4, 6], [5, 8], [6, 10]]) {
+    const style = `left:calc(${(after * 100) / 7}% - 4.1%)`;
+    if (black) {
+      const [sh, fl] = T.blackKeyName(pc, settings.nameStyle).split('／');
+      html += `<button class="bkey live" data-pc="${pc}" style="${style}" aria-label="${sh}、${fl}"><span>${sh}</span><span>${fl}</span></button>`;
+    } else {
+      html += `<span class="bkey" style="${style}"></span>`;
+    }
+  }
+  wrap.classList.toggle('with-black', !!black);
   wrap.innerHTML = html;
 }
+function keyEls(pc) { return $$(`#keys [data-pc="${pc}"]`); }
 $('#keys').addEventListener('pointerdown', e => {
-  const b = e.target.closest('.wkey');
-  if (!b) return;
+  const b = e.target.closest('[data-pc]');
+  if (!b || !b.matches('button')) return;
   e.preventDefault();
   piano.unlock();
-  answer(+b.dataset.letter, 'tap');
+  answer(+b.dataset.pc, 'tap');
 });
 // pointer イベントのない古い端末向け
 $('#keys').addEventListener('click', e => {
   if (window.PointerEvent) return;
-  const b = e.target.closest('.wkey');
-  if (b) answer(+b.dataset.letter, 'tap');
+  const b = e.target.closest('button[data-pc]');
+  if (b) answer(+b.dataset.pc, 'tap');
 });
 
 /* ---------------- 練習 ---------------- */
@@ -494,6 +518,7 @@ function sessionConfig(over = {}) {
   return Object.assign({
     score: settings.score, level: settings.level, custom: settings.custom,
     count: settings.count, mode: settings.mode, stopOnMiss: settings.stopOnMiss,
+    accidentals: settings.accidentals || 'none', keySig: settings.keySig || 0, dual: !!settings.dual,
   }, over);
 }
 
@@ -515,6 +540,9 @@ async function startSession(over = {}) {
   if (mode === 'hear' && !over.pool) pool = earPool(pool);
   if (!pool.length) { toast('出題できる音がありません。音域を見直してください'); return; }
   const layout = Q.layoutOf(cfg);
+  // 上下同時は大譜表で、上段・下段の両方に候補があるときだけ。音だけのモードでは使わない
+  cfg.dual = cfg.dual && layout === 'grand' && mode !== 'hear' && pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
+  if (mode === 'hear') cfg.keySig = 0;  // 楽譜がないので調号はなし（♯・♭の音は出る）
   const ranges = mode === 'hear' ? null : (over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg));
   let useVoice = cfg.mode === 'voice' || settings.input === 'voice';
   let useMidi = cfg.mode !== 'voice' && settings.input === 'midi';
@@ -528,13 +556,14 @@ async function startSession(over = {}) {
   }
   voice.stop();
   voice.style = settings.nameStyle;
+  const black = cfg.accidentals !== 'none' || cfg.keySig > 0 || pool.some(p => p.note.acc);
   session = {
-    cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi,
+    cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi, black,
     pool, layout, view: ranges ? viewFor(layout, ranges) : null,
-    history: [], answers: [], combo: 0, q: null, startT: 0, locked: true, timer: null,
+    history: [], answers: [], done: 0, combo: 0, q: null, startT: 0, locked: true, timer: null,
     weak: !!over.weak, token: 0, replays: 0,
   };
-  buildKeys();
+  buildKeys(black);
   show('play');
   $('#staff').classList.toggle('hidden', mode === 'hear');
   $('#listen').classList.toggle('hidden', mode !== 'hear');
@@ -546,7 +575,11 @@ async function startSession(over = {}) {
   $('#staff').innerHTML = '<div class="loading">楽譜を準備しています…</div>';
   const waits = [];
   if (mode !== 'hear') waits.push(waitVexFlow());
-  if (mode !== 'see' || (settings.playAfter && !useMidi)) waits.push(piano.preload(pool.map(p => T.midiOf(p.note))));
+  if (mode !== 'see' || (settings.playAfter && !useMidi)) {
+    const ms = new Set();
+    for (const p of pool) for (const d of black ? [-1, 0, 1] : [0]) ms.add(T.midiOf(p.note) + d);
+    waits.push(piano.preload([...ms]));
+  }
   try {
     await Promise.all(waits);
   } catch (e) {
@@ -566,11 +599,21 @@ function rangesOfPool(pool) {
   return out;
 }
 
-function drawCurrent(color) {
+/* いま答える音（上下同時のときは上段→下段の順） */
+function cur() {
+  return session && session.q ? session.q.parts[session.q.idx] : null;
+}
+
+function drawCurrent() {
   const q = session.q;
+  const ink = cssVar('--paper-ink') || '#222';
+  const pending = 'color-mix(in srgb, ' + ink + ' 35%, transparent)';
+  const notes = q.parts.map((p, i) => ({
+    clef: p.clef, note: p.note, shown: p.shown,
+    color: p.result === true ? cssVar('--ok') : p.result === false ? cssVar('--ng') : (q.parts.length > 1 && i !== q.idx ? pending : ink),
+  }));
   renderQuestion(window.VexFlow, $('#staff'), {
-    layout: session.layout, clef: q.clef, note: q.note, view: session.view,
-    ink: cssVar('--paper-ink') || '#222', noteColor: color,
+    layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, keySig: q.ks, view: session.view, ink,
   });
 }
 
@@ -579,17 +622,18 @@ function nextQuestion() {
   const token = ++session.token;
   voice.stop();
   const total = session.cfg.count;
-  const done = answeredCount();
+  const done = session.done;
   if (total && done >= total) return finishSession();
   const stats = Q.noteStats(answers);
-  const q = Q.pickNext(session.pool, { stats, history: session.history, weak: session.weak });
+  const q = Q.makeQuestion(session.pool, session.cfg, { stats, history: session.history, weak: session.weak });
+  q.idx = 0;
   session.q = q;
   session.history.push(q);
-  $$('.wkey').forEach(k => k.classList.remove('ok', 'ng', 'hint', 'press'));
+  resetKeys();
   $('#btnNext').classList.add('hidden');
   $('#sheetMsg').classList.remove('show');
   $('#sheet').classList.remove('ok', 'ng');
-  $('#feedback').innerHTML = '&nbsp;';
+  $('#feedback').innerHTML = keyHeader();
   session.replays = 0;
   const mode = session.mode;
   if (mode !== 'hear') drawCurrent();
@@ -615,8 +659,20 @@ function nextQuestion() {
   }
 }
 
-function answeredCount() {
-  return session.answers.filter(a => a.v !== 'fail').length;
+function resetKeys() {
+  $$('#keys button').forEach(k => k.classList.remove('ok', 'ng', 'hint', 'press'));
+}
+
+/* 調号と、上下同時のときの案内 */
+function keyHeader() {
+  const q = session.q;
+  const bits = [];
+  if (q.ks && q.ks !== 'C' && session.mode !== 'hear') {
+    const k = T.keySig(q.ks);
+    bits.push(`${k.name}（${k.count > 0 ? '♯' : '♭'}${Math.abs(k.count)}つ）`);
+  }
+  if (q.parts.length > 1) bits.push(q.idx === 0 ? '上段の音から' : '次は下段の音');
+  return bits.length ? `<small>${bits.join('・')}</small>` : '&nbsp;';
 }
 
 /* ---------- 音声回答 ---------- */
@@ -640,16 +696,15 @@ function listen(token) {
   if (!session || !session.voice || session.token !== token || session.locked) return;
   voice.start({
     onState: st => { if (session && session.token === token && !session.locked) setMic(st === 'listening' ? 'on' : '', st === 'listening' ? '聞いています…' : '…'); },
-    onMatch: (letter, heard) => {
+    onMatch: (p, heard) => {
       if (!session || session.token !== token) return;
       session.voiceFails = 0;
-      answer(letter, 'voice', { heard });
+      answer(pcOf(p.letter, p.acc), 'voice', { heard });
     },
     onMiss: heard => {
       if (!session || session.token !== token || session.locked) return;
       // 聞き取れなかった：まちがいとは別に記録して、同じ問題でもう一度聞く
-      const q = session.q;
-      const rec = baseRecord(q, -1, false, 'voice');
+      const rec = baseRecord(cur(), -1, false, 'voice');
       rec.v = 'fail'; rec.heard = heard.slice(0, 40);
       answers.push(rec); session.answers.push(rec); S.saveAnswers(answers);
       session.voiceFails++;
@@ -666,21 +721,33 @@ function listen(token) {
   });
 }
 
-function baseRecord(q, letter, ok, input) {
-  return {
-    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.recMode, l: session.mode === 'hear' ? 'none' : session.layout,
-    c: q.clef, n: T.toId(q.note), a: letter, ok, ms: Math.round(performance.now() - session.startT), i: input,
-    lv: session.weak ? 'weak' : session.cfg.level,
-  };
+function pcOf(letter, acc = 0) {
+  return (((WHITE_PC[letter] + acc) % 12) + 12) % 12;
 }
 
-function playCurrent(opts) {
+function baseRecord(part, pc, ok, input) {
+  const wl = pc >= 0 ? T.whiteLetterOfPc(pc) : null;
+  const rec = {
+    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.recMode, l: session.mode === 'hear' ? 'none' : session.layout,
+    c: part.clef, n: T.toId(part.note), a: wl === null ? -1 : wl, ok, ms: Math.round(performance.now() - session.startT), i: input,
+    lv: session.weak ? 'weak' : session.cfg.level,
+  };
+  if (pc >= 0) rec.ap = pc;
+  if (session.q.ks && session.q.ks !== 'C') rec.ks = session.q.ks;
+  if (part.shown) rec.sh = part.shown;
+  if (session.q.parts.length > 1) rec.du = 1;
+  return rec;
+}
+
+/* 鳴らす：上下同時なら2音を和音で */
+function playCurrent(opts = {}) {
   if (!session || !session.q) return Promise.resolve(null);
   const el = $('#listen');
   el.classList.add('playing');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('playing'), 1800);
-  return piano.play(T.midiOf(session.q.note), opts);
+  const parts = opts.only ? [opts.only] : session.q.parts;
+  return Promise.all(parts.map((p, i) => piano.play(T.midiOf(p.note), { ...opts, stopOthers: i === 0 }))).then(ts => ts[0]);
 }
 
 /* ---------- 電子ピアノ ---------- */
@@ -711,11 +778,7 @@ async function connectMidi() {
 
 function midiName(m) {
   const l = letterOfMidi(m);
-  if (l === null) {
-    // 黒鍵：♯で表示
-    const below = m - 1;
-    return T.nameOf(letterOfMidi(below), settings.nameStyle) + '♯' + octaveOfMidi(below);
-  }
+  if (l === null) return T.blackKeyName(m % 12, settings.nameStyle).split('／')[0] + octaveOfMidi(m - 1);
   return T.nameOf(l, settings.nameStyle) + octaveOfMidi(m);
 }
 
@@ -725,14 +788,10 @@ function pressedText(input, extra) {
 
 midi.onNote = m => {
   if (!session || !session.midi || !$('#play').classList.contains('on')) return;
-  const l = letterOfMidi(m);
-  if (l !== null) {
-    const k = $(`.wkey[data-letter="${l}"]`);
-    if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 150); }
-  }
-  if (session.locked || !session.q) return;
-  const j = judgeKey(m, session.q.note, settings.midiStrict !== false);
-  answer(j.ok ? session.q.note.letter : (j.letter === null ? -1 : j.letter), 'midi', { pressed: m, ok: j.ok, octaveOff: j.octaveOff });
+  keyEls(m % 12).forEach(k => { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 150); });
+  if (session.locked || !cur()) return;
+  const j = judgeKey(m, cur().note, settings.midiStrict !== false);
+  answer(j.pc, 'midi', { pressed: m, ok: j.ok, octaveOff: j.octaveOff });
 };
 
 const TIPS = {
@@ -742,58 +801,90 @@ const TIPS = {
   'bass:C4': '中央のド（ヘ音記号の上第1線）',
 };
 
-function answer(letter, input, extra = {}) {
-  if (!session || session.locked || !session.q) return;
+/* 正解の音の説明（位置・調号・臨時記号・異名同音） */
+function explain(part) {
+  const q = session.q;
+  let where;
+  if (part.clef === 'ear') {
+    where = T.isMiddleC(part.note) ? '中央のド' : `${T.toId(part.note)}（中央のドから${T.midiOf(part.note) > 60 ? '上' : '下'}）`;
+  } else {
+    const step = T.staffStep(part.note, part.clef);
+    where = (session.layout === 'grand' ? (part.clef === 'treble' ? '上段・' : '下段・') : '') + T.positionLabel(step);
+  }
+  const why = [];
+  if (part.shown === '#' || part.shown === 'b') why.push(`${part.shown === '#' ? '♯' : '♭'}がついている`);
+  else if (part.shown === 'n') why.push('♮で調号の♯・♭を取り消し');
+  else if (part.note.acc && q.ks !== 'C') why.push(`調号で${part.note.acc > 0 ? '♯' : '♭'}`);
+  const pc = T.pitchClass(part.note);
+  const wl = T.whiteLetterOfPc(pc);
+  if (part.note.acc && wl !== null) why.push(`${T.nameOf(wl, settings.nameStyle)}の鍵盤`);
+  const tip = !part.note.acc && !part.shown ? TIPS[part.clef + ':' + T.toId(part.note)] : null;
+  return [where, ...why, tip].filter(Boolean).join('｜');
+}
+
+function answer(pc, input, extra = {}) {
+  if (!session || session.locked || !cur()) return;
   session.locked = true;
   voice.stop();
   const q = session.q;
-  const ok = extra.ok !== undefined ? extra.ok : letter === q.note.letter;
-  const rec = baseRecord(q, letter, ok, input);
+  const part = cur();
+  const target = T.pitchClass(part.note);
+  const ok = extra.ok !== undefined ? extra.ok : pc === target;
+  const rec = baseRecord(part, pc, ok, input);
   if (input === 'midi') rec.pm = extra.pressed;
   if (input === 'voice') { rec.v = 'ok'; rec.heard = String(extra.heard || '').slice(0, 40); }
   if (session.voice) setMic('', input === 'voice' ? `「${extra.heard}」` : '…');
   if (session.replays) rec.rp = session.replays;
   // 電子ピアノで答えたときは、ピアノ自体が鳴るのでアプリの音は重ねない（音を聴くモードの確認音は鳴らす）
-  if (input === 'midi' ? session.mode === 'hear' && !ok : (session.mode !== 'see' || settings.playAfter)) playCurrent({ dur: 1.1 }).catch(() => {});
+  if (input === 'midi' ? session.mode === 'hear' && !ok : (session.mode !== 'see' || settings.playAfter)) playCurrent({ dur: 1.1, only: part }).catch(() => {});
   $('#btnReplay').classList.remove('hidden');
   answers.push(rec);
   session.answers.push(rec);
   S.saveAnswers(answers);
+  part.result = ok;
 
-  const keyEl = $(`.wkey[data-letter="${letter}"]`);
-  const right = T.nameOf(q.note.letter, settings.nameStyle);
-  let where;
-  if (q.clef === 'ear') {
-    where = T.isMiddleC(q.note) ? '中央のド' : `${T.toId(q.note)}（中央のドから${T.midiOf(q.note) > 60 ? '上' : '下'}）`;
-  } else {
-    const step = T.staffStep(q.note, q.clef);
-    where = (session.layout === 'grand' ? (q.clef === 'treble' ? '上段・' : '下段・') : '') + T.positionLabel(step);
-  }
-  const tip = TIPS[q.clef + ':' + T.toId(q.note)];
+  const right = T.spelledName(part.note, settings.nameStyle);
+  const more = q.idx < q.parts.length - 1;
+  const info = explain(part);
+  resetKeys();
   if (ok) {
     session.combo++;
-    keyEl && keyEl.classList.add('ok');
+    if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ok'));
     $('#sheet').classList.add('ok');
-    if (session.mode !== 'hear') drawCurrent(cssVar('--ok'));
-    $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${where}${tip ? '｜' + tip : ''}${pressedText(input, extra)}</small>`;
+    $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${info}${pressedText(input, extra)}</small>`;
     $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
-    session.timer = setTimeout(nextQuestion, session.mode === 'hear' ? 900 : (tip ? 750 : 450));
   } else {
     session.combo = 0;
     $('#comboText').textContent = '';
-    keyEl && keyEl.classList.add('ng');
-    const rk = $(`.wkey[data-letter="${q.note.letter}"]`);
-    rk && rk.classList.add('hint');
+    if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ng'));
+    keyEls(target).forEach(k => k.classList.add('hint'));
     $('#sheet').classList.add('ng');
-    if (session.mode !== 'hear') drawCurrent(cssVar('--ng'));
-    const octMsg = extra.octaveOff ? '<small>音名は合っています。オクターブがちがいます</small>' : '';
-    $('#feedback').innerHTML = `<span class="ng">正解は <span class="ans">${right}</span>（${T.toId(q.note)}）</span>${octMsg}<small>${where}${tip ? '｜' + tip : ''}${pressedText(input, extra)}</small>`;
-    if (session.cfg.stopOnMiss) {
-      $('#btnNext').classList.remove('hidden');
-      $('#btnNext').focus({ preventScroll: true });
-    } else {
-      session.timer = setTimeout(nextQuestion, session.mode === 'hear' ? 1900 : 1500);
-    }
+    const octMsg = extra.octaveOff ? '<small>鍵盤の音名は合っています。オクターブがちがいます</small>' : '';
+    $('#feedback').innerHTML = `<span class="ng">正解は <span class="ans">${right}</span>（${T.toId(part.note)}）</span>${octMsg}<small>${info}${pressedText(input, extra)}</small>`;
+  }
+  if (more) q.idx++;
+  if (session.mode !== 'hear') drawCurrent();
+  const stop = !ok && session.cfg.stopOnMiss;
+  const wait = ok ? (session.mode === 'hear' ? 900 : (info.includes('｜') ? 750 : 450)) : (session.mode === 'hear' ? 1900 : 1500);
+  if (more) {
+    // 上下同時：続けて下段の音へ（時間は下段の音を答え始めたところから計る）
+    session.timer = setTimeout(() => {
+      if (!session || session.q !== q) return;
+      resetKeys();
+      $('#sheet').classList.remove('ok', 'ng');
+      $('#feedback').innerHTML = keyHeader();
+      session.startT = performance.now();
+      session.locked = false;
+      if (session.voice) listen(session.token);
+    }, ok ? 350 : 1200);
+    return;
+  }
+  session.done++;
+  if (stop) {
+    $('#btnNext').classList.remove('hidden');
+    $('#btnNext').focus({ preventScroll: true });
+  } else {
+    session.timer = setTimeout(nextQuestion, wait);
   }
 }
 $('#btnNext').addEventListener('click', () => nextQuestion());
@@ -803,6 +894,11 @@ $('#btnReplay').addEventListener('click', () => {
   playCurrent().catch(err => toast(err.message));
 });
 $('#btnRef').addEventListener('click', () => { piano.unlock(); piano.play(60, { dur: 1.2 }).catch(err => toast(err.message)); });
+
+function missLabel(a) {
+  const n = T.parseNote(a.n);
+  return `${CLEF_SHORT[a.c] || ''}・${T.spelledName(n, settings.nameStyle)}${n.octave}`;
+}
 
 function finishSession() {
   clearTimeout(session.timer);
@@ -822,10 +918,7 @@ function finishSession() {
   $('#resMsg').textContent = msg;
   const seen = new Set();
   const misses = s.mistakes.filter(a => !seen.has(a.c + a.n) && seen.add(a.c + a.n));
-  $('#resMistakes').innerHTML = misses.map(a => {
-    const n = T.parseNote(a.n);
-    return `<span class="miss">${CLEF_SHORT[a.c] || ''}・${T.nameOf(n.letter, settings.nameStyle)}${n.octave}</span>`;
-  }).join('');
+  $('#resMistakes').innerHTML = misses.map(a => `<span class="miss">${missLabel(a)}</span>`).join('');
   $('#btnRetryMiss').hidden = !misses.length;
   session.lastMisses = misses.map(a => ({ clef: a.c, note: T.parseNote(a.n), key: a.c + ':' + a.n }));
   session.locked = true;
@@ -838,7 +931,7 @@ $('#btnQuit').addEventListener('click', () => {
   if (!session) return show('home');
   clearTimeout(session.timer);
   voice.stop();
-  if (answeredCount()) finishSession();
+  if (session.answers.some(a => a.v !== 'fail')) finishSession();
   else { session = null; renderHome(); show('home'); }
 });
 $('#btnAgain').addEventListener('click', () => startSession());
@@ -858,11 +951,12 @@ $('#btnRetryMiss').addEventListener('click', () => {
   startSession({
     pool, score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
     mode: ear ? 'hear' : (session.mode === 'hear' ? 'see' : session.recMode),
-    count: Math.min(10, Math.max(5, pool.length * 2)), weak: true,
+    count: Math.min(10, Math.max(5, pool.length * 2)), weak: true, keySig: 0, accidentals: 'none', dual: false,
   });
 });
 
 /* ---------------- キーボード操作（PC） ---------------- */
+/* 1〜7 / C D E F G A B で白鍵。Shift を押しながら C D F G A で、その音の♯（黒鍵） */
 const LETTER_KEYS = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, b: 6 };
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -874,15 +968,16 @@ document.addEventListener('keydown', e => {
   }
   if (!playing) return;
   if ((e.key === 'Enter' || e.key === ' ') && !$('#btnNext').classList.contains('hidden')) { e.preventDefault(); nextQuestion(); return; }
-  if (e.key === 'r' || e.key === 'R') { $('#btnReplay').click(); return; }
+  if (e.key === 'r' || e.key === 'R') { if (!e.shiftKey) { $('#btnReplay').click(); return; } }
   let letter = null;
   if (/^[1-7]$/.test(e.key)) letter = +e.key - 1;
   else if (LETTER_KEYS[e.key.toLowerCase()] !== undefined) letter = LETTER_KEYS[e.key.toLowerCase()];
   if (letter === null) return;
   e.preventDefault();
-  const k = $(`.wkey[data-letter="${letter}"]`);
-  if (k) { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 120); }
-  answer(letter, 'key');
+  let pc = WHITE_PC[letter];
+  if (e.shiftKey && session && session.black && T.whiteLetterOfPc(pc + 1) === null) pc = pc + 1;
+  keyEls(pc).forEach(k => { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 120); });
+  answer(pc, 'key');
 });
 
 /* ---------------- 起動 ---------------- */

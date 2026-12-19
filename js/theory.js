@@ -146,3 +146,81 @@ export const LEVELS = {
     treble: ['A3', 'C7'], bass: ['C1', 'E4'],
   },
 };
+
+/* ===================== ♯・♭・♮ と調号 ===================== */
+
+/* 調号に♯がつく順（ファ・ド・ソ・レ・ラ・ミ・シ）と♭がつく順（シ・ミ・ラ・レ・ソ・ド・ファ） */
+export const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6];
+export const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];
+
+/* 長調の調号（count: ♯の数は正、♭の数は負）。vex は VexFlow の調号指定 */
+export const KEY_SIGS = [
+  { id: 'C', count: 0, name: 'ハ長調', minor: 'イ短調' },
+  { id: 'G', count: 1, name: 'ト長調', minor: 'ホ短調' },
+  { id: 'D', count: 2, name: 'ニ長調', minor: 'ロ短調' },
+  { id: 'A', count: 3, name: 'イ長調', minor: '嬰ヘ短調' },
+  { id: 'E', count: 4, name: 'ホ長調', minor: '嬰ハ短調' },
+  { id: 'B', count: 5, name: 'ロ長調', minor: '嬰ト短調' },
+  { id: 'F#', count: 6, name: '嬰ヘ長調', minor: '嬰ニ短調' },
+  { id: 'C#', count: 7, name: '嬰ハ長調', minor: '嬰イ短調' },
+  { id: 'F', count: -1, name: 'ヘ長調', minor: 'ニ短調' },
+  { id: 'Bb', count: -2, name: '変ロ長調', minor: 'ト短調' },
+  { id: 'Eb', count: -3, name: '変ホ長調', minor: 'ハ短調' },
+  { id: 'Ab', count: -4, name: '変イ長調', minor: 'ヘ短調' },
+  { id: 'Db', count: -5, name: '変ニ長調', minor: '変ロ短調' },
+  { id: 'Gb', count: -6, name: '変ト長調', minor: '変ホ短調' },
+  { id: 'Cb', count: -7, name: '変ハ長調', minor: '変イ短調' },
+].map(k => ({ ...k, vex: k.id }));
+
+export function keySig(id) {
+  return KEY_SIGS.find(k => k.id === id) || KEY_SIGS[0];
+}
+
+/* その調で、音名 letter に調号がつけるもの（+1=♯、-1=♭、0=なし） */
+export function keyAccidental(letter, keyId) {
+  const k = keySig(keyId);
+  if (k.count > 0) return SHARP_ORDER.slice(0, k.count).includes(letter) ? 1 : 0;
+  if (k.count < 0) return FLAT_ORDER.slice(0, -k.count).includes(letter) ? -1 : 0;
+  return 0;
+}
+
+/* 長調の主音は、調号の最後の♯の半音上／最後から2番目の♭（理論の検算用） */
+export function tonicOf(keyId) {
+  const k = keySig(keyId);
+  const m = /^([A-G])([#b]?)$/.exec(k.id);
+  return { letter: LETTERS.indexOf(m[1]), acc: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0 };
+}
+
+/* 楽譜に書かれた音（位置 letter/octave・調号・臨時記号 shown）から、実際に弾く音を決める。
+ * shown: '#' | 'b' | 'n'（ナチュラル）| null（臨時記号なし → 調号に従う） */
+export function soundingNote(letter, octave, keyId = 'C', shown = null) {
+  let acc;
+  if (shown === '#') acc = 1;
+  else if (shown === 'b') acc = -1;
+  else if (shown === 'n') acc = 0;
+  else acc = keyAccidental(letter, keyId);
+  return note(letter, octave, acc);
+}
+
+export function pitchClass(n) {
+  return ((midiOf(n) % 12) + 12) % 12;
+}
+
+/* 鍵盤（ピッチクラス 0〜11）の白鍵の音名。黒鍵は null */
+const PC_WHITE = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
+export function whiteLetterOfPc(pc) {
+  const l = PC_WHITE[((pc % 12) + 12) % 12];
+  return l === undefined ? null : l;
+}
+
+/* ♯・♭つきの名前（例：ファ♯、シ♭） */
+export function spelledName(n, style = 'solfege') {
+  const mark = n.acc === 1 ? '♯' : n.acc === -1 ? '♭' : '';
+  return nameOf(n.letter, style) + mark;
+}
+
+/* 黒鍵の呼び方（例：ド♯／レ♭） */
+export function blackKeyName(pc, style = 'solfege') {
+  const below = whiteLetterOfPc(pc - 1), above = whiteLetterOfPc(pc + 1);
+  return `${nameOf(below, style)}♯／${nameOf(above, style)}♭`;
+}

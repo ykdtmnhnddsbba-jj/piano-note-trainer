@@ -67,3 +67,42 @@ test('連続日数と記録の和集合', () => {
   const m = S.mergeAnswers([{ id: 'x', t: 2 }, { id: 'y', t: 1 }], [{ id: 'y', t: 1 }, { id: 'z', t: 3 }]);
   assert.deepEqual(m.map(x => x.id), ['y', 'x', 'z']);
 });
+
+test('調号つきの出題：調号の音は自動で♯・♭になり、臨時記号は調号に重ねない', () => {
+  const pool = Q.buildPool({ score: 'treble', level: 'intermediate' });
+  for (let i = 0; i < 2000; i++) {
+    const cfg = { accidentals: 'sfn', keySig: 7 };
+    const q = Q.makeQuestion(pool, cfg);
+    const p = q.parts[0];
+    assert.ok(q.ks !== 'C');
+    const ka = T.keyAccidental(p.note.letter, q.ks);
+    if (p.shown === null) assert.equal(p.note.acc, ka, `${q.ks} ${T.toId(p.note)}`);
+    if (p.shown === 'n') { assert.equal(p.note.acc, 0); assert.notEqual(ka, 0); }
+    if (p.shown === '#' || p.shown === 'b') { assert.equal(ka, 0); assert.equal(p.note.acc, p.shown === '#' ? 1 : -1); }
+    assert.ok(T.inPianoRange(p.note));
+  }
+});
+
+test('臨時記号なし・調号なしなら幹音だけ', () => {
+  const pool = Q.buildPool({ score: 'bass', level: 'beginner' });
+  for (let i = 0; i < 300; i++) {
+    const q = Q.makeQuestion(pool, { accidentals: 'none', keySig: 0 });
+    assert.equal(q.ks, 'C');
+    assert.equal(q.parts[0].note.acc, 0);
+    assert.equal(q.parts[0].shown, null);
+  }
+});
+
+test('大譜表の上下同時：上段ト音・下段ヘ音から1音ずつ、同じ調号', () => {
+  const cfg = { score: 'grand', level: 'intermediate', dual: true, keySig: 4, accidentals: 'sf' };
+  const pool = Q.buildPool(cfg);
+  let hist = [];
+  for (let i = 0; i < 300; i++) {
+    const q = Q.makeQuestion(pool, cfg, { history: hist });
+    assert.equal(q.parts.length, 2);
+    assert.equal(q.parts[0].clef, 'treble');
+    assert.equal(q.parts[1].clef, 'bass');
+    assert.equal(q.parts[0].ks, q.parts[1].ks);
+    hist.push(q);
+  }
+});

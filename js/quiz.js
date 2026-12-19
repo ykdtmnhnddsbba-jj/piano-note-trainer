@@ -3,7 +3,7 @@
  * 練習の設定（譜表・難易度・音域）から「出題候補（pool）」を作り、
  * 過去の成績から重みを付けて次の1問を選ぶ。まちがえた音・遅い音ほど出やすい。
  */
-import { LEVELS, naturalRange, parseNote, staffStep, toId } from './theory.js?v=202612191435';
+import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange } from './theory.js?v=202612191440';
 
 /* score: 'treble' | 'bass' | 'grand'。level: LEVELS のキー or 'custom' */
 export function layoutOf(cfg) {
@@ -114,4 +114,56 @@ export function summarize(answers) {
     bestCombo: best,
     mistakes: answers.filter(a => a.v !== 'fail' && !a.ok),
   };
+}
+
+/* ===================== ♯・♭・調号つきの出題 ===================== */
+
+/* 使う調号（maxCount: 0 = なし、2/4/7 = その数までの♯・♭） */
+export function allowedKeys(maxCount) {
+  if (!maxCount) return ['C'];
+  return KEY_SIGS.filter(k => k.count !== 0 && Math.abs(k.count) <= maxCount).map(k => k.id);
+}
+
+export function pickKey(cfg, rng = Math.random) {
+  const keys = allowedKeys(cfg.keySig || 0);
+  return keys[Math.floor(rng() * keys.length)];
+}
+
+/* 出題候補（五線上の位置）に、調号と臨時記号をつけて「実際に弾く音」を決める。
+ * accidentals: 'none' | 'sf'（♯・♭）| 'sfn'（♯・♭・♮）
+ * 戻り値：{ clef, note（弾く音）, shown（楽譜に書く臨時記号 '#','b','n' か null）, ks（調号）, key（成績用） } */
+export function decorate(item, cfg, ks = 'C', rng = Math.random) {
+  const { letter, octave } = item.note;
+  // 苦手克服などで、もともと♯・♭つきの音が来たときは、調号なしで臨時記号として書く
+  if (item.note.acc) {
+    const shown = item.note.acc > 0 ? '#' : 'b';
+    return { clef: item.clef, note: item.note, shown, ks: 'C', key: item.clef + ':' + toId(item.note) };
+  }
+  let shown = null;
+  const acc = cfg.accidentals || 'none';
+  if (acc !== 'none' && rng() < 0.45) {
+    const ka = keyAccidental(letter, ks);
+    const opts = ka === 0 ? ['#', 'b'] : (acc === 'sfn' ? ['n'] : []);
+    if (opts.length) shown = opts[Math.floor(rng() * opts.length)];
+  }
+  let n = soundingNote(letter, octave, ks, shown);
+  if (!inPianoRange(n)) { shown = null; n = soundingNote(letter, octave, ks, null); }
+  if (!inPianoRange(n)) { shown = 'n'; n = soundingNote(letter, octave, ks, 'n'); }
+  return { clef: item.clef, note: n, shown, ks, key: item.clef + ':' + toId(n) };
+}
+
+/* 1問ぶんの問題。dual（大譜表で上下同時）なら上段・下段から1音ずつ、同じ調号で */
+export function makeQuestion(pool, cfg, { stats, history = [], weak = false, rng = Math.random } = {}) {
+  const ks = pool.some(p => p.note.acc) ? 'C' : pickKey(cfg, rng);
+  if (cfg.dual) {
+    const up = pool.filter(p => p.clef === 'treble'), lo = pool.filter(p => p.clef === 'bass');
+    if (up.length && lo.length) {
+      const hu = history.map(h => h.parts[0]).filter(Boolean), hl = history.map(h => h.parts[1]).filter(Boolean);
+      const a = pickNext(up, { stats, history: hu.map(x => x.src || x), weak, rng });
+      const b = pickNext(lo, { stats, history: hl.map(x => x.src || x), weak, rng });
+      return { ks, parts: [{ ...decorate(a, cfg, ks, rng), src: a }, { ...decorate(b, cfg, ks, rng), src: b }] };
+    }
+  }
+  const src = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, rng });
+  return { ks, parts: [{ ...decorate(src, cfg, ks, rng), src }] };
 }

@@ -316,6 +316,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   position: absolute; top: 0; width: 8.2%; height: 46%; background: linear-gradient(180deg, #000 0, var(--black-key) 30%, color-mix(in srgb, var(--black-key) 80%, #fff) 100%);
   border-radius: 0 0 5px 5px; pointer-events: none; z-index: 2; box-shadow: 0 3px 4px rgba(0, 0, 0, .3);
 }
+.bkey.live {
+  pointer-events: auto; border: none; color: #f3efe6; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding: 0 0 6px; font-size: clamp(.5rem, 2.2vw, .7rem); line-height: 1.15; cursor: pointer; touch-action: manipulation; height: 52%;
+}
+.bkey.live span:last-child { opacity: .75; }
+.bkey.live:active, .bkey.live.press { transform: translateY(2px); filter: brightness(1.6); }
+.bkey.live.ok { background: var(--ok); color: #0d2a1e; }
+.bkey.live.ng { background: var(--ng); color: #3a0d0a; animation: shake .3s ease; }
+.bkey.live.hint { box-shadow: 0 0 0 3px var(--ok), 0 3px 4px rgba(0, 0, 0, .3); }
+.keys.with-black .wkey { padding-bottom: 10px; }
+.field.dim { opacity: .55; }
 .btn-next {
   position: absolute; left: 50%; top: -58px; transform: translateX(-50%);
   border: none; border-radius: 999px; padding: 12px 34px; font-weight: 900;

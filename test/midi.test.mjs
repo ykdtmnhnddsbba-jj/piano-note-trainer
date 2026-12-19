@@ -26,10 +26,20 @@ test('鍵盤の音名とオクターブ（中央のド = 60 = C4）', () => {
 
 test('判定：オクターブまで正確に／音名だけ', () => {
   const g4 = parseNote('G4');
-  assert.deepEqual(judgeKey(67, g4, true), { letter: 4, ok: true, exact: true, octaveOff: false });
+  const j = judgeKey(67, g4, true);
+  assert.equal(j.letter, 4); assert.equal(j.ok, true); assert.equal(j.exact, true); assert.equal(j.octaveOff, false); assert.equal(j.pc, 7);
   assert.equal(judgeKey(79, g4, true).ok, false);
   assert.equal(judgeKey(79, g4, true).octaveOff, true);
   assert.equal(judgeKey(79, g4, false).ok, true);
   assert.equal(judgeKey(66, g4, false).ok, false);  // ファ♯
   assert.equal(judgeKey(65, g4, false).ok, false);  // ファ
+});
+
+test('♯・♭の音も、同じ鍵盤なら正解（異名同音）', () => {
+  assert.equal(judgeKey(66, parseNote('F#4'), true).ok, true);
+  assert.equal(judgeKey(66, parseNote('Gb4'), true).ok, true);
+  assert.equal(judgeKey(65, parseNote('E#4'), true).ok, true);  // ミ♯はファの鍵盤
+  assert.equal(judgeKey(59, parseNote('Cb4'), true).ok, true);  // ド♭はひとつ下のシの鍵盤
+  assert.equal(judgeKey(78, parseNote('F#4'), false).ok, true);
+  assert.equal(judgeKey(67, parseNote('F#4'), false).ok, false);
 });

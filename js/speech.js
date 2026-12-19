@@ -76,6 +76,26 @@ export function matchNoteName(text, style = 'solfege') {
   return null;
 }
 
+/* ♯・♭つきの聞き取り（例：「ファシャープ」「シフラット」）→ { letter, acc }。わからなければ null */
+const SHARP_WORDS = ['しゃぷ', 'しゃっぷ', 'しゃあぷ', 'sharp', '#', '♯', 'しゃーぷ'];
+const FLAT_WORDS = ['ふらっと', 'ふらと', 'flat', '♭'];
+const NATURAL_WORDS = ['なちゅらる', 'natural', '♮'];
+export function matchPitch(text, style = 'solfege') {
+  const n = normalize(text);
+  if (!n) return null;
+  for (const [words, acc] of [[SHARP_WORDS, 1], [FLAT_WORDS, -1], [NATURAL_WORDS, 0]]) {
+    for (const w of words) {
+      const k = normalize(w);
+      if (k && n.endsWith(k) && n.length > k.length) {
+        const l = matchNoteName(n.slice(0, -k.length), style);
+        if (l !== null) return { letter: l, acc };
+      }
+    }
+  }
+  const l = matchNoteName(n, style);
+  return l === null ? null : { letter: l, acc: 0 };
+}
+
 /* ブラウザの音声認識 */
 export function speechSupported() {
   return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -111,11 +131,11 @@ export class VoiceAnswer {
         const r = e.results[i];
         for (let j = 0; j < r.length; j++) {
           const t = r[j].transcript;
-          const l = matchNoteName(t, this.style);
-          if (l !== null) {
+          const p = matchPitch(t, this.style);
+          if (p !== null) {
             decided = true;
             try { rec.abort(); } catch (err) {}
-            handlers.onMatch && handlers.onMatch(l, t.trim());
+            handlers.onMatch && handlers.onMatch(p, t.trim());
             return;
           }
         }

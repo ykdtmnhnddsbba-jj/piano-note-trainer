@@ -52,3 +52,23 @@ test('発展レベルの最も遠い音も描画領域に収まる', () => {
     }
   }
 });
+
+test('調号と臨時記号があっても、符頭の高さは五線の位置どおり', () => {
+  for (const key of ['D', 'Bb', 'C#', 'Cb']) {
+    for (const [clef, id, shown] of [['treble', 'F#4', null], ['treble', 'F4', 'n'], ['bass', 'Bb2', 'b'], ['bass', 'C#3', '#']]) {
+      const div = document.createElement('div');
+      const n = T.parseNote(id);
+      const r = renderQuestion(VF, div, { layout: 'single', clef, note: n, keySig: key, notes: [{ clef, note: n, shown }] });
+      const step = T.staffStep(n, clef);
+      assert.ok(Math.abs(r.noteY - (r.topLineY[clef] + (8 - step) * r.lineSpacing / 2)) < 0.01, `${key} ${clef} ${id}`);
+    }
+  }
+});
+
+test('大譜表の上下同時：2つの音符がそれぞれの段に置かれる', () => {
+  const div = document.createElement('div');
+  const up = { clef: 'treble', note: T.parseNote('E5') }, lo = { clef: 'bass', note: T.parseNote('G2') };
+  const r = renderQuestion(VF, div, { layout: 'grand', clef: 'treble', note: up.note, notes: [up, lo] });
+  assert.ok(Math.abs(up.y - (r.topLineY.treble + (8 - T.staffStep(up.note, 'treble')) * 5)) < 0.01);
+  assert.ok(Math.abs(lo.y - (r.topLineY.bass + (8 - T.staffStep(lo.note, 'bass')) * 5)) < 0.01);
+});

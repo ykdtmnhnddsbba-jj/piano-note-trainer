@@ -7,10 +7,11 @@
  *   opts.layout : 'single'（1段）| 'grand'（大譜表：上段ト音・下段ヘ音）
  *   opts.clef   : 'treble' | 'bass'（出題する段。single ではその音部記号の1段を描く）
  *   opts.note   : 理論モジュールの note
- *   opts.notes  : 将来用。[{clef, note}] で上下両段に同時に音符を置く
+ *   opts.notes  : [{clef, note, shown, color}] で上下両段に同時に音符を置く（shown は臨時記号 '#','b','n'）
+ *   opts.keySig : 調号（'G'、'Bb' など。'C' か省略で調号なし）
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612191435';
+import { vexKey } from './theory.js?v=202612191440';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
@@ -43,7 +44,7 @@ export function layoutFor(layout) {
 }
 
 export function renderQuestion(VF, el, opts) {
-  const { Renderer, Stave, StaveNote, Voice, Formatter, StaveConnector } = VF;
+  const { Renderer, Stave, StaveNote, Voice, Formatter, StaveConnector, Accidental } = VF;
   const L = layoutFor(opts.layout);
   const ink = opts.ink || '#1d1d22';
   el.innerHTML = '';
@@ -59,6 +60,7 @@ export function renderQuestion(VF, el, opts) {
     // Stave の y は「第5線の y − 4線分」（VexFlow 既定で五線の上に4線分の余白がある）
     const s = new Stave(opts.layout === 'grand' ? 16 : 6, L.staves[c] - 4 * LINE, L.width - (opts.layout === 'grand' ? 22 : 12));
     s.addClef(c);
+    if (opts.keySig && opts.keySig !== 'C') s.addKeySignature(opts.keySig);  // 調号
     staves[c] = s;
   }
   if (opts.layout === 'grand' && Stave.formatBegModifiers) Stave.formatBegModifiers([staves.treble, staves.bass]);
@@ -79,7 +81,9 @@ export function renderQuestion(VF, el, opts) {
     if (!p.note || !staves[p.clef]) continue;
     const stave = staves[p.clef];
     const sn = new StaveNote({ keys: [vexKey(p.note)], duration: 'w', clef: p.clef });
-    const color = opts.noteColor || ink;
+    const color = p.color || opts.noteColor || ink;
+    // 臨時記号（♯ ♭ ♮）。調号どおりの音には付けない
+    if (p.shown && Accidental) sn.addModifier(new Accidental(p.shown), 0);
     sn.setStyle({ fillStyle: color, strokeStyle: color });
     if (sn.setLedgerLineStyle) sn.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1.4 });
     sn.setStave(stave);
@@ -97,6 +101,7 @@ export function renderQuestion(VF, el, opts) {
       noteY = sn.getYs()[0];
       try { noteX = sn.getAbsoluteX(); } catch (e) { noteX = target; }
     }
+    p.y = sn.getYs()[0];
   }
 
   // VexFlow は描画先の div にも固定の幅・高さを付けるので外す（枠いっぱいに広げるため）

@@ -5,7 +5,7 @@
  * Web MIDI は PC・Android の Chrome / Edge で使える（iPhone・iPad のブラウザは非対応）。
  * 判定の部分は test/midi.test.mjs で検証。
  */
-import { midiOf } from './theory.js?v=202612191435';
+import { midiOf } from './theory.js?v=202612191440';
 
 const PC_TO_LETTER = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
 
@@ -28,16 +28,18 @@ export function octaveOfMidi(m) {
   return Math.floor(m / 12) - 1;
 }
 
-/* 判定。strict: オクターブまで一致が必要 */
+/* 判定。strict: オクターブまで一致が必要。そうでなければ同じ鍵盤の音名（ピッチクラス）なら正解
+ * （ミ♯ = ファの鍵盤、のような異名同音も、同じ鍵盤を押せば正解） */
 export function judgeKey(pressed, target, strict = true) {
-  const letter = letterOfMidi(pressed);
-  const exact = pressed === midiOf(target);
-  const sameName = letter !== null && letter === target.letter && !target.acc;
+  const t = midiOf(target);
+  const exact = pressed === t;
+  const samePc = (((pressed - t) % 12) + 12) % 12 === 0;
   return {
-    letter,
-    ok: strict ? exact : (exact || sameName),
+    letter: letterOfMidi(pressed),
+    pc: ((pressed % 12) + 12) % 12,
+    ok: strict ? exact : samePc,
     exact,
-    octaveOff: sameName && !exact,   // 音名は合っているがオクターブがちがう
+    octaveOff: samePc && !exact,   // 鍵盤の音名は合っているがオクターブがちがう
   };
 }
 

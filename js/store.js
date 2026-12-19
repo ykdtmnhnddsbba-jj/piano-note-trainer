@@ -15,6 +15,9 @@ export const DEFAULT_SETTINGS = {
   mode: 'see',             // see（楽譜を見て）| hear（音を聴いて）| both（楽譜と音）| voice（楽譜を見て音声）
   input: 'tap',            // tap | voice | midi（モード「楽譜を見て声で答える」は常に voice）
   midiStrict: true,        // 電子ピアノ：オクターブまで正確に判定する
+  accidentals: 'none',     // none | sf（♯・♭）| sfn（♯・♭・♮）
+  keySig: 0,               // 調号の♯・♭の数の上限（0 = 調号なし）
+  dual: false,             // 大譜表で上下同時に2音
   score: 'treble',         // treble | bass | grand
   level: 'beginner',       // beginner | intermediate | advanced | expert | custom
   custom: { treble: ['D4', 'G5'], bass: ['F2', 'B3'] },
@@ -112,7 +115,7 @@ export const README =
   'answers は1問ごとの記録: id=固有ID, t=回答時刻(ミリ秒), d=日付(YYYY-MM-DD), m=練習モード(see=楽譜を見て/hear=音を聴いて/both=楽譜と音/voice=楽譜を見て音声), ' +
   'l=譜表(single=1段/grand=大譜表), c=音部記号(treble=ト音記号/bass=ヘ音記号/ear=楽譜なしで音だけ), n=出題した音(国際式。中央のド=C4), ' +
   'a=回答した音名(0=ド,1=レ,2=ミ,3=ファ,4=ソ,5=ラ,6=シ, -1=回答なし), ok=正解か, ms=回答までの時間(ミリ秒), ' +
-  'i=入力方法(tap=ボタン/key=キーボード/voice=音声/midi=電子ピアノの鍵盤), pm=押した鍵盤のMIDI番号(60=中央のド), v=音声認識の結果(ok=認識できた/fail=聞き取れなかった), heard=聞き取った言葉, rp=もう一度聴いた回数, lv=難易度。' +
+  'i=入力方法(tap=ボタン/key=キーボード/voice=音声/midi=電子ピアノの鍵盤), pm=押した鍵盤のMIDI番号(60=中央のド), v=音声認識の結果(ok=認識できた/fail=聞き取れなかった), heard=聞き取った言葉, rp=もう一度聴いた回数, ap=答えた鍵盤(0=ド,1=ド♯/レ♭,…,11=シ), ks=調号(G=ト長調など), sh=楽譜の臨時記号(#,b,n=ナチュラル), du=大譜表の上下同時の問題, lv=難易度。' +
   'settings はアプリの設定。このJSONから苦手な音や成長を分析できます。';
 
 export function exportObject(settings, answers) {
