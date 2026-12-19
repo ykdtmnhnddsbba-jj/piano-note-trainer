@@ -739,8 +739,18 @@ function weighted(list, rng) {
 }
 
 /* ある場面の台詞を1つ選ぶ（最近言ったものは避ける） */
-export function pickLine(lines, cat, st, { rng = Math.random, recent = [], vars = {} } = {}) {
-  const all = (lines[cat] || []).filter(t => allowed(t, st));
+const TIME_CATS = new Set(['morning', 'day', 'evening', 'night', 'latenight']);
+const TIME_WORDS = [
+  [/(の|は)朝|朝(の|は|から|練|いちばん|ごはん|日|露)|おはよう|早起き|起きたら/, h => h >= 4 && h < 11],
+  [/午後|昼下がり|お昼/, h => h >= 11 && h < 18],
+  [/(の|は)夜|夜(は|の|に|空|風|長)|今夜|おやすみ|こんばんは|寝る前/, h => h >= 17 || h < 5],
+];
+export function fitsHour(line, hour) {
+  for (const [re, ok] of TIME_WORDS) if (re.test(line) && !ok(hour)) return false;
+  return true;
+}
+export function pickLine(lines, cat, st, { rng = Math.random, recent = [], vars = {}, hour = null } = {}) {
+  const all = (lines[cat] || []).filter(t => allowed(t, st) && (hour === null || TIME_CATS.has(cat) || fitsHour(t, hour)));
   if (!all.length) return null;
   const fresh = all.filter(t => !recent.includes(t));
   const pool = fresh.length ? fresh : all;
@@ -752,6 +762,7 @@ export function pickLine(lines, cat, st, { rng = Math.random, recent = [], vars 
  * ctx: { level, seenLevel, now: Date, total, daysSince, streak: {days, doneToday}, today, goal, firstDay } */
 export function homeLine(lines, ctx, opts = {}) {
   const rng = opts.rng || Math.random;
+  opts = { ...opts, hour: ctx.now.getHours() };
   const st = stateAt(ctx.level);
   const vars = { days: ctx.streak ? ctx.streak.days : 0, next: ctx.streak ? ctx.streak.days + 1 : 1, goal: ctx.goal, left: Math.max(0, ctx.goal - ctx.today), lv: ctx.level };
   const nu = nextUnlock(ctx.level);
@@ -772,7 +783,7 @@ export function homeLine(lines, ctx, opts = {}) {
   else if (ctx.today > 0 && ctx.goal - ctx.today <= 10) list.push(['goal_near', 16]);
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
-  list.push(['idle', 16], ['motif', 9], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  list.push(['idle', 16], ['motif', 9], ['members', 7], ['tips', 10], ['cheer', 6], ['garden', 5]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });
 }
@@ -781,10 +792,10 @@ export function homeLine(lines, ctx, opts = {}) {
 export function tapLine(lines, level, opts = {}) {
   const rng = opts.rng || Math.random;
   const ev = opts.now ? eventOf(opts.now) : null;
-  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['tips', 18], ['garden', 8], ['cheer', 7]];
+  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['tips', 18], ['garden', 8], ['cheer', 7]];
   if (ev === 'ev_gachan_birthday' || ev === 'ev_debut') list.push([ev, 40]);
   const cat = weighted(list, rng);
-  return pickLine(lines, cat, stateAt(level), opts);
+  return pickLine(lines, cat, stateAt(level), { ...opts, hour: opts.now ? opts.now.getHours() : null });
 }
 
 /* 練習のあとのひとこと */

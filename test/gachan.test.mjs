@@ -78,7 +78,7 @@ test('台詞：1000以上、重複なし、短め、場面がそろっている'
   for (const t of all) assert.ok(t.length <= 40, t);
   for (const k of ['morning', 'day', 'evening', 'night', 'latenight', 'spring', 'summer', 'autumn', 'winter', 'mon', 'sun', 'first', 'comeback',
     'streak', 'streak_wait', 'goal_done', 'goal_near', 'levelup', 'levelup_plain', 'idle', 'tips', 'cheer', 'tap', 'garden',
-    'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss', 'motif', 'ev_gachan_birthday', 'ev_debut']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
+    'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss', 'motif', 'members', 'ev_gachan_birthday', 'ev_debut']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
   // 使える置きかえ文字だけ
   for (const t of all) for (const m of t.matchAll(/\{(\w+)\}/g)) assert.ok(['days', 'next', 'goal', 'left', 'lv', 'unlock', 'rate', 'sec', 'n', 'best', 'gap', 'combo'].includes(m[1]), t);
 });
@@ -141,4 +141,19 @@ test('モチーフの特別な日：6月29日は誕生日、8月18日は記念�
   assert.ok(n > 100, String(n));
   assert.equal(G.allowed('マフラーとヘッドホン、合わせ方にこだわってるんだ。', G.stateAt(16)), false);
   assert.equal(G.allowed('マフラーとヘッドホン、合わせ方にこだわってるんだ。', G.stateAt(20)), true);
+});
+
+test('時刻に合わない台詞（夜に「朝」の話など）は、時間帯以外の場面では出さない', () => {
+  assert.equal(G.fitsHour('土曜の朝って、なんかいいよね。', 22), false);
+  assert.equal(G.fitsHour('土曜の朝って、なんかいいよね。', 8), true);
+  assert.equal(G.fitsHour('日曜の夜はちょっとさみしい。オレがいるから大丈夫。', 13), false);
+  assert.equal(G.fitsHour('朝顔が咲いた。ラッパみたいな形だ。', 22), true);
+  const ctx = { level: 5, seenLevel: 5, now: new Date(2026, 11, 19, 22, 30), total: 50, daysSince: 0, streak: { days: 2, doneToday: true }, today: 5, goal: 30 };
+  for (let i = 0; i < 400; i++) {
+    const l = G.homeLine(LINES, ctx);
+    if (!['morning', 'day', 'evening', 'night', 'latenight'].includes(l.cat)) assert.ok(G.fitsHour(l.raw, 22), l.raw);
+  }
+  // メンバーの台詞とガオガオガオ
+  assert.ok(LINES.members.some(t => t.includes('椿くん、なにしてるかなぁ')));
+  assert.ok(Object.values(LINES).flat().filter(t => t.includes('ガオガオガオ')).length >= 10);
 });
