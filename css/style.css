@@ -197,12 +197,25 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .clef-ico { font-family: "Bravura", serif; font-size: 20px; line-height: 0; position: relative; top: 4px; }
 
-.menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-.menu-item {
-  background: var(--card); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow);
-  padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .88rem;
+/* 画面の一番下に固定するメニュー（ホーム画面だけ。練習中は出ない） */
+.menu {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 10;
+  width: 100%; max-width: 560px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-top: var(--card-border); border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, .18);
 }
-.mi-ico { font-size: 1.3rem; color: var(--accent); }
+[data-theme="pop"] .menu { border: 2.5px solid var(--ink); border-bottom: none; box-shadow: none; }
+.menu-item {
+  background: none; border: none; border-radius: 12px;
+  padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .78rem;
+}
+.menu-item:active { background: var(--chip-bg); }
+.mi-ico { font-size: 1.25rem; color: var(--accent); line-height: 1; }
+#home { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .whisper { text-align: center; color: var(--ink-soft); font-size: .86rem; margin: 22px 10px 8px; line-height: 1.7; min-height: 1.7em; }
 .foot { margin-top: auto; text-align: center; padding-top: 12px; }
 .linkish { background: none; border: none; color: var(--ink-soft); font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
