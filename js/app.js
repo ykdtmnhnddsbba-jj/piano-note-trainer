@@ -1,17 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192346';
-import * as Q from './quiz.js?v=202612192346';
-import * as S from './store.js?v=202612192346';
-import { renderQuestion, viewFor } from './staff.js?v=202612192346';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192346';
-import * as ST from './stats.js?v=202612192346';
-import { DriveSync } from './sync.js?v=202612192346';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192346';
-import * as G from './gachan.js?v=202612192346';
-import { LINES } from './gachan-lines.js?v=202612192346';
-import * as K from './keyboard.js?v=202612192346';
-import { PianoMic, micSupported } from './mic.js?v=202612192346';
-import { Piano } from './audio.js?v=202612192346';
+import * as T from './theory.js?v=202612192359';
+import * as Q from './quiz.js?v=202612192359';
+import * as S from './store.js?v=202612192359';
+import { renderQuestion, viewFor } from './staff.js?v=202612192359';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192359';
+import * as ST from './stats.js?v=202612192359';
+import { DriveSync } from './sync.js?v=202612192359';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192359';
+import * as G from './gachan.js?v=202612192359';
+import * as QU from './quest.js?v=202612192359';
+import { LINES } from './gachan-lines.js?v=202612192359';
+import * as K from './keyboard.js?v=202612192359';
+import { PianoMic, micSupported } from './mic.js?v=202612192359';
+import { Piano } from './audio.js?v=202612192359';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -238,14 +239,37 @@ function gcSay(line, ms = 9000) {
   gcBubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
 }
 let gcSceneKey = '';
-function gcLevel() { return G.levelOf(G.expOf(answers)); }
+const gcExp = list => G.expOf(list, { questDays: QU.questDays(list).length });
+function gcLevel() { return G.levelOf(gcExp(answers)); }
+function questInfo() {
+  const day = S.localDate();
+  const p = QU.questProgress(day, answers);
+  const st = QU.questStreak(answers, day);
+  return { ...p, streak: st, deco: QU.decosFor(st.best), next: QU.nextDeco(st.best) };
+}
+function renderQuest(qi) {
+  const el = $('#gcQuest');
+  if (!el) return;
+  el.classList.toggle('done', qi.complete);
+  $('#gcqText').textContent = qi.quest.text;
+  $('#gcqNum').textContent = `${qi.done}/${qi.target}`;
+  $('#gcqBar').style.width = `${Math.round((100 * qi.done) / qi.target)}%`;
+  const parts = [];
+  if (qi.streak.current) parts.push(`${qi.streak.current}日続いています`);
+  if (qi.streak.best > qi.streak.current) parts.push(`最長 ${qi.streak.best}日`);
+  parts.push(qi.next ? `${qi.next.days}日続くと庭に「${qi.next.name}」` : '庭の飾りは全部そろいました');
+  $('#gcqMeta').textContent = parts.join('・');
+}
 function renderGachan() {
   const lv = gcLevel();
   const now = new Date();
-  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}|${now.getDate()}`;
+  const qi = questInfo();
+  renderQuest(qi);
+  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}|${now.getDate()}|${qi.deco.length}`;
   if (key !== gcSceneKey) {
-    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1, date: now });
+    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1, date: now, deco: qi.deco });
     gcSceneKey = key;
+    startWalker();
   }
   $('#gcLv').textContent = `Lv ${lv.level}`;
   $('#gcBar').style.width = lv.need ? `${Math.round((100 * lv.into) / lv.need)}%` : '100%';
@@ -259,13 +283,60 @@ function renderGachan() {
   const line = G.homeLine(LINES, {
     level: lv.level, seenLevel: seen || lv.level, now, total: answers.length, daysSince,
     streak: S.streak(answers), today: days.get(S.localDate()) || 0, goal: settings.dailyGoal || 30,
-    firstDay: [...days.keys()].sort()[0],
+    firstDay: [...days.keys()].sort()[0], quest: qi.quest.text, questDone: qi.complete,
   }, { recent: gcRecent() });
   gcSay(line, line && line.levelUp ? 14000 : 9000);
   if (line && line.levelUp) gcJump();
   if (seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
 }
+/* がちゃんが庭を歩く：ときどき左右に歩いて、たまに跳ねる。歩くときは横向きの絵に */
+let walker = null;
+const HOP = [-2, -4, -5, -5, -4, -2, 0];
+const WALK_RANGE = 22;   // 真ん中から左右に何ドットまで歩くか
+function startWalker() {
+  if (walker) clearInterval(walker.iv);
+  walker = null;
+  const root = $('#gcScene svg');
+  if (!root) return;
+  const mover = root.querySelector('.gc-mover'), front = root.querySelector('.gc-front'), side = root.querySelector('.gc-side');
+  const fa = root.querySelector('.gc-walk-a'), fb = root.querySelector('.gc-walk-b');
+  if (!mover || !side || !fa || !fb) return;
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const w = { x: 0, dir: 1, target: 0, mode: 'idle', until: performance.now() + 2500, step: 0, tick: 0, hop: -1 };
+  const apply = () => {
+    const y = w.hop >= 0 ? HOP[w.hop] : 0;
+    const walking = w.mode === 'walk';
+    mover.setAttribute('transform', walking && w.dir < 0 ? `translate(${64 + w.x} ${y}) scale(-1 1) translate(-64 0)` : `translate(${w.x} ${y})`);
+    front.style.display = walking ? 'none' : '';
+    side.style.display = walking ? '' : 'none';
+    fa.style.display = walking && w.step % 2 ? 'none' : '';
+    fb.style.display = walking && w.step % 2 ? '' : 'none';
+  };
+  w.iv = setInterval(() => {
+    if (document.hidden || !$('#home').classList.contains('on')) return;
+    const now = performance.now();
+    if (w.hop >= 0) { w.hop++; if (w.hop >= HOP.length) w.hop = -1; }
+    if (w.mode === 'idle' && now > w.until && w.hop < 0) {
+      if (Math.random() < 0.25) { w.hop = 0; w.until = now + 1800; }
+      else {
+        let t = Math.round((Math.random() * 2 - 1) * WALK_RANGE);
+        if (Math.abs(t - w.x) < 5) t = w.x > 0 ? -Math.round(WALK_RANGE / 2) : Math.round(WALK_RANGE / 2);
+        w.target = t; w.dir = Math.sign(t - w.x) || 1; w.mode = 'walk';
+      }
+    }
+    if (w.mode === 'walk' && w.tick++ % 2 === 0) {
+      w.x += w.dir; w.step++;
+      if (w.x === w.target) { w.mode = 'idle'; w.until = now + 2500 + Math.random() * 4000; if (Math.random() < 0.35) w.hop = 0; }
+    }
+    apply();
+  }, 90);
+  w.hopNow = () => { w.mode = 'idle'; w.until = performance.now() + 3500; w.hop = 0; apply(); };
+  walker = w;
+  apply();
+}
+
 function gcJump() {
+  if (walker) { walker.hopNow(); return; }
   const t = $('#gcScene .gc-tiger');
   if (!t) return;
   t.classList.remove('jump');
@@ -577,7 +648,7 @@ function gachanStatsHtml() {
   return `<div class="field"><div class="label">がちゃん（Lv ${lv.level}・経験値 ${lv.exp}）</div>
     <p class="gc-profile">青い虎の男の子。6月29日生まれのかに座、千葉育ち。好きな色は青、得意なことは服のコーディネートと相談に乗ること。みんなのまとめ役。</p>
     <ul class="gc-unlocks">${G.UNLOCKS.filter(u => u.lv > 1).map(u => `<li class="${u.lv <= lv.level ? 'got' : ''}"><span class="num">Lv ${u.lv}</span>${u.lv <= lv.level ? u.name : '？？？'}</li>`).join('')}</ul>
-    <p class="hint">経験値：正解 10、まちがい 2、1.5秒未満の正解 +3、30問以上練習した日 +100、タイムアタックの自己ベスト更新 +50。</p></div>`;
+    <p class="hint">経験値：正解 10、まちがい 2、1.5秒未満の正解 +3、30問以上練習した日 +100、タイムアタックの自己ベスト更新 +50、毎日のおつかい達成 +30。</p></div>`;
 }
 
 function taStatsHtml() {
@@ -1312,18 +1383,29 @@ function missLabel(a) {
 
 function gcResult(s, taInfo) {
   const ids = new Set(session.answers.map(a => a.id));
-  const before = G.levelOf(G.expOf(answers.filter(a => !ids.has(a.id))));
+  const prevAnswers = answers.filter(a => !ids.has(a.id));
+  const before = G.levelOf(gcExp(prevAnswers));
   const after = gcLevel();
+  const day = S.localDate();
+  const questNow = QU.questProgress(day, answers).complete && !QU.questProgress(day, prevAnswers).complete;
+  const bestBefore = QU.questStreak(prevAnswers, day).best, stNow = QU.questStreak(answers, day);
+  const newDecos = QU.DECOS.filter(x => x.days > bestBefore && x.days <= stNow.best);
   const gain = after.exp - before.exp;
   const r = { level: after.level, fromLevel: before.level, levelUp: after.level > before.level, rate: s.rate, avgMs: s.avgMs, answered: s.answered, correct: s.correct };
   if (taInfo) Object.assign(r, { ta: true, newRecord: taInfo.isNew, best: taInfo.best });
-  const line = G.resultLine(LINES, r, { recent: gcRecent() });
+  let line = G.resultLine(LINES, r, { recent: gcRecent() });
+  if (!r.levelUp && (questNow || newDecos.length)) {
+    const cat = newDecos.length ? 'deco_new' : 'quest_done';
+    line = G.pickLine(LINES, cat, G.stateAt(after.level), { recent: gcRecent(), vars: { streak: stNow.current, deco: newDecos.length ? newDecos[newDecos.length - 1].name : '' } }) || line;
+  }
   gcRemember(line);
   $('#gcMini').innerHTML = G.tigerSvg(after.level);
   $('#gcSay').textContent = line ? line.text : '';
   const got = G.unlocksBetween(before.level, after.level);
   $('#gcGain').innerHTML = `<b>+${gain} EXP</b>` + (r.levelUp ? `・レベル ${after.level} になりました` : `・次のレベルまで ${after.need - after.into} EXP`)
-    + (got.length ? `<br>ごほうび：${got.map(u => u.name).join('、')}` : '');
+    + (got.length ? `<br>ごほうび：${got.map(u => u.name).join('、')}` : '')
+    + (questNow ? `<br>きょうのおつかい達成（+30 EXP）` : '')
+    + (newDecos.length ? `<br>庭の飾り：${newDecos.map(x => x.name).join('、')}` : '');
   if (r.levelUp) { settings.gachanSeen = after.level; persistSettings(); }
 }
 
@@ -1441,4 +1523,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 waitVexFlow().catch(() => {});
 
 /* テスト用：アドレスに ?debug を付けたときだけ、いまの問題を外から見られるようにする */
-if (/[?&]debug\b/.test(location.search)) window.__pntSession = () => session;
+if (typeof location !== "undefined" && /[?&]debug\b/.test(location.search)) window.__pntSession = () => session;

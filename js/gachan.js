@@ -10,8 +10,8 @@ export const needFor = n => 100 + 25 * (n - 1);
 
 /* 経験値：正解 10、まちがい 2（がんばった分）、速い正解（1.5秒未満）+3、
  * 30問以上練習した日 +100、タイムアタックで自己ベスト更新（5問以上）+50 */
-export function expOf(answers) {
-  let exp = 0;
+export function expOf(answers, { questDays = 0 } = {}) {
+  let exp = 30 * questDays;   // おつかいができた日 +30
   const perDay = new Map();
   for (const a of answers) {
     if (a.v === 'fail') continue;
@@ -174,6 +174,140 @@ export const TAIL = [
   'kbbk..',
   'kdk...',
 ];
+
+/* 横向き（右向き）。歩くときは A と B を交互に。左へ歩くときは左右反転して描く */
+export const SIDE = {
+  baby: [
+    [
+      '...........kk...kk..',
+      '..........kbbkkkbbk.',
+      '...........kpdbbbp..',
+      '.k........kbbdbbbbk.',
+      'kdk......kbbbbbsebbk',
+      'kbk......kbdbbbeebbk',
+      '.kbkkkkkkbbbbbbeebbb',
+      '..kbbbdbbdbbbbbbwwwn',
+      '..kbbbdbbdbbbbPbwwwk',
+      '..kbbbbbbbbbbbbbwwk.',
+      '..kbbbwwwwwwbbbbbk..',
+      '..kbbbwwwwwwBkkkk...',
+      '..kbbwwkkbbwwk......',
+      '..kwwkk.kwwkk.......',
+      '...kk....kk.........',
+    ],
+    [
+      '...........kk...kk..',
+      '..........kbbkkkbbk.',
+      '...........kpdbbbp..',
+      '.k........kbbdbbbbk.',
+      'kdk......kbbbbbsebbk',
+      'kbk......kbdbbbeebbk',
+      '.kbkkkkkkbbbbbbeebbb',
+      '..kbbbdbbdbbbbbbwwwn',
+      '..kbbbdbbdbbbbPbwwwk',
+      '.kbbbbbbbbbbbbbbwwk.',
+      '.kbbbbwwwwwwbbbbbk..',
+      '.kbbBbwwwwwwBBkkk...',
+      '.kwwBBkkkkwwBBk.....',
+      '..kkwwk...kkwwk.....',
+      '....kk......kk......',
+    ],
+  ],
+  young: [
+    [
+      '..............kk....kk...',
+      '.............kbbkkkkbbk..',
+      '.............kbpdbdbpk...',
+      '.k...........kbbdbbbpbk..',
+      'kdk.........kbbbbbbbbbbk.',
+      'kbbk.......kbbbbbbbsebbbk',
+      '.kbkk......kbdbbbbbeebbbk',
+      '..kbbkkkkkkkbdbbbbbeebbbk',
+      '...kbbbdbbdbbbbbbbbbwwwnk',
+      '...kbdbdbbdbbbbbbbPPwwwwk',
+      '..kbbbbbbbbbbbbbbbbbwwkk.',
+      '..kbbbbbbbbbbbbbbbbbbwk..',
+      '...kbbbwwwwwwwbbbbbbbk...',
+      '...kbbwwwwwwwwwkkkkkk....',
+      '...kbbBBkkkbbBBk.........',
+      '...kbbwwk.kbbwwk.........',
+      '...kwwkk..kwwkk..........',
+      '....kk.....kk............',
+    ],
+    [
+      '..............kk....kk...',
+      '.............kbbkkkkbbk..',
+      '.............kbpdbdbpk...',
+      '.k...........kbbdbbbpbk..',
+      'kdk.........kbbbbbbbbbbk.',
+      'kbbk.......kbbbbbbbsebbbk',
+      '.kbkk......kbdbbbbbeebbbk',
+      '..kbbkkkkkkkbdbbbbbeebbbk',
+      '...kbbbdbbdbbbbbbbbbwwwnk',
+      '...kbdbdbbdbbbbbbbPPwwwwk',
+      '..kbbbbbbbbbbbbbbbbbwwkk.',
+      '..kbbbbbbbbbbbbbbbbbbwk..',
+      '..kbbbbwwwwwwwbbbbbbbk...',
+      '..kbbbwwwwwwwwwBkkkkk....',
+      '..kbbBBkkkkkbbBBk........',
+      '..kwwBBk...kwwBBk........',
+      '...kkwwk....kkwwk........',
+      '.....kk.......kk.........',
+    ],
+  ],
+  adult: [
+    [
+      '.................kk.....kk....',
+      '................kbbkkkkkbbk...',
+      '................kbpbbdbbbpk...',
+      '.kk.............kbpdbdbbbpk...',
+      'kdbk...........kbbbdbbbbbbbk..',
+      'kbbk..........kbbbbbbbbbbbbbk.',
+      '.kbbk.........kbdbbbbbbsebbbk.',
+      '..kbbk.......kbbdbbbbbbeebbbbk',
+      '...kbdkkkkkkkkbbdbbbbbbeebbbbk',
+      '....kbbbbdbbdbbdbbbbbbbbwwwwnk',
+      '....kbdbbdbbdbbdbbbbbbPPwwwwk.',
+      '...kbbdbbdbbdbbbbbbbbbbwwwwkk.',
+      '..kbbbbbbbbbbbbbbbbbbbbbwwkk..',
+      '..kbbbbbbbbbbbbbbbbbbbbbwwk...',
+      '...kbbbbbbbbbbbbbbbbbbbbkk....',
+      '....kbbwwwwwwwwwwwbkkkkk......',
+      '....kbbwwwwwwwwwwBBk..........',
+      '....kbbkBBkkkkbbkBBk..........',
+      '....kbbkBBk..kbbkBBk..........',
+      '....kbbkwwk..kbbkwwk..........',
+      '....kwwkkk...kwwkkk...........',
+      '.....kk.......kk..............',
+    ],
+    [
+      '.................kk.....kk....',
+      '................kbbkkkkkbbk...',
+      '................kbpbbdbbbpk...',
+      '.kk.............kbpdbdbbbpk...',
+      'kdbk...........kbbbdbbbbbbbk..',
+      'kbbk..........kbbbbbbbbbbbbbk.',
+      '.kbbk.........kbdbbbbbbsebbbk.',
+      '..kbbk.......kbbdbbbbbbeebbbbk',
+      '...kbdkkkkkkkkbbdbbbbbbeebbbbk',
+      '....kbbbbdbbdbbdbbbbbbbbwwwwnk',
+      '....kbdbbdbbdbbdbbbbbbPPwwwwk.',
+      '...kbbdbbdbbdbbbbbbbbbbwwwwkk.',
+      '..kbbbbbbbbbbbbbbbbbbbbbwwkk..',
+      '..kbbbbbbbbbbbbbbbbbbbbbwwk...',
+      '...kbbbbbbbbbbbbbbbbbbbbkk....',
+      '...kbbbwwwwwwwwwwwbBkkkk......',
+      '...kbbkwwwwwwwwwwkBBk.........',
+      '...kbbkBBkkkkkkbbkBBk.........',
+      '...kbbkBBk....kbbkBBk.........',
+      '...kwwkBBk....kwwkBBk.........',
+      '....kkkwwk.....kkkwwk.........',
+      '.......kk.........kk..........',
+    ],
+  ],
+};
+/* 横向きの絵の頭・首・背中の位置（小物を描くため） */
+export const SIDE_META = { baby: { head: [14, 6, 5, 4.8], neckX: 10, back: [4, 6] }, young: { head: [17.5, 7, 6, 5.6], neckX: 12, back: [4, 7] }, adult: { head: [21, 8, 7.2, 6.6], neckX: 15, back: [5, 8] } };
 
 /* ---- 描画の部品（1単位 = 1ドット） ---- */
 const C = {
@@ -546,6 +680,45 @@ function drawGarden(cv, st, season, dark) {
   }
 }
 
+/* 毎日のおつかいを続けたごほうびの飾り */
+function drawDecos(cv, deco) {
+  const has = id => deco.includes(id);
+  if (has('balloon')) cv.group('gc-float', () => {
+    cv.oval(76, 9, 5, 6, '#e2474f');
+    for (const x of [73, 76, 79]) cv.r(x, 4, 1, 11, '#ffffff');
+    cv.r(74, 16, 1, 3, '#6b3f1d').r(78, 16, 1, 3, '#6b3f1d').box(73, 19, 7, 3, '#c98a4b', '#6b3f1d');
+  });
+  if (has('shooting')) cv.group('gc-shoot', () => { cv.px(96, 4, '#fff7c2').px(95, 5, '#ffe9a8').px(94, 6, '#ffd86b').px(93, 7, '#ffcf4a'); cv.r(97, 3, 2, 2, '#ffffff'); });
+  if (has('garland')) {
+    for (let x = 0; x < SCENE_W; x++) cv.px(x, GROUND - 10 + Math.round(1.5 * Math.sin((x % 32) / 32 * Math.PI)), '#8a7558');
+    cv.group('gc-twinkle', () => { ['#ffe36b', '#ff8fb8', '#9fd8ff', '#b98cff'].forEach((c, i) => { for (let x = 4 + i * 8; x < SCENE_W; x += 32) { const y = GROUND - 9 + Math.round(1.5 * Math.sin((x % 32) / 32 * Math.PI)); cv.px(x, y, c).px(x - 1, y + 1, c).px(x + 1, y + 1, c).px(x, y + 2, c); } }); });
+  }
+  if (has('birdhouse')) {
+    cv.r(90, 33, 2, 9, 'white2');
+    cv.roof(91, 26, 5, 4, 'roof', 'roof2', 'roofl').box(87, 29, 9, 6, 'wood', 'woodl').r(90, 31, 2, 2, '#3a2414');
+    cv.r(93, 24, 2, 2, '#ffcf4a').px(95, 24, '#ff9f3a').px(93, 24, '#1a2238');
+  }
+  if (has('pinwheel')) {
+    cv.r(80, 49, 1, 10, 'woodl');
+    cv.group('gc-spin-a', () => { cv.r(78, 45, 2, 2, '#ff6b6b').r(81, 45, 2, 2, '#6bb8ff').r(78, 48, 2, 2, '#ffe36b').r(81, 48, 2, 2, '#7fd67a').px(80, 47, '#ffffff'); });
+    cv.group('gc-spin-b', () => { cv.r(79, 44, 2, 2, '#ff6b6b').r(82, 46, 2, 2, '#6bb8ff').r(77, 47, 2, 2, '#ffe36b').r(80, 49, 2, 2, '#7fd67a').px(80, 47, '#ffffff'); });
+  }
+  if (has('sign')) {
+    cv.r(5, 57, 1, 7, 'woodl').box(1, 53, 9, 5, 'wood4', 'woodl');
+    cv.px(4, 55, '#3f86e8').px(6, 55, '#3f86e8').px(5, 56, '#3f86e8').px(3, 54, '#3f86e8').px(7, 54, '#3f86e8');   // 肉球
+  }
+  if (has('piano')) {
+    cv.oval(118, 63, 7, 1, '#000000', 0.18);
+    cv.r(112, 55, 13, 4, '#1a1a22').r(113, 52, 9, 3, '#1a1a22').px(122, 53, '#1a1a22').r(113, 51, 1, 2, '#3a3a48');
+    cv.r(112, 58, 13, 1, '#f5f5f0');
+    for (let x = 113; x < 125; x += 2) cv.px(x, 58, '#1a1a22');
+    cv.r(113, 59, 1, 4, '#1a1a22').r(123, 59, 1, 4, '#1a1a22').r(118, 59, 1, 3, '#1a1a22');
+  }
+  if (has('trophy')) {
+    cv.r(12, 55, 6, 3, 'y').r(13, 58, 4, 1, 'Y').r(14, 59, 2, 2, 'Y').r(12, 61, 6, 2, '#8a5a1e').px(11, 56, 'y').px(18, 56, 'y').px(13, 55, '#fff7c2');
+  }
+}
+
 /* 誕生日（6月29日）：青い風船 / 記念日（8月18日）：7色の旗 */
 function drawBalloons(cv) {
   cv.group('gc-swim', () => {
@@ -614,6 +787,41 @@ function drawTiger(cv, st) {
   }
 }
 
+/* 横向きのがちゃん（右向き）。歩く2コマと、小物 */
+function drawTigerSide(cv, st) {
+  const frames = SIDE[st.tiger], meta = SIDE_META[st.tiger];
+  const w = frames[0][0].length, h = frames[0].length;
+  const x0 = 64 - w / 2, y0 = 61 - h;
+  const stripe = st.legend ? 'y' : 'd';
+  const map = ch => (ch === 'd' ? stripe : ch);
+  const acc = st.acc;
+  const [hx, hy, hrx, hry] = meta.head;
+  if (acc.includes('cape')) cv.r(x0 + meta.back[0], y0 + meta.back[1], meta.neckX - meta.back[0] + 2, 3, 'cape').r(x0 + meta.back[0], y0 + meta.back[1] + 3, meta.neckX - meta.back[0] + 2, 1, 'cape2');
+  cv.group('gc-walk-a', () => cv.grid(frames[0], x0, y0, map));
+  cv.group('gc-walk-b', () => cv.grid(frames[1], x0, y0, map), 'display:none');
+  const nx = x0 + meta.neckX, ny = y0 + Math.round(hy);
+  if (acc.includes('scarf') || acc.includes('bell')) cv.r(nx, ny - 1, acc.includes('scarf') ? 2 : 1, Math.round(hry), 'r');
+  if (acc.includes('scarf')) cv.r(nx - 3, ny + 1, 3, 2, 'r').px(nx - 3, ny + 2, 'R');
+  if (acc.includes('bell')) cv.r(nx + 1, ny + Math.round(hry) - 2, 2, 1, 'y').r(nx + 1, ny + Math.round(hry) - 1, 2, 1, 'Y');
+  const top = y0 + Math.round(hy - hry);
+  if (acc.includes('phones')) {
+    cv.r(x0 + Math.round(hx - hrx) + 2, top - 1, Math.round(hrx * 2) - 4, 1, 'phone');
+    cv.r(x0 + Math.round(hx) - 3, y0 + Math.round(hy) - 2, 3, 4, 'phone').px(x0 + Math.round(hx) - 2, y0 + Math.round(hy), 'y');
+  }
+  if (acc.includes('crown')) {
+    const cx = x0 + Math.round(hx), ct = top - (acc.includes('phones') ? 6 : 5);
+    cv.r(cx - 4, ct + 2, 8, 3, 'y').r(cx - 4, ct + 4, 8, 1, 'Y').px(cx - 4, ct + 1, 'y').px(cx - 1, ct, 'y').px(cx, ct, 'y').px(cx + 3, ct + 1, 'y').px(cx - 1, ct + 2, 'r').px(cx, ct + 2, 'r');
+  }
+  if (acc.includes('aura')) {
+    cv.group('gc-sparkle', () => {
+      for (const [dx, dy] of [[-4, 2], [w + 2, 4], [-2, h - 4], [w + 1, h - 3]]) {
+        const x = x0 + dx, y = y0 + dy;
+        cv.px(x, y, '#fff7c2').px(x - 1, y, 'y').px(x + 1, y, 'y').px(x, y - 1, 'y').px(x, y + 1, 'y');
+      }
+    });
+  }
+}
+
 /* 場面ぜんたい：絵の部品の一覧を返す（テストでも使う）
  * 時刻で空の色と暗さが変わる。暗い時間は窓・ランプ・月のまわりだけ少し明るい */
 export function sceneItems(level, opts = {}) {
@@ -629,15 +837,13 @@ export function sceneItems(level, opts = {}) {
   drawHut(cv, st.hut, season, dark);
   drawGarden(cv, st, season, dark);
   drawFood(cv, st.food);
+  if (opts.deco && opts.deco.length) drawDecos(cv, opts.deco);
   const ev = opts.date ? eventOf(opts.date) : null;
   if (ev === 'ev_gachan_birthday') drawBalloons(cv);
   if (ev === 'ev_debut') drawPennants(cv);
   if (st.garden.includes('butterfly') && dark < 0.3) {
     cv.group('gc-fly', () => { cv.px(40, 40, '#ffd36b').px(42, 40, '#ffd36b').px(41, 41, 'k'); cv.px(90, 36, '#9fd8ff').px(92, 36, '#9fd8ff').px(91, 37, 'k'); });
   }
-  // 虎の足もとの影
-  const sp = SPRITES[st.tiger];
-  cv.oval(64, 61, sp[0].length / 2 + 1, 1, '#000000', 0.18);
   const warm = WARM[hour];
   if (warm) cv.r(0, 0, SCENE_W, SCENE_H, warm[0], 'gc-tint', warm[1]);
   if (dark > 0) {
@@ -652,7 +858,15 @@ export function sceneItems(level, opts = {}) {
   }
   // がちゃんは夜も少しだけ明るめに（明かりに照らされている感じ）
   const style = dark > 0.05 ? `filter:brightness(${(1 - dark * 0.55).toFixed(2)})` : null;
-  cv.group('gc-tiger', () => drawTiger(cv, st), style);
+  // がちゃん：正面（立ちどまっているとき）と横向き（歩くとき）。gc-mover ごと左右に動かす
+  const sp = SPRITES[st.tiger];
+  cv.group('gc-mover', () => {
+    cv.oval(64, 61, sp[0].length / 2 + 1, 1, '#000000', 0.18);   // 足もとの影
+    cv.group('gc-tiger', () => {
+      cv.group('gc-front', () => drawTiger(cv, st));
+      cv.group('gc-side', () => drawTigerSide(cv, st), 'display:none');
+    }, style);
+  });
   if (season === 'winter') cv.group('gc-snow', () => { for (let i = 0; i < 14; i++) cv.px((i * 37 + 5) % 128, (i * 23 + 3) % 48, '#ffffff'); });
   return { items: cv.out, state: st, tod, season, dark };
 }
@@ -772,7 +986,7 @@ export function homeLine(lines, ctx, opts = {}) {
   const rng = opts.rng || Math.random;
   opts = { ...opts, hour: ctx.now.getHours() };
   const st = stateAt(ctx.level);
-  const vars = { days: ctx.streak ? ctx.streak.days : 0, next: ctx.streak ? ctx.streak.days + 1 : 1, goal: ctx.goal, left: Math.max(0, ctx.goal - ctx.today), lv: ctx.level };
+  const vars = { days: ctx.streak ? ctx.streak.days : 0, next: ctx.streak ? ctx.streak.days + 1 : 1, goal: ctx.goal, left: Math.max(0, ctx.goal - ctx.today), lv: ctx.level, quest: ctx.quest || '' };
   const nu = nextUnlock(ctx.level);
   if (ctx.seenLevel && ctx.level > ctx.seenLevel) {
     const got = unlocksBetween(ctx.seenLevel, ctx.level);
@@ -792,6 +1006,7 @@ export function homeLine(lines, ctx, opts = {}) {
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
   list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 9], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  if (ctx.quest && !ctx.questDone) list.push(['quest_hint', 12]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });
 }

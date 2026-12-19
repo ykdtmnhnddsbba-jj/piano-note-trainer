@@ -567,3 +567,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .input-pick .ip-ico { font-size: 1.5rem; width: 1.8em; text-align: center; }
 .input-pick button.last { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--chip-bg)); }
 .input-pick button.last::after { content: '前回'; position: absolute; right: 12px; top: 10px; font-size: .68rem; font-weight: 900; color: var(--accent); }
+.gc-spin-a { animation: gcTailA .5s steps(1) infinite; }
+.gc-spin-b { animation: gcTailB .5s steps(1) infinite; }
+.gc-float { animation: gcFloat 4s steps(4) infinite alternate; }
+@keyframes gcFloat { 0% { transform: translate(0, 0); } 100% { transform: translate(3px, -2px); } }
+.gc-shoot { animation: gcShoot 5s steps(10) infinite; }
+@keyframes gcShoot { 0%, 70% { opacity: 0; transform: translate(0, 0); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(-14px, 10px); } }
+/* 毎日のおつかい */
+.gc-quest { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 8px; margin: 10px 2px 0; padding: 8px 10px; border-radius: 12px; background: var(--chip-bg); border: var(--card-border); font-size: .82rem; }
+.gc-quest .gcq-label { grid-column: 1 / -1; font-size: .7rem; letter-spacing: .1em; opacity: .7; }
+.gc-quest b { font-weight: 800; }
+.gc-quest .gcq-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.gc-quest .gcq-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s; }
+.gc-quest.done .gcq-bar i { background: var(--ok); }
+.gc-quest.done b::after { content: ' ✓'; color: var(--ok); }

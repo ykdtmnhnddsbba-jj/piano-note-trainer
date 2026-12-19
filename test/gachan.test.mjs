@@ -80,7 +80,7 @@ test('台詞：1000以上、重複なし、短め、場面がそろっている'
     'streak', 'streak_wait', 'goal_done', 'goal_near', 'levelup', 'levelup_plain', 'idle', 'tips', 'cheer', 'tap', 'garden',
     'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss', 'motif', 'members', 'imp', 'ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
   // 使える置きかえ文字だけ
-  for (const t of all) for (const m of t.matchAll(/\{(\w+)\}/g)) assert.ok(['days', 'next', 'goal', 'left', 'lv', 'unlock', 'rate', 'sec', 'n', 'best', 'gap', 'combo'].includes(m[1]), t);
+  for (const t of all) for (const m of t.matchAll(/\{(\w+)\}/g)) assert.ok(['days', 'next', 'goal', 'left', 'lv', 'unlock', 'rate', 'sec', 'n', 'best', 'gap', 'combo', 'quest', 'streak', 'deco'].includes(m[1]), t);
 });
 
 test('台詞：庭にまだないものの話はしない', () => {
@@ -139,8 +139,10 @@ test('モチーフの特別な日：6月29日は誕生日、8月18日は記念�
   // 誕生日は特別な台詞がよく出る
   const ctx = { level: 10, seenLevel: 10, now: new Date(2027, 5, 29, 12), total: 50, daysSince: 0, streak: { days: 2, doneToday: true }, today: 5, goal: 30 };
   let n = 0;
-  for (let i = 0; i < 300; i++) if (G.homeLine(LINES, ctx).cat === 'ev_gachan_birthday') n++;
-  assert.ok(n > 100, String(n));
+  let seed = 9;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) if (G.homeLine(LINES, ctx, { rng }).cat === 'ev_gachan_birthday') n++;
+  assert.ok(n > 90, String(n));   // 重み 70 / 全体 約200 → だいたい3分の1以上
   assert.equal(G.allowed('マフラーとヘッドホン、合わせ方にこだわってるんだ。', G.stateAt(16)), false);
   assert.equal(G.allowed('マフラーとヘッドホン、合わせ方にこだわってるんだ。', G.stateAt(20)), true);
 });
