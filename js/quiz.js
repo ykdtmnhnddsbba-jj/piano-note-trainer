@@ -3,7 +3,7 @@
  * 練習の設定（譜表・難易度・音域）から「出題候補（pool）」を作り、
  * 過去の成績から重みを付けて次の1問を選ぶ。まちがえた音・遅い音ほど出やすい。
  */
-import { LEVELS, naturalRange, parseNote, staffStep, toId } from './theory.js?v=202612191419';
+import { LEVELS, naturalRange, parseNote, staffStep, toId } from './theory.js?v=202612191421';
 
 /* score: 'treble' | 'bass' | 'grand'。level: LEVELS のキー or 'custom' */
 export function layoutOf(cfg) {

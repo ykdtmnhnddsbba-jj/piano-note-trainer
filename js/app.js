@@ -1,9 +1,9 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191419';
-import * as Q from './quiz.js?v=202612191419';
-import * as S from './store.js?v=202612191419';
-import { renderQuestion, viewFor } from './staff.js?v=202612191419';
-import { Piano } from './audio.js?v=202612191419';
+import * as T from './theory.js?v=202612191421';
+import * as Q from './quiz.js?v=202612191421';
+import * as S from './store.js?v=202612191421';
+import { renderQuestion, viewFor } from './staff.js?v=202612191421';
+import { Piano } from './audio.js?v=202612191421';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -406,6 +406,12 @@ function drawCurrent(color) {
     layout: session.layout, clef: q.clef, note: q.note, view: session.view,
     ink: cssVar('--paper-ink') || '#222', noteColor: color,
   });
+  if (/debug/.test(location.search)) {
+    const svg = $('#staff svg');
+    const r = svg && svg.getBoundingClientRect();
+    const cs = svg && getComputedStyle(svg);
+    $('#feedback').textContent = svg ? `svg ${Math.round(r.width)}x${Math.round(r.height)} vb=${svg.getAttribute('viewBox')} w=${svg.getAttribute('width')} css=${cs.width}/${cs.height} st=${svg.getAttribute('style')} n=${$('#staff').querySelectorAll('svg').length} staffW=${$('#staff').clientWidth}` : 'no svg';
+  }
 }
 
 function nextQuestion() {
