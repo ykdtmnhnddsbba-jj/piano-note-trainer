@@ -1,9 +1,9 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js';
-import * as Q from './quiz.js';
-import * as S from './store.js';
-import { renderQuestion, viewFor } from './staff.js';
-import { Piano } from './audio.js';
+import * as T from './theory.js?v=202612191416';
+import * as Q from './quiz.js?v=202612191416';
+import * as S from './store.js?v=202612191416';
+import { renderQuestion, viewFor } from './staff.js?v=202612191416';
+import { Piano } from './audio.js?v=202612191416';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
