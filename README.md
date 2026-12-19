@@ -7,7 +7,10 @@
 - まちがえた音・遅い音ほど出やすい出題、まちがえた音だけの復習
 - ピアノ音（Salamander Grand Piano の録音、平均律 A4=440Hz に補正）
 - 音を聴いて答える音感トレーニング、楽譜と音を同時に出すモード
-- 連続日数・1日の目標・成績（簡易）
+- 音声回答（Web Speech API、日本語。聞き取れなかった回はまちがいと分けて記録）
+- 成績：日別グラフ・鍵盤マップ（88鍵）・モード別・苦手ランキング、苦手克服モード
+- Google ドライブ同期（`piano-note-trainer-data.json`）
+- 連続日数・1日の目標
 - テーマ3種（夜更けの鍵盤 / レトロ喫茶 / ポップ鍵盤）
 
 公開先：GitHub Pages（`main` ブランチの root）。ビルド不要の静的サイト。
@@ -23,6 +26,9 @@
 | `js/audio.js` | ピアノ音源（Web Audio API）。サンプルの選び方と再生速度・音程補正 |
 | `samples/piano/` | Salamander Grand Piano V3 の MP3（CC BY 3.0、Alexander Holm） |
 | `tools/measure_pitch.py` | サンプルの実際の高さを測る（補正値の出どころ） |
+| `js/speech.js` | 音声回答。聞き取った文字 → 音名の言い換え表 |
+| `js/stats.js` | 成績の集計（日別・鍵盤マップ・苦手） |
+| `js/sync.js` | Google ドライブ同期（`../portal/lib/techo-google.js` を共用、リダイレクト方式） |
 | `js/store.js` | 端末への保存（キーは `pnt_` 始まり）・書き出し/読み込み |
 | `js/app.js` | 画面の流れ |
 | `test/` | `npm test`（Node の test runner）。理論・描画位置（全音域）・出題の検証 |
@@ -44,11 +50,19 @@ npm test
 `pnt_answers_v1`（localStorage）に1問ずつ追記。書き出した JSON の先頭 `_readme` に各項目の意味がある。
 同期は id の和集合で合わせるので、記録が消えない。
 
+## 更新するとき
+
+CSS/JS を変えたら `sh tools/bump-version.sh` で読み込みの版番号を付け直す（GitHub Pages は10分キャッシュするため）。
+
+## Google ドライブ同期の準備（Google Cloud Console）
+
+他の手帖サイトと同じ OAuth クライアントID を使う。「承認済みのリダイレクト URI」に
+`https://ykdtmnhnddsbba-jj.github.io/piano-note-trainer/` を追加しておくこと（末尾の `/` まで）。
+
 ## 今後
 
-1. 音声回答（Web Speech API、日本語）
-2. 成績グラフ・苦手克服モード・Google ドライブ同期（`../portal/lib/techo-google.js` を共用）
-3. PWA・スマホ調整
+- PWA（ホーム画面に追加・オフライン）
+- ♯・♭・調号、大譜表の上下同時（和音）の問題
 
 ## クレジット
 

@@ -1,10 +1,12 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191424';
-import * as Q from './quiz.js?v=202612191424';
-import * as S from './store.js?v=202612191424';
-import { renderQuestion, viewFor } from './staff.js?v=202612191424';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191424';
-import { Piano } from './audio.js?v=202612191424';
+import * as T from './theory.js?v=202612191428';
+import * as Q from './quiz.js?v=202612191428';
+import * as S from './store.js?v=202612191428';
+import { renderQuestion, viewFor } from './staff.js?v=202612191428';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191428';
+import * as ST from './stats.js?v=202612191428';
+import { DriveSync } from './sync.js?v=202612191428';
+import { Piano } from './audio.js?v=202612191428';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -14,6 +16,50 @@ let answers = S.loadAnswers();
 let session = null;
 const piano = new Piano();
 const voice = new VoiceAnswer();
+
+/* ---------- Google ドライブ同期 ---------- */
+const SYNC_LABELS = {
+  off: '', need: '☁ 再接続', ok: '☁ 同期済み', dirty: '☁ 未同期', busy: '☁ 同期中…', bad: '☁ 同期エラー',
+};
+const drive = new DriveSync({
+  getData: () => ({ settings, answers }),
+  setData: ({ settings: s2, answers: a2, added }) => {
+    const themeChanged = s2.theme !== settings.theme;
+    settings = s2;
+    answers = a2;
+    try { localStorage.setItem('pnt_settings_v1', JSON.stringify(settings)); } catch (e) {}
+    S.saveAnswers(answers);
+    piano.setVolume(settings.volume);
+    if (themeChanged) applyTheme();
+    if (added > 0) toast(`ドライブから記録を${added}件読み込みました`);
+    if (!session || $('#home').classList.contains('on')) renderHome();
+  },
+  onState: (state, msg) => {
+    const c = $('#syncChip');
+    c.hidden = state === 'off';
+    c.textContent = SYNC_LABELS[state] || '☁';
+    c.className = 'sync-chip' + (state === 'ok' ? ' ok' : state === 'bad' || state === 'need' ? ' bad' : '');
+    if (msg && state === 'bad') toast(msg, 6000);
+    renderDriveBox();
+  },
+});
+function renderDriveBox() {
+  const st = $('#driveStatus');
+  if (!st) return;
+  const t = drive.lastSync ? new Date(drive.lastSync) : null;
+  const when = t ? `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
+  const texts = {
+    off: 'まだつないでいません。',
+    need: 'つなぎ直しが必要です（Google のログインは1時間ほどで切れます）。',
+    ok: `同期済み${when ? '（' + when + '）' : ''}。`,
+    dirty: '同期を待っています…',
+    busy: '同期しています…',
+    bad: 'うまく同期できませんでした。もう一度押してみてください。',
+  };
+  st.textContent = drive.available ? (texts[drive.state] || '') : 'ログイン用の部品を読み込めませんでした。通信を確認して再読み込みしてください。';
+  $('#btnDrive').textContent = drive.linked ? '今すぐ同期' : 'Google ドライブと同期';
+  $('#btnDriveOff').hidden = !drive.linked;
+}
 piano.volume = settings.volume;
 
 /* ---------------- 共通 ---------------- */
@@ -53,7 +99,7 @@ $$('.sheet-overlay').forEach(o => {
   o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) o.hidden = true; });
 });
 
-function persistSettings() { S.saveSettings(settings); }
+function persistSettings() { S.saveSettings(settings); if (typeof drive !== 'undefined') drive.schedule(); }
 
 const CLEF_SHORT = { treble: 'ト', bass: 'ヘ', ear: '耳' };
 function fmtSec(ms) { return ms == null ? '-' : (ms / 1000).toFixed(1) + '秒'; }
@@ -241,7 +287,13 @@ function renderSettings() {
   $('#chkAutoPlay').checked = !!settings.autoPlay;
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
+  renderDriveBox();
 }
+$('#btnDrive').addEventListener('click', async () => {
+  try { const ok = await drive.sync(true); if (ok) toast('ドライブと同期しました'); } catch (e) { toast(e.message, 5000); }
+});
+$('#btnDriveOff').addEventListener('click', () => { drive.disconnect(); renderDriveBox(); toast('同期をやめました。ドライブのファイルはそのまま残っています'); });
+$('#syncChip').addEventListener('click', () => drive.sync(true).catch(e => toast(e.message, 5000)));
 $('#rngVolume').addEventListener('input', e => { settings.volume = +e.target.value; piano.setVolume(settings.volume); });
 $('#rngVolume').addEventListener('change', () => persistSettings());
 $('#btnTestSound').addEventListener('click', () => {
@@ -275,6 +327,7 @@ $('#fileImport').addEventListener('change', async e => {
     answers = S.mergeAnswers(answers, j.answers);
     S.saveAnswers(answers);
     toast(`記録を${answers.length - before}件読み込みました`);
+    drive.schedule();
     renderHome();
   } catch (err) {
     toast(err.message, 4000);
@@ -283,51 +336,120 @@ $('#fileImport').addEventListener('change', async e => {
 });
 
 /* ---------------- 成績（簡易版。グラフは次の更新で） ---------------- */
-function voiceRate() {
-  const v = answers.filter(a => a.i === 'voice');
-  return v.length ? Math.round(100 * v.filter(a => a.v !== 'fail').length / v.length) + '%' : '-';
+function pct(x) { return x == null ? '-' : Math.round(100 * x) + '%'; }
+
+/* 日別の練習量（棒）と正解率（線） */
+function dailyChartSvg(days) {
+  const W = 320, H = 130, L = 22, R = 24, T = 10, B = 22;
+  const iw = W - L - R, ih = H - T - B;
+  const maxC = Math.max(10, ...days.map(d => d.count));
+  const bw = iw / days.length;
+  let bars = '', pts = [], labels = '';
+  days.forEach((d, i) => {
+    const x = L + i * bw;
+    const h = (d.count / maxC) * ih;
+    if (d.count) bars += `<rect class="bar" x="${(x + bw * 0.18).toFixed(1)}" y="${(T + ih - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${d.day} ${d.count}問 正解率${pct(d.rate)}</title></rect>`;
+    if (d.rate != null) pts.push([x + bw / 2, T + ih - d.rate * ih]);
+    const dt = new Date(d.day + 'T12:00:00');
+    if (i % 2 === (days.length - 1) % 2) {
+      const dow = dt.getDay();
+      const col = dow === 0 ? 'var(--sun)' : dow === 6 ? 'var(--sat)' : '';
+      labels += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle"${col ? ` style="fill:${col}"` : ''}>${dt.getDate()}</text>`;
+    }
+  });
+  const line = pts.length > 1 ? `<polyline class="line" points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>` : '';
+  const dots = pts.map(p => `<circle class="dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join('');
+  const grid = [0, 0.5, 1].map(f => `<line class="grid" x1="${L}" x2="${W - R}" y1="${T + ih - f * ih}" y2="${T + ih - f * ih}"/>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="日別の練習量と正解率">
+    ${grid}${bars}${line}${dots}${labels}
+    <text x="${L - 4}" y="${T + 4}" text-anchor="end">${maxC}</text><text x="${L - 4}" y="${T + ih + 3}" text-anchor="end">0</text>
+    <text x="${W - R + 4}" y="${T + 4}">100%</text><text x="${W - R + 4}" y="${T + ih + 3}">0%</text>
+  </svg>`;
+}
+
+/* 88鍵の習熟マップ（白鍵52本） */
+function masterySvg(keys) {
+  const kw = 6, W = keys.length * kw, H = 46;
+  let x = 0, body = '';
+  for (const k of keys) {
+    let fill = 'var(--key)';
+    if (k.mastered) fill = 'var(--accent)';
+    else if (k.rate != null) {
+      const hue = Math.round(k.rate * 130);      // 赤（苦手）→ 緑（得意）
+      fill = `hsl(${hue} 65% 62%)`;
+    }
+    body += `<rect x="${x + 0.3}" y="0" width="${kw - 0.6}" height="${H}" rx="1.2" fill="${fill}" stroke="var(--key-edge)" stroke-width="0.5"><title>${k.id}${k.count ? ` ${k.count}回 正解率${pct(k.rate)}` : ' まだ出ていません'}</title></rect>`;
+    if (k.id === 'C4') body += `<circle cx="${x + kw / 2}" cy="${H - 5}" r="1.6" fill="var(--ink)"/>`;
+    x += kw;
+  }
+  return `<svg class="chart" viewBox="0 -2 ${W} ${H + 12}" role="img" aria-label="鍵盤ごとの習熟度">${body}
+    <text x="${(keys.findIndex(k => k.id === 'C4') + 0.5) * kw}" y="${H + 9}" text-anchor="middle" style="font-size:6px">中央のド</text></svg>`;
 }
 
 function renderStats() {
-  const valid = answers.filter(a => a.v !== 'fail');
-  const ok = valid.filter(a => a.ok).length;
-  const taps = valid.filter(a => a.ok && a.i !== 'voice').map(a => a.ms);
-  const avg = taps.length ? taps.reduce((s, x) => s + x, 0) / taps.length : null;
-  const per = c => {
-    const v = valid.filter(a => a.c === c);
-    return v.length ? Math.round(100 * v.filter(a => a.ok).length / v.length) + '%' : '-';
-  };
-  const byNote = new Map();
-  for (const a of valid) {
-    const k = a.c + ':' + a.n;
-    const s = byNote.get(k) || { c: a.c, n: a.n, tot: 0, ng: 0 };
-    s.tot++; if (!a.ok) s.ng++;
-    byNote.set(k, s);
+  const o = ST.overall(answers);
+  if (!o.total) {
+    $('#statsBody').innerHTML = '<p class="hint">まだ記録がありません。まずは1回、練習してみましょう。</p>';
+    return;
   }
-  const weak = [...byNote.values()].filter(s => s.tot >= 3 && s.ng > 0)
-    .sort((a, b) => b.ng / b.tot - a.ng / a.tot || b.tot - a.tot).slice(0, 6);
+  const per = c => pct(ST.overall(answers.filter(a => a.c === c)).rate);
+  const keys = ST.keyMastery(answers);
+  const lit = keys.filter(k => k.mastered).length;
+  const weak = ST.weakRanking(answers);
   const nm = id => { const n = T.parseNote(id); return T.nameOf(n.letter, settings.nameStyle) + n.octave; };
-  $('#statsBody').innerHTML = valid.length ? `
+  const modes = ST.byMode(answers);
+  $('#statsBody').innerHTML = `
     <div class="stat-grid">
-      <div><span class="label">総回答</span><b class="num">${valid.length}</b></div>
-      <div><span class="label">正解率</span><b class="num">${Math.round(100 * ok / valid.length)}%</b></div>
-      <div><span class="label">平均</span><b class="num">${fmtSec(avg)}</b></div>
+      <div><span class="label">総回答</span><b class="num">${o.total}</b></div>
+      <div><span class="label">正解率</span><b class="num">${pct(o.rate)}</b></div>
+      <div><span class="label">平均</span><b class="num">${fmtSec(o.avgMs)}</b></div>
       <div><span class="label">ト音記号</span><b class="num">${per('treble')}</b></div>
       <div><span class="label">ヘ音記号</span><b class="num">${per('bass')}</b></div>
       <div><span class="label">音だけ</span><b class="num">${per('ear')}</b></div>
       <div><span class="label">連続日数</span><b class="num">${S.streak(answers).days}日</b></div>
-      <div><span class="label">今日</span><b class="num">${S.countByDay(answers).get(S.localDate()) || 0}問</b></div>
       <div><span class="label">練習した日</span><b class="num">${S.countByDay(answers).size}日</b></div>
-      <div><span class="label">声の聞き取り</span><b class="num">${voiceRate()}</b></div>
+      <div><span class="label">声の聞き取り</span><b class="num">${pct(ST.voiceRate(answers))}</b></div>
+    </div>
+    <div class="field"><div class="label">この2週間</div>
+      ${dailyChartSvg(ST.daily(answers, 14))}
+      <div class="legend"><span><i style="background:var(--accent2)"></i>問題数</span><span><i style="background:var(--accent)"></i>正解率</span></div>
+    </div>
+    <div class="field"><div class="label">鍵盤マップ（その音の正解率。安定して読めるようになると灯ります）</div>
+      ${masterySvg(keys)}
+      <p class="mastery-note">灯った鍵盤 <b class="num">${lit}</b> / 52</p>
+    </div>
+    <div class="field"><div class="label">モード別</div>
+      <table class="mode-table"><tr><th>モード</th><th>回答</th><th>正解率</th><th>平均</th></tr>
+      ${modes.map(m => `<tr><td>${m.label}</td><td class="num">${m.total}</td><td class="num">${pct(m.rate)}</td><td class="num">${fmtSec(m.avgMs)}</td></tr>`).join('')}
+      </table>
     </div>
     <div class="field"><div class="label">苦手な音（3回以上出た音のまちがえ率）</div>
       <div class="weak-list">${weak.length ? weak.map(s => `
         <div class="weak-row"><span>${CLEF_SHORT[s.c] || ''}・${nm(s.n)}</span><span class="bar"><i style="width:${Math.round(100 * s.ng / s.tot)}%"></i></span><span class="num">${Math.round(100 * s.ng / s.tot)}%</span></div>`).join('') : '<p class="hint">まだ苦手な音はありません。</p>'}
       </div>
-    </div>
-    <p class="hint">グラフや日別の記録、苦手克服モードは次の更新で追加します。</p>`
-    : '<p class="hint">まだ記録がありません。まずは1回、練習してみましょう。</p>';
+      ${weak.length ? '<button class="btn-primary block" id="btnWeak2" style="margin-top:12px">苦手な音を練習する</button>' : ''}
+    </div>`;
+  const b = $('#btnWeak2');
+  if (b) b.onclick = () => { closeSheets(); startWeak(); };
 }
+
+/* 苦手克服モード：まちがいが多い・遅い音を中心に出題 */
+function startWeak() {
+  const ear = settings.mode === 'hear';
+  const keys = ST.weakKeys(answers, { clefs: ear ? ['ear'] : ['treble', 'bass'] });
+  if (keys.length < 2) {
+    toast(ear ? '音を聴くモードの苦手な音は、まだ見つかっていません' : 'まだ苦手な音は見つかっていません。もう少し練習してからどうぞ', 4000);
+    return;
+  }
+  const pool = keys.map(k => { const [clef, id] = k.split(':'); return { clef, note: T.parseNote(id), key: k }; });
+  const grand = pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
+  startSession({
+    pool, weak: true, count: 20,
+    score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
+    mode: ear ? 'hear' : (settings.mode === 'hear' ? 'see' : settings.mode),
+  });
+}
+$('#btnWeak').addEventListener('click', () => startWeak());
 
 /* ---------------- 回答ボタン（白鍵） ---------------- */
 function buildKeys() {
@@ -636,6 +758,7 @@ function finishSession() {
   session.locked = true;
   show('result');
   renderHome();
+  drive.schedule();
 }
 
 $('#btnQuit').addEventListener('click', () => {
@@ -693,4 +816,6 @@ document.addEventListener('keydown', e => {
 applyTheme();
 buildKeys();
 renderHome();
+drive.set(drive.state);
+drive.startup();
 waitVexFlow().catch(() => {});

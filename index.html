@@ -10,10 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191424">
+<link rel="stylesheet" href="css/style.css?v=202612191428">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
-<script type="module" src="js/app.js?v=202612191424"></script>
+<!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
+<script defer src="../portal/lib/techo-google.js"></script>
+<script type="module" src="js/app.js?v=202612191428"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -26,6 +28,7 @@
       <h1>Piano Note Trainer</h1>
       <p class="sub">まいにち、すこしずつ譜読み。</p>
     </div>
+    <button class="sync-chip" id="syncChip" hidden>☁</button>
   </header>
 
   <section class="card today">
@@ -53,6 +56,7 @@
 
   <nav class="menu">
     <button class="menu-item" id="btnSetup"><span class="mi-ico">♩</span><span>練習の設定</span></button>
+    <button class="menu-item" id="btnWeak"><span class="mi-ico">♪</span><span>苦手克服</span></button>
     <button class="menu-item" id="btnStats"><span class="mi-ico">♬</span><span>成績</span></button>
     <button class="menu-item" id="btnSettings"><span class="mi-ico">⚙</span><span>設定</span></button>
   </nav>
@@ -196,12 +200,23 @@
       <div class="seg" id="segGoal"><button data-v="10">10問</button><button data-v="30">30問</button><button data-v="50">50問</button><button data-v="100">100問</button></div>
     </div>
     <div class="field">
+      <div class="label">Google ドライブ</div>
+      <div class="drive-box">
+        <p id="driveStatus" class="drive-status">まだつないでいません。</p>
+        <div class="row-btns">
+          <button class="btn-primary" id="btnDrive">Google ドライブと同期</button>
+          <button class="btn-ghost" id="btnDriveOff" hidden>同期をやめる</button>
+        </div>
+        <p class="hint">練習の記録をドライブの「piano-note-trainer-data.json」に保存して、PC とスマホで同じ記録を使えます。記録は書き足していくだけなので、同期で消えることはありません。</p>
+      </div>
+    </div>
+    <div class="field">
       <div class="label">記録</div>
       <div class="row-btns">
         <button class="btn-ghost" id="btnExport">書き出し（JSON）</button>
         <label class="btn-ghost file-btn">読み込み<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
       </div>
-      <p class="hint">Google ドライブとの同期は次の更新で追加します。それまでは書き出しで記録を残せます。</p>
+      <p class="hint">書き出した JSON は、ほかの端末で読み込んだり、AI に渡して分析してもらったりできます。</p>
     </div>
   </section>
 </div>

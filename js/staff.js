@@ -10,7 +10,7 @@
  *   opts.notes  : 将来用。[{clef, note}] で上下両段に同時に音符を置く
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612191424';
+import { vexKey } from './theory.js?v=202612191428';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）

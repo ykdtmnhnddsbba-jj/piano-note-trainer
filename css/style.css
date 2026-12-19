@@ -197,7 +197,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .clef-ico { font-family: "Bravura", serif; font-size: 20px; line-height: 0; position: relative; top: 4px; }
 
-.menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
 .menu-item {
   background: var(--card); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow);
   padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .88rem;
@@ -377,6 +377,33 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .file-btn { display: inline-flex; align-items: center; cursor: pointer; }
 .about p, .about li { line-height: 1.8; font-size: .92rem; }
 .about h3 { font-size: 1rem; margin: 18px 0 4px; }
+
+/* 同期 */
+.brand { position: relative; }
+.sync-chip {
+  margin-left: auto; align-self: flex-start; border: var(--card-border); background: var(--chip-bg); border-radius: 999px;
+  padding: 6px 12px; font-size: .76rem; white-space: nowrap;
+}
+.sync-chip.bad { color: var(--ng); }
+.sync-chip.ok { color: var(--ok); }
+.drive-box { background: var(--chip-bg); border: var(--card-border); border-radius: 14px; padding: 12px; }
+.drive-status { margin: 0 0 10px; font-size: .9rem; }
+
+/* 成績 */
+.chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+.chart text { font-family: "DotGothic16", monospace; font-size: 9px; fill: var(--ink-soft); }
+.chart .bar { fill: var(--accent2); opacity: .75; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart .dot { fill: var(--accent); }
+.chart .grid { stroke: var(--card-line); stroke-width: 1; }
+.legend { display: flex; gap: 14px; font-size: .74rem; color: var(--ink-soft); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.mode-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.mode-table th, .mode-table td { padding: 6px 4px; border-bottom: 1px solid var(--card-line); text-align: right; }
+.mode-table th:first-child, .mode-table td:first-child { text-align: left; }
+.mode-table th { font-weight: 500; color: var(--ink-soft); font-size: .76rem; }
+.mastery-note { font-size: .86rem; margin: 6px 0 0; }
+.mastery-note b { color: var(--accent); }
 
 /* 成績（簡易） */
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
