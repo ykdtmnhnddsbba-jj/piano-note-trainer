@@ -527,12 +527,18 @@ function drawGarden(cv, st, season, dark) {
     for (const x of [49, 79]) { cv.r(x, 36, 1, 16, 'pole').r(x - 1, 51, 3, 1, 'pole'); cv.lamp(x - 1, 32, dark >= 0.18); }
   }
   if (g.includes('flowers')) {
-    const fl = [[3, 58, 'r'], [44, 62, 'y'], [52, 62, 'p'], [76, 61, 'y'], [100, 62, 'r'], [123, 60, 'p']];
-    if (g.includes('mushroom')) fl.push([14, 61, 'y'], [62, 63, '#b98cff'], [118, 63, 'r'], [72, 63, 'p']);
-    for (const [x, y, c] of fl) {
-      if (season === 'winter') { cv.px(x + 1, y + 1, 'leaf').px(x + 1, y, 'snow'); continue; }
-      cv.px(x + 1, y + 1, 'leaf').px(x + 1, y + 2, 'leaf').px(x + 2, y + 1, 'grass3').px(x, y, c).px(x + 2, y, c).px(x + 1, y - 1, c).px(x + 1, y, 'y');
-    }
+    // 季節の花：春はチューリップ色、夏はひまわり、秋はコスモス、冬はつばき（雪つき）
+    const PET = { spring: ['#ff8fb8', '#ffd14d', '#ff6b6b'], summer: ['#ffd23f', '#ffb020', '#ffd23f'], autumn: ['#ff8fc8', '#ff9f3a', '#e9a0ff'], winter: ['#d8344a', '#e8485e', '#d8344a'] }[season];
+    const mid = season === 'summer' ? '#7a4a1e' : '#ffe680';
+    const leaf = season === 'winter' ? '#2b6b38' : 'leaf';
+    const fl = [[3, 55], [42, 57], [80, 57], [98, 58], [121, 55], [46, 59]];
+    if (g.includes('mushroom')) fl.push([14, 58], [86, 59], [116, 58], [28, 59]);
+    fl.forEach(([x, y], i) => {
+      const c = PET[i % 3];
+      cv.r(x + 1, y + 3, 1, 2, leaf).px(x, y + 4, leaf).px(x + 2, y + 3, leaf);
+      cv.px(x + 1, y, c).px(x, y + 1, c).px(x + 2, y + 1, c).px(x + 1, y + 2, c).px(x + 1, y + 1, mid);
+      if (season === 'winter') cv.px(x, y, 'snow');
+    });
   }
   if (g.includes('mushroom')) {
     cv.r(106, 57, 5, 2, 'mush').px(107, 57, 'w').px(109, 58, 'w').r(107, 59, 3, 2, 'w');
