@@ -1,13 +1,13 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191440';
-import * as Q from './quiz.js?v=202612191440';
-import * as S from './store.js?v=202612191440';
-import { renderQuestion, viewFor } from './staff.js?v=202612191440';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191440';
-import * as ST from './stats.js?v=202612191440';
-import { DriveSync } from './sync.js?v=202612191440';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191440';
-import { Piano } from './audio.js?v=202612191440';
+import * as T from './theory.js?v=202612191443';
+import * as Q from './quiz.js?v=202612191443';
+import * as S from './store.js?v=202612191443';
+import { renderQuestion, viewFor } from './staff.js?v=202612191443';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191443';
+import * as ST from './stats.js?v=202612191443';
+import { DriveSync } from './sync.js?v=202612191443';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191443';
+import { Piano } from './audio.js?v=202612191443';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];

@@ -116,6 +116,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 .num { font-family: "DotGothic16", ui-monospace, monospace; font-weight: 400; letter-spacing: .02em; }
 .hidden { display: none !important; }
+[hidden] { display: none !important; }
 .label { font-size: .78rem; color: var(--ink-soft); letter-spacing: .08em; }
 .hint { font-size: .8rem; color: var(--ink-soft); margin: .5rem 0 0; line-height: 1.6; }
 :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
