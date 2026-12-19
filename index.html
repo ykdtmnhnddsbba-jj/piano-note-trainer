@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191432">
+<link rel="stylesheet" href="css/style.css?v=202612191435">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612191432"></script>
+<script type="module" src="js/app.js?v=202612191435"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -87,6 +87,7 @@
       <button class="pill" id="btnReplay" aria-label="もう一度聴く（Rキー）">🔊 もう一度聴く</button>
       <button class="pill" id="btnRef" aria-label="基準のドを聴く">基準のドを聴く</button>
       <div class="mic hidden" id="mic" aria-live="polite"><span class="mic-dot"></span><span id="micText">聞いています…</span></div>
+      <div class="mic hidden" id="midiInd" aria-live="polite"><span class="mic-dot"></span><span id="midiText">電子ピアノ</span></div>
     </div>
     <div class="feedback" id="feedback">&nbsp;</div>
   </div>
@@ -132,8 +133,9 @@
     </div>
     <div class="field" id="fieldInput">
       <div class="label">回答方法</div>
-      <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button></div>
+      <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button><button data-v="midi" id="optMidi">電子ピアノ</button></div>
       <p class="hint" id="voiceHint">「ド」「レ」と声に出して答えます。ボタンでも答えられます。</p>
+      <label class="switch" id="midiStrictRow" hidden><input type="checkbox" id="chkMidiStrict"><span>オクターブまで正確に判定する（オフなら同じ音名のどの鍵盤でも正解）</span></label>
     </div>
     <div class="field">
       <div class="label">譜表</div>
@@ -230,6 +232,8 @@
       <p>五線譜の音符を見て音名を答える練習で、楽譜を見た瞬間に音が分かるようにするためのアプリです。</p>
       <p>声で答えるときは「ド」「レ」「ミ」と、はっきり短く言ってください。聞き取れなかったときは、まちがいとは別に記録して、同じ問題でもう一度聞き取ります。音声認識はブラウザの機能を使うため、PC・Android の Chrome と iPhone の Safari で使えます（ネット接続が必要です）。</p>
       <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。<b>R</b> でもう一度聴けます。</p>
+      <h3>電子ピアノで答える</h3>
+      <p>電子ピアノを USB ケーブルでパソコンや Android につなぎ、「練習の設定」の回答方法で「電子ピアノ」を選びます。最初にブラウザが MIDI デバイスの使用を確認してくるので「許可」を押してください。PC・Android の Chrome / Edge で使えます（iPhone・iPad では使えません）。</p>
       <h3>練習モード</h3>
       <ul>
         <li><b>楽譜を見て答える</b>：五線の音符を読む基本の練習。</li>
