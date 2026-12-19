@@ -1,13 +1,15 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191450';
-import * as Q from './quiz.js?v=202612191450';
-import * as S from './store.js?v=202612191450';
-import { renderQuestion, viewFor } from './staff.js?v=202612191450';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191450';
-import * as ST from './stats.js?v=202612191450';
-import { DriveSync } from './sync.js?v=202612191450';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191450';
-import { Piano } from './audio.js?v=202612191450';
+import * as T from './theory.js?v=202612191508';
+import * as Q from './quiz.js?v=202612191508';
+import * as S from './store.js?v=202612191508';
+import { renderQuestion, viewFor } from './staff.js?v=202612191508';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191508';
+import * as ST from './stats.js?v=202612191508';
+import { DriveSync } from './sync.js?v=202612191508';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191508';
+import * as G from './gachan.js?v=202612191508';
+import { LINES } from './gachan-lines.js?v=202612191508';
+import { Piano } from './audio.js?v=202612191508';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -200,7 +202,69 @@ function renderHome() {
   const best = ST.taBests(answers).get(ST.configKey(sessionConfig()));
   $('#taBest').textContent = best ? `自己ベスト ${best.correct}問` : 'いまの設定で何問読める？';
   renderReco($('#recoHome'), true);
+  renderGachan();
 }
+
+/* ---------------- がちゃん ---------------- */
+const K_GC_RECENT = 'pnt_gc_recent_v1';
+function gcRecent() { try { return JSON.parse(localStorage.getItem(K_GC_RECENT)) || []; } catch { return []; } }
+function gcRemember(line) {
+  if (!line) return;
+  const r = gcRecent().filter(t => t !== line.raw);
+  r.push(line.raw);
+  localStorage.setItem(K_GC_RECENT, JSON.stringify(r.slice(-120)));
+}
+let gcBubbleTimer = null;
+function gcSay(line, ms = 9000) {
+  if (!line) return;
+  gcRemember(line);
+  const b = $('#gcBubble');
+  b.textContent = line.text;
+  b.classList.add('show');
+  clearTimeout(gcBubbleTimer);
+  gcBubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
+}
+let gcSceneKey = '';
+function gcLevel() { return G.levelOf(G.expOf(answers)); }
+function renderGachan() {
+  const lv = gcLevel();
+  const now = new Date();
+  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}`;
+  if (key !== gcSceneKey) {
+    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1 });
+    gcSceneKey = key;
+  }
+  $('#gcLv').textContent = `Lv ${lv.level}`;
+  $('#gcBar').style.width = lv.need ? `${Math.round((100 * lv.into) / lv.need)}%` : '100%';
+  $('#gcExpText').textContent = lv.need ? `次のレベルまで ${lv.need - lv.into} EXP` : 'レベル最大！';
+  const nu = G.nextUnlock(lv.level);
+  $('#gcNext').textContent = nu ? `Lv ${nu.lv} のごほうび：${nu.name}` : 'ごほうびは全部そろいました';
+  const seen = settings.gachanSeen || 0;
+  const days = S.countByDay(answers);
+  const lastDay = [...days.keys()].filter(d => d !== S.localDate()).sort().pop();
+  const daysSince = lastDay ? Math.round((new Date(S.localDate() + 'T12:00:00') - new Date(lastDay + 'T12:00:00')) / 86400000) : 0;
+  const line = G.homeLine(LINES, {
+    level: lv.level, seenLevel: seen || lv.level, now, total: answers.length, daysSince,
+    streak: S.streak(answers), today: days.get(S.localDate()) || 0, goal: settings.dailyGoal || 30,
+    firstDay: [...days.keys()].sort()[0],
+  }, { recent: gcRecent() });
+  gcSay(line, line && line.levelUp ? 14000 : 9000);
+  if (line && line.levelUp) gcJump();
+  if (seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
+}
+function gcJump() {
+  const t = $('#gcScene .gc-tiger');
+  if (!t) return;
+  t.classList.remove('jump');
+  void t.getBBox?.();
+  requestAnimationFrame(() => t.classList.add('jump'));
+  setTimeout(() => t.classList.remove('jump'), 700);
+}
+$('#gcStage').addEventListener('click', () => {
+  gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent() }));
+  gcJump();
+});
+function gcIcon() { return G.tigerSvg(gcLevel().level, 'gc-icon'); }
 
 /* ---------------- 難易度のおすすめ（提案だけ） ---------------- */
 const K_RECO = 'pnt_reco_dismiss_v1';
@@ -453,6 +517,13 @@ function masterySvg(keys) {
     <text x="${(keys.findIndex(k => k.id === 'C4') + 0.5) * kw}" y="${H + 9}" text-anchor="middle" style="font-size:6px">中央のド</text></svg>`;
 }
 
+function gachanStatsHtml() {
+  const lv = gcLevel();
+  return `<div class="field"><div class="label">がちゃん（Lv ${lv.level}・経験値 ${lv.exp}）</div>
+    <ul class="gc-unlocks">${G.UNLOCKS.filter(u => u.lv > 1).map(u => `<li class="${u.lv <= lv.level ? 'got' : ''}"><span class="num">Lv ${u.lv}</span>${u.lv <= lv.level ? u.name : '？？？'}</li>`).join('')}</ul>
+    <p class="hint">経験値：正解 10、まちがい 2、1.5秒未満の正解 +3、30問以上練習した日 +100、タイムアタックの自己ベスト更新 +50。</p></div>`;
+}
+
 function taStatsHtml() {
   const bests = [...ST.taBests(answers).values()].sort((a, b) => b.correct - a.correct);
   if (!bests.length) return '';
@@ -498,6 +569,7 @@ function renderStats() {
       </table>
     </div>
     ${taStatsHtml()}
+    ${gachanStatsHtml()}
     <div class="field"><div class="label">苦手な音（3回以上出た音のまちがえ率）</div>
       <div class="weak-list">${weak.length ? weak.map(s => `
         <div class="weak-row"><span>${CLEF_SHORT[s.c] || ''}・${nm(s.n)}</span><span class="bar"><i style="width:${Math.round(100 * s.ng / s.tot)}%"></i></span><span class="num">${Math.round(100 * s.ng / s.tot)}%</span></div>`).join('') : '<p class="hint">まだ苦手な音はありません。</p>'}
@@ -941,10 +1013,26 @@ function answer(pc, input, extra = {}) {
     if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ok'));
     $('#sheet').classList.add('ok');
     $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${info}${pressedText(input, extra)}</small>`;
-    $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
+    session.misses = 0;
+    if (G.COMBO_STEPS.includes(session.combo)) {
+      const l = G.pickLine(LINES, 'combo', G.stateAt(1), { recent: gcRecent(), vars: { combo: session.combo } });
+      gcRemember(l);
+      $('#comboText').innerHTML = gcIcon() + '<span></span>';
+      $('#comboText span').textContent = l.text;
+      session.gcHold = 2;
+    } else if (session.gcHold > 0) session.gcHold--;
+    else $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
   } else {
     session.combo = 0;
+    session.misses = (session.misses || 0) + 1;
+    session.gcHold = 0;
     $('#comboText').textContent = '';
+    if (session.misses === 2) {
+      const l = G.pickLine(LINES, 'miss', G.stateAt(1), { recent: gcRecent() });
+      gcRemember(l);
+      $('#comboText').innerHTML = gcIcon() + '<span></span>';
+      $('#comboText span').textContent = l.text;
+    }
     if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ng'));
     keyEls(target).forEach(k => k.classList.add('hint'));
     $('#sheet').classList.add('ng');
@@ -956,7 +1044,6 @@ function answer(pc, input, extra = {}) {
   const stop = !ok && session.cfg.stopOnMiss;
   let wait = ok ? (session.mode === 'hear' ? 900 : (info.includes('｜') ? 750 : 450)) : (session.mode === 'hear' ? 1900 : 1500);
   if (session.ta) wait = ok ? (session.mode === 'hear' ? 450 : 220) : (session.mode === 'hear' ? 1100 : 700);
-  if (session.ta) $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
   if (more) {
     // 上下同時：続けて下段の音へ（時間は下段の音を答え始めたところから計る）
     session.timer = setTimeout(() => {
@@ -991,6 +1078,23 @@ function missLabel(a) {
   return `${CLEF_SHORT[a.c] || ''}・${T.spelledName(n, settings.nameStyle)}${n.octave}`;
 }
 
+function gcResult(s, taInfo) {
+  const ids = new Set(session.answers.map(a => a.id));
+  const before = G.levelOf(G.expOf(answers.filter(a => !ids.has(a.id))));
+  const after = gcLevel();
+  const gain = after.exp - before.exp;
+  const r = { level: after.level, fromLevel: before.level, levelUp: after.level > before.level, rate: s.rate, avgMs: s.avgMs, answered: s.answered, correct: s.correct };
+  if (taInfo) Object.assign(r, { ta: true, newRecord: taInfo.isNew, best: taInfo.best });
+  const line = G.resultLine(LINES, r, { recent: gcRecent() });
+  gcRemember(line);
+  $('#gcMini').innerHTML = G.tigerSvg(after.level);
+  $('#gcSay').textContent = line ? line.text : '';
+  const got = G.unlocksBetween(before.level, after.level);
+  $('#gcGain').innerHTML = `<b>+${gain} EXP</b>` + (r.levelUp ? `・レベル ${after.level} になりました` : `・次のレベルまで ${after.need - after.into} EXP`)
+    + (got.length ? `<br>ごほうび：${got.map(u => u.name).join('、')}` : '');
+  if (r.levelUp) { settings.gachanSeen = after.level; persistSettings(); }
+}
+
 function finishSession() {
   clearTimeout(session.timer);
   if (session.ta) clearInterval(session.ta.iv);
@@ -1018,7 +1122,9 @@ function finishSession() {
     const best = Math.max(prev ? prev.correct : 0, s.correct);
     $('#resTA').innerHTML = `1分で <b class="num">${s.correct}</b> 問正解${isNew ? '<span class="newrec">新記録</span>' : ''}<br><small>${taLabel(ta.tk)}・自己ベスト ${best}問${full ? '' : '（途中でやめた回）'}</small>`;
     if (isNew && prev) msg = `自己ベストを${s.correct - prev.correct}問更新！ ` + msg;
+    session.taInfo = { isNew, best: prev ? prev.correct : null };
   }
+  gcResult(s, session.taInfo);
   $('#resMsg').textContent = msg;
   if (ta) $('#recoRes').hidden = true; else renderReco($('#recoRes'), false);
   const seen = new Set();

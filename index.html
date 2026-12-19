@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191450">
+<link rel="stylesheet" href="css/style.css?v=202612191508">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612191450"></script>
+<script type="module" src="js/app.js?v=202612191508"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -62,6 +62,16 @@
   </section>
 
   <section class="card reco" id="recoHome" hidden></section>
+
+  <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
+    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-lv num" id="gcLv">Lv 1</span></div>
+    <button class="gc-stage" id="gcStage" aria-label="がちゃんにさわる">
+      <span class="gc-scene-wrap" id="gcScene"></span>
+      <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
+    </button>
+    <div class="gc-exp"><div class="gc-bar"><i id="gcBar"></i></div><span id="gcExpText" class="num"></span></div>
+    <p class="gc-next" id="gcNext"></p>
+  </section>
 
 
   <p class="whisper" id="whisper"></p>
@@ -119,6 +129,7 @@
       <div><span class="label">最高連続</span><b id="resCombo" class="num">0</b></div>
     </div>
     <p class="result-msg" id="resMsg"></p>
+    <div class="gc-result" id="gcRes"><span id="gcMini"></span><div><p class="gc-say" id="gcSay"></p><p class="gc-gain" id="gcGain"></p></div></div>
     <div id="resMistakes" class="mistakes"></div>
     <div class="reco" id="recoRes" hidden></div>
     <div class="result-actions">

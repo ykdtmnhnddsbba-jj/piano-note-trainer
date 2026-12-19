@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as G from '../js/gachan.js';
+import { LINES } from '../js/gachan-lines.js';
+
+const rec = (ok, ms = 2000, extra = {}) => ({ id: Math.random().toString(36), t: 1, d: '2026-12-19', ok, ms, c: 'treble', n: 'E4', ...extra });
+
+test('経験値：正解10・まちがい2・速い正解+3・聞き取れなかった回は0', () => {
+  assert.equal(G.expOf([rec(true), rec(false), rec(true, 1000), rec(false, 0, { v: 'fail' })]), 10 + 2 + 13);
+});
+
+test('経験値：30問以上の日に+100、タイムアタックの自己ベスト更新（5問以上）に+50', () => {
+  const day = Array.from({ length: 30 }, () => rec(false));
+  assert.equal(G.expOf(day), 60 + 100);
+  const run = (id, n, t) => Array.from({ length: n }, () => rec(true, 2000, { ta: id, tk: 'k', t, d: 'x' + id }));
+  // 6問 → 更新(+50)、4問 → 更新なし、8問 → 更新(+50)
+  const a = [...run('a', 6, 1), ...run('b', 4, 2), ...run('c', 8, 3)];
+  assert.equal(G.expOf(a), 18 * 10 + 100);
+});
+
+test('レベル：必要経験値は100から25ずつ増える。最大99', () => {
+  assert.deepEqual(G.levelOf(0), { level: 1, into: 0, need: 100, exp: 0 });
+  assert.equal(G.levelOf(99).level, 1);
+  assert.equal(G.levelOf(100).level, 2);
+  assert.equal(G.levelOf(100 + 125).level, 3);
+  assert.equal(G.levelOf(10 ** 9).level, 99);
+  assert.equal(G.levelOf(10 ** 9).need, 0);
+});
+
+test('ごほうび：レベルごとに見た目・家・ごはん・庭が変わる', () => {
+  assert.deepEqual(G.stateAt(1), { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [] });
+  const s30 = G.stateAt(30);
+  assert.equal(s30.tiger, 'adult');
+  assert.equal(s30.hut, 'house');
+  assert.equal(s30.food, 'stand');
+  assert.deepEqual(s30.acc, ['bell', 'scarf', 'phones']);
+  assert.ok(s30.garden.includes('pond') && !s30.garden.includes('lamps'));
+  assert.equal(G.stateAt(99).legend, true);
+  assert.equal(G.nextUnlock(30).lv, 33);
+  assert.equal(G.nextUnlock(99), null);
+  assert.deepEqual(G.unlocksBetween(14, 16).map(u => u.id), ['scarf', 'hut']);
+});
+
+test('ドット絵：3つの大きさの虎は左右対称で、行の長さがそろっている', () => {
+  for (const [name, sp] of Object.entries(G.SPRITES)) {
+    for (const row of sp) {
+      assert.equal(row.length, sp[0].length, name);
+      assert.equal(row, [...row].reverse().join(''), name + ' 左右対称');
+      for (const ch of row) assert.ok(ch === '.' || G.PAL[ch], `${name}: 色 ${ch}`);
+    }
+  }
+});
+
+test('庭の絵：どのレベル・時間・季節でも画面からはみ出さず、SVGとして組み立てられる', () => {
+  const walk = (items, f) => items.forEach(it => (it.group ? walk(it.items, f) : f(it)));
+  for (const lv of [1, 5, 10, 16, 25, 33, 45, 65, 99]) {
+    for (const hour of [7, 13, 17, 22]) {
+      for (const month of [1, 4, 7, 10]) {
+        const { items } = G.sceneItems(lv, { hour, month });
+        walk(items, it => {
+          assert.ok(it.x + it.w > 0 && it.x < G.SCENE_W && it.y + it.h > 0 && it.y < G.SCENE_H + 2, `Lv${lv} ${hour}時 ${month}月 ${JSON.stringify(it)}`);
+          assert.match(it.c, /^#[0-9a-f]{6}$/i);
+        });
+      }
+    }
+    const svg = G.sceneSvg(lv, { hour: 12, month: 6 });
+    assert.match(svg, /^<svg[^>]*viewBox="0 0 128 64"/);
+    assert.ok(svg.includes('gc-eyes-closed') && svg.includes('gc-tail-b'));
+  }
+});
+
+test('台詞：1000以上、重複なし、短め、場面がそろっている', () => {
+  const all = Object.values(LINES).flat();
+  assert.ok(all.length >= 1000, `台詞 ${all.length}`);
+  assert.equal(new Set(all).size, all.length);
+  for (const t of all) assert.ok(t.length <= 40, t);
+  for (const k of ['morning', 'day', 'evening', 'night', 'latenight', 'spring', 'summer', 'autumn', 'winter', 'mon', 'sun', 'first', 'comeback',
+    'streak', 'streak_wait', 'goal_done', 'goal_near', 'levelup', 'levelup_plain', 'idle', 'tips', 'cheer', 'tap', 'garden',
+    'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
+  // 使える置きかえ文字だけ
+  for (const t of all) for (const m of t.matchAll(/\{(\w+)\}/g)) assert.ok(['days', 'next', 'goal', 'left', 'lv', 'unlock', 'rate', 'sec', 'n', 'best', 'gap', 'combo'].includes(m[1]), t);
+});
+
+test('台詞：庭にまだないものの話はしない', () => {
+  const lv1 = G.stateAt(1), lv60 = G.stateAt(60);
+  assert.equal(G.allowed('池の魚とは…ライバル関係。', lv1), false);
+  assert.equal(G.allowed('池の魚とは…ライバル関係。', lv60), true);
+  assert.equal(G.allowed('池があったら魚と遊べるのになあ。', lv60), false);
+  assert.equal(G.allowed('いつか噴水のある庭にしたい。', lv60), false);
+  assert.equal(G.allowed('小屋の窓から見る夕日がいちばん好き。', lv1), false);
+});
+
+test('台詞の選び方：レベルアップ・はじめて・ひさしぶりが優先、置きかえ文字が埋まる', () => {
+  const rng = () => 0.42;
+  const base = { level: 16, seenLevel: 16, now: new Date(2026, 11, 19, 21), total: 50, daysSince: 0, streak: { days: 4, doneToday: true }, today: 12, goal: 30 };
+  const up = G.homeLine(LINES, { ...base, seenLevel: 14 }, { rng });
+  assert.equal(up.cat, 'levelup');
+  assert.ok(up.levelUp);
+  assert.equal(G.homeLine(LINES, { ...base, total: 0 }, { rng }).cat, 'first');
+  const back = G.homeLine(LINES, { ...base, today: 0, daysSince: 5 }, { rng });
+  assert.equal(back.cat, 'comeback');
+  assert.ok(!/\{/.test(back.text));
+  for (let i = 0; i < 200; i++) {
+    const l = G.homeLine(LINES, base);
+    assert.ok(l && l.text && !/\{\w+\}/.test(l.text), JSON.stringify(l));
+  }
+  const r = G.resultLine(LINES, { level: 3, rate: 1, answered: 10, correct: 10, avgMs: 3000 }, { rng });
+  assert.equal(r.cat, 'res_perfect');
+  const ta = G.resultLine(LINES, { level: 3, ta: true, newRecord: true, correct: 14, best: 12 }, { rng });
+  assert.equal(ta.cat, 'ta_new');
+  assert.ok(ta.text && !/\{\w+\}/.test(ta.text));
+  // 最近言った台詞は避ける
+  const once = G.pickLine(LINES, 'tap', G.stateAt(1), { rng });
+  const again = G.pickLine(LINES, 'tap', G.stateAt(1), { rng, recent: [once.raw] });
+  assert.notEqual(once.raw, again.raw);
+});
+
+test('行事の日付', () => {
+  assert.equal(G.eventOf(new Date(2026, 11, 24)), 'ev_christmas');
+  assert.equal(G.eventOf(new Date(2027, 0, 1)), 'ev_newyear');
+  assert.equal(G.eventOf(new Date(2026, 6, 7)), 'ev_tanabata');
+  assert.equal(G.eventOf(new Date(2026, 5, 10)), null);
+  assert.equal(G.eventOf(new Date(2027, 11, 19), '2026-12-19'), 'ev_birthday_app');
+  assert.equal(G.timeCategory(2), 'latenight');
+  assert.equal(G.timeCategory(8), 'morning');
+});

@@ -478,3 +478,68 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .reco .reco-head { font-size: .75rem; opacity: .7; letter-spacing: .08em; }
 .reco .reco-actions { display: flex; gap: 8px; }
 .reco .reco-actions button { flex: 1; }
+
+/* ================= がちゃん ================= */
+.gachan { padding: 12px 12px 10px; }
+.gc-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; }
+.gc-name { font-weight: 900; letter-spacing: .12em; }
+.gc-lv { font-weight: 900; color: var(--accent); }
+.gc-stage { position: relative; display: block; width: 100%; padding: 0; border: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 12px; overflow: hidden; background: #a5dbff; cursor: pointer; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.gc-scene-wrap { display: block; line-height: 0; }
+.gc-scene { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.gc-bubble { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); max-width: 86%; width: max-content;
+  background: #fffdf6; color: #1a2238; border: 2px solid #1a2238; border-radius: 10px; padding: 5px 10px;
+  font-size: .8rem; line-height: 1.45; font-weight: 700; text-align: left; box-shadow: 0 2px 0 #1a2238;
+  opacity: 0; transition: opacity .25s; pointer-events: none; }
+.gc-bubble.show { opacity: 1; }
+.gc-bubble::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #1a2238; border-bottom: 0; }
+.gc-exp { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; }
+.gc-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--chip-bg); overflow: hidden; border: var(--card-border); }
+.gc-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3f86e8, #8cc0ff); transition: width .6s; }
+.gc-exp span { font-size: .75rem; opacity: .75; white-space: nowrap; }
+.gc-next { margin: 4px 2px 0; font-size: .75rem; opacity: .7; }
+
+/* 結果画面・練習中 */
+.gc-result { display: flex; gap: 10px; align-items: center; margin: 10px 0 4px; text-align: left; }
+.gc-result > span { flex: none; width: 56px; }
+.gc-mini { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.gc-say { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--chip-bg); border: var(--card-border); font-size: .88rem; line-height: 1.5; }
+.gc-gain { margin: 4px 2px 0; font-size: .75rem; opacity: .8; }
+.gc-gain b { color: var(--accent); }
+.combo .gc-icon { width: 18px; height: auto; vertical-align: -4px; margin-right: 4px; image-rendering: pixelated; }
+
+/* 動き（すべて点単位でカクッと動く） */
+.gc-eyes-closed { opacity: 0; animation: gcBlink 5.2s steps(1) infinite; }
+@keyframes gcBlink { 0%, 93% { opacity: 0; } 94%, 97% { opacity: 1; } 98% { opacity: 0; } }
+.gc-tail-a { animation: gcTailA 1.6s steps(1) infinite; }
+.gc-tail-b { animation: gcTailB 1.6s steps(1) infinite; }
+@keyframes gcTailA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes gcTailB { 0% { opacity: 0; } 50% { opacity: 1; } }
+.gc-scene .gc-tiger { animation: gcBob 2.4s steps(1) infinite; }
+@keyframes gcBob { 0% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+.gc-scene .gc-tiger.jump { animation: gcJump .6s steps(6) 1; }
+@keyframes gcJump { 0% { transform: translateY(0); } 33% { transform: translateY(-5px); } 66% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
+.gc-twinkle { animation: gcTw 2s steps(1) infinite; }
+@keyframes gcTw { 0% { opacity: 1; } 50% { opacity: .35; } }
+.gc-sparkle { animation: gcTw 1.2s steps(1) infinite; }
+.gc-smoke { animation: gcSmoke 2.4s steps(4) infinite; }
+@keyframes gcSmoke { 0% { transform: translateY(2px); opacity: .9; } 100% { transform: translateY(-4px); opacity: 0; } }
+.gc-fly { animation: gcFly 4s steps(8) infinite alternate; }
+@keyframes gcFly { 0% { transform: translate(0, 0); } 50% { transform: translate(6px, -4px); } 100% { transform: translate(12px, 1px); } }
+.gc-drop { animation: gcTw .8s steps(1) infinite; }
+.gc-swim { animation: gcSwim 5s steps(10) infinite alternate; }
+@keyframes gcSwim { 0% { transform: translateX(-6px); } 100% { transform: translateX(8px); } }
+.gc-swing { animation: gcSwing 3s steps(6) infinite alternate; }
+@keyframes gcSwing { 0% { transform: translateX(-1px); } 100% { transform: translateX(1px); } }
+.gc-snow { animation: gcSnow 6s steps(24) infinite; }
+@keyframes gcSnow { 0% { transform: translateY(-16px); } 100% { transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .gc-scene *, .gc-mini * { animation: none !important; }
+  .gc-eyes-closed { opacity: 0; } .gc-tail-b { opacity: 0; }
+}
+.gc-unlocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: .8rem; }
+.gc-unlocks li { opacity: .45; display: flex; gap: 6px; }
+.gc-unlocks li.got { opacity: 1; }
+.gc-unlocks li span { flex: none; width: 3.4em; color: var(--accent); }
