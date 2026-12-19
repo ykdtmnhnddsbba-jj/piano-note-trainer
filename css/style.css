@@ -558,3 +558,4 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-unlocks li.got { opacity: 1; }
 .gc-unlocks li span { flex: none; width: 3.4em; color: var(--accent); }
 .gc-profile { margin: 0 0 8px; font-size: .82rem; line-height: 1.6; opacity: .85; }
+.seg.grid2 { display: grid; grid-template-columns: 1fr 1fr; }

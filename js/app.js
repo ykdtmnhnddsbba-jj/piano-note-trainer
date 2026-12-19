@@ -1,17 +1,17 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192300';
-import * as Q from './quiz.js?v=202612192300';
-import * as S from './store.js?v=202612192300';
-import { renderQuestion, viewFor } from './staff.js?v=202612192300';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192300';
-import * as ST from './stats.js?v=202612192300';
-import { DriveSync } from './sync.js?v=202612192300';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192300';
-import * as G from './gachan.js?v=202612192300';
-import { LINES } from './gachan-lines.js?v=202612192300';
-import * as K from './keyboard.js?v=202612192300';
-import { PianoMic, micSupported } from './mic.js?v=202612192300';
-import { Piano } from './audio.js?v=202612192300';
+import * as T from './theory.js?v=202612192304';
+import * as Q from './quiz.js?v=202612192304';
+import * as S from './store.js?v=202612192304';
+import { renderQuestion, viewFor } from './staff.js?v=202612192304';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192304';
+import * as ST from './stats.js?v=202612192304';
+import { DriveSync } from './sync.js?v=202612192304';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192304';
+import * as G from './gachan.js?v=202612192304';
+import { LINES } from './gachan-lines.js?v=202612192304';
+import * as K from './keyboard.js?v=202612192304';
+import { PianoMic, micSupported } from './mic.js?v=202612192304';
+import { Piano } from './audio.js?v=202612192304';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
