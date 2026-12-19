@@ -44,6 +44,7 @@ export class Piano {
     this.loading = new Map();   // file → Promise
     this.volume = 0.8;
     this.voices = new Set();
+    this.recording = false;
   }
 
   get supported() {
@@ -55,7 +56,8 @@ export class Piano {
     if (!this.supported) return false;
     try {
       // iPhone のマナースイッチがオンでも鳴らす（Safari 16.4+）
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      // マイクで聞いている間は録音しながら鳴らす設定のままにする
+      if (navigator.audioSession) navigator.audioSession.type = this.recording ? 'play-and-record' : 'playback';
     } catch (e) {}
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;

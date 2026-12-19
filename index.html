@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612192244">
+<link rel="stylesheet" href="css/style.css?v=202612192300">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612192244"></script>
+<script type="module" src="js/app.js?v=202612192300"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -107,6 +107,7 @@
       <button class="pill" id="btnRef" aria-label="基準のドを聴く">基準のドを聴く</button>
       <div class="mic hidden" id="mic" aria-live="polite"><span class="mic-dot"></span><span id="micText">聞いています…</span></div>
       <div class="mic hidden" id="midiInd" aria-live="polite"><span class="mic-dot"></span><span id="midiText">電子ピアノ</span></div>
+      <div class="mic hidden" id="pianoInd" aria-live="polite"><span class="mic-dot"></span><span id="pianoText">ピアノの音を聴いています</span><span class="lvl"><i id="pianoLvl"></i></span></div>
     </div>
     <div class="feedback" id="feedback">&nbsp;</div>
   </div>
@@ -155,8 +156,12 @@
     </div>
     <div class="field" id="fieldInput">
       <div class="label">回答方法</div>
-      <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button><button data-v="midi" id="optMidi">電子ピアノ</button></div>
+      <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button><button data-v="midi" id="optMidi">電子ピアノ（USB）</button><button data-v="mic" id="optMic">ピアノの音（マイク）</button></div>
       <p class="hint" id="voiceHint">「ド」「レ」と声に出して答えます。ボタンでも答えられます。</p>
+      <div id="micSensRow" hidden>
+        <div class="label" style="margin-top:8px">マイクの感度</div>
+        <div class="seg" id="segMicSens"><button data-v="0.6">低め（まわりがにぎやか）</button><button data-v="1">ふつう</button><button data-v="1.6">高め（音が小さい）</button></div>
+      </div>
       <label class="switch" id="midiStrictRow" hidden><input type="checkbox" id="chkMidiStrict"><span>オクターブまで正確に判定する（オフなら同じ音名のどの鍵盤でも正解）</span></label>
     </div>
     <div class="field" id="fieldKeys">

@@ -327,6 +327,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .bkey.live.ng { background: var(--ng); color: #3a0d0a; animation: shake .3s ease; }
 .bkey.live.hint { box-shadow: 0 0 0 3px var(--ok), 0 3px 4px rgba(0, 0, 0, .3); }
 .keys.with-black .wkey { padding-bottom: 10px; }
+#pianoInd .lvl { display: inline-block; width: 44px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 15%, transparent); overflow: hidden; vertical-align: middle; margin-left: 6px; }
+#pianoInd .lvl i { display: block; height: 100%; width: 0; background: var(--accent2); transition: width .08s linear; }
+#pianoInd .lvl i.over { background: var(--ok); }
 
 /* 本物の位置の鍵盤（出題の音域ぶん。入りきらなければ横スクロール） */
 .keys.full { display: block; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }

@@ -1,16 +1,17 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192244';
-import * as Q from './quiz.js?v=202612192244';
-import * as S from './store.js?v=202612192244';
-import { renderQuestion, viewFor } from './staff.js?v=202612192244';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192244';
-import * as ST from './stats.js?v=202612192244';
-import { DriveSync } from './sync.js?v=202612192244';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192244';
-import * as G from './gachan.js?v=202612192244';
-import { LINES } from './gachan-lines.js?v=202612192244';
-import * as K from './keyboard.js?v=202612192244';
-import { Piano } from './audio.js?v=202612192244';
+import * as T from './theory.js?v=202612192300';
+import * as Q from './quiz.js?v=202612192300';
+import * as S from './store.js?v=202612192300';
+import { renderQuestion, viewFor } from './staff.js?v=202612192300';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192300';
+import * as ST from './stats.js?v=202612192300';
+import { DriveSync } from './sync.js?v=202612192300';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192300';
+import * as G from './gachan.js?v=202612192300';
+import { LINES } from './gachan-lines.js?v=202612192300';
+import * as K from './keyboard.js?v=202612192300';
+import { PianoMic, micSupported } from './mic.js?v=202612192300';
+import { Piano } from './audio.js?v=202612192300';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -127,6 +128,7 @@ function presetText() {
   let mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
   if (settings.mode !== 'voice' && settings.input === 'voice') mode += '声で・';
   if (settings.mode !== 'voice' && settings.input === 'midi') mode += '鍵盤で・';
+  if (settings.mode !== 'voice' && settings.input === 'mic') mode += 'ピアノの音で・';
   let extra = '';
   if ((settings.accidentals || 'none') !== 'none') extra += '・♯♭';
   if (settings.keySig && settings.mode !== 'hear') extra += '・調号';
@@ -365,10 +367,11 @@ const paintLevel = bindSeg('#segLevel', () => settings.level, v => {
 const paintCount = bindSeg('#segCount', () => settings.count, v => (settings.count = +v));
 const paintAcc = bindSeg('#segAcc', () => settings.accidentals || 'none', v => (settings.accidentals = v));
 const paintKey = bindSeg('#segKey', () => settings.keySig || 0, v => (settings.keySig = +v));
+const paintMicSens = bindSeg('#segMicSens', () => String(settings.micSens || 1), v => (settings.micSens = +v));
 const paintKeys = bindSeg('#segKeys', () => settings.keyRange || 'full', v => (settings.keyRange = v));
 const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voice' : settings.input), v => {
   settings.input = v;
-  if (settings.mode === 'voice' && v === 'tap') settings.mode = 'see';
+  if (settings.mode === 'voice' && v !== 'voice') settings.mode = 'see';
 });
 
 function afterSetupChange() {
@@ -377,9 +380,14 @@ function afterSetupChange() {
   $('#chkDual').checked = !!settings.dual;
   $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand');
   $('#optMidi').hidden = !midiSupported();
-  $('#midiStrictRow').hidden = inp !== 'midi';
+  $('#midiStrictRow').hidden = inp !== 'midi' && inp !== 'mic';
+  $('#optMic').hidden = !micSupported();
+  $('#micSensRow').hidden = inp !== 'mic';
+  paintMicSens();
   $('#chkMidiStrict').checked = settings.midiStrict !== false;
-  $('#voiceHint').textContent = inp === 'midi'
+  $('#voiceHint').textContent = inp === 'mic'
+    ? 'スマホやPCをピアノの近くに置き、1音ずつ弾いて答えます。はじめにマイクの使用を許可してください。静かな部屋で使うのがおすすめです（テレビや話し声も拾います）。上下同時の問題は、上の段→下の段の順に1音ずつ弾きます。'
+    : inp === 'midi'
     ? 'USB でつないだ電子ピアノの鍵盤を弾いて答えます。画面のボタンでも答えられます。'
     : speechSupported()
       ? (inp === 'voice' ? '「ド」「レ」と声に出して答えます。ボタンでも答えられます。' : '画面の鍵盤ボタン、または PC のキーボード（1〜7、C〜B）で答えます。')
@@ -772,6 +780,8 @@ async function startSession(over = {}) {
   if (mode === 'hear') cfg.keySig = 0;  // 楽譜がないので調号はなし（♯・♭の音は出る）
   const ranges = mode === 'hear' ? null : (over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg));
   let useVoice = cfg.mode === 'voice' || settings.input === 'voice';
+  let useMic = cfg.mode !== 'voice' && settings.input === 'mic';
+  if (useMic && !micSupported()) { useMic = false; toast('このブラウザはマイクに対応していないので、ボタンで答えてください', 4500); }
   let useMidi = cfg.mode !== 'voice' && settings.input === 'midi';
   if (useMidi && !midiSupported()) {
     useMidi = false;
@@ -785,7 +795,7 @@ async function startSession(over = {}) {
   voice.style = settings.nameStyle;
   const black = cfg.accidentals !== 'none' || cfg.keySig > 0 || pool.some(p => p.note.acc);
   session = {
-    cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi, black,
+    cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi, mic: useMic, black,
     pool, layout, view: ranges ? viewFor(layout, ranges) : null,
     history: [], answers: [], done: 0, combo: 0, q: null, startT: 0, locked: true, timer: null,
     weak: !!over.weak, token: 0, replays: 0, ta: over.ta || null, over,
@@ -803,6 +813,8 @@ async function startSession(over = {}) {
   $('#midiInd').classList.toggle('hidden', !useMidi);
   $('#progBar').parentElement.classList.remove('ta-low');
   if (useMidi) connectMidi();
+  $('#pianoInd').classList.toggle('hidden', !useMic);
+  if (useMic) connectMic(pool); else { pianoMic.stop(); piano.recording = false; }
   $('#staff').innerHTML = '<div class="loading">楽譜を準備しています…</div>';
   const waits = [];
   if (mode !== 'hear') waits.push(waitVexFlow());
@@ -867,6 +879,7 @@ function nextQuestion() {
   $('#feedback').innerHTML = keyHeader();
   session.replays = 0;
   scrollKeysForPart(session.done > 0);
+  pianoMic.rearm();
   const mode = session.mode;
   if (mode !== 'hear') drawCurrent();
   $('#btnReplay').classList.toggle('hidden', mode === 'see');
@@ -993,6 +1006,54 @@ function playCurrent(opts = {}) {
   return Promise.all(parts.map((p, i) => piano.play(T.midiOf(p.note), { ...opts, stopOthers: i === 0 }))).then(ts => ts[0]);
 }
 
+/* ---------- ピアノの音をマイクで聞く ---------- */
+const pianoMic = new PianoMic();
+// アプリが音を鳴らしている間（と響きが消えるまで）は聞かない
+{
+  const play = piano.play.bind(piano);
+  piano.play = (m, opts = {}) => { pianoMic.mute(((opts.dur || 1.6) + 0.6) * 1000); return play(m, opts); };
+}
+function setPianoInd(state, text) {
+  const m = $('#pianoInd');
+  m.classList.toggle('on', state === 'on');
+  m.classList.toggle('warn', state === 'warn');
+  $('#pianoText').textContent = text;
+}
+async function connectMic(pool) {
+  setPianoInd('', 'マイクを準備しています…');
+  const [lo, hi] = K.rangeOfPool(pool);
+  try {
+    piano.unlock();
+    piano.recording = true;
+    await pianoMic.start(piano.ctx, { minMidi: lo - 1, maxMidi: hi + 1, sensitivity: settings.micSens || 1 });
+    setPianoInd('on', 'ピアノの音を聴いています');
+    toast('ピアノの近くで、1音ずつ弾いてください。静かな部屋がおすすめです', 3500);
+  } catch (e) {
+    piano.recording = false;
+    if (session) session.mic = false;
+    setPianoInd('warn', 'ボタンで答えてください');
+    toast(e.message, 6000);
+  }
+}
+let pianoLvlShown = 0;
+pianoMic.onLevel = o => {
+  if (!session || !session.mic) return;
+  const now = performance.now();
+  if (now - pianoLvlShown < 80) return;
+  pianoLvlShown = now;
+  const i = $('#pianoLvl');
+  i.style.width = `${Math.min(100, Math.round((100 * o.level) / Math.max(o.gate * 4, 0.05)))}%`;
+  i.classList.toggle('over', o.level > o.gate);
+  if (o.live != null && o.level > o.gate) $('#pianoText').textContent = `聞こえた音：${midiName(o.live)}`;
+};
+pianoMic.onNote = n => {
+  if (!session || !session.mic || !$('#play').classList.contains('on')) return;
+  (keyMidiEls(n.midi).length ? keyMidiEls(n.midi) : keyEls(n.midi % 12)).forEach(k => { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 200); });
+  if (session.locked || !cur()) return;
+  const j = judgeKey(n.midi, cur().note, settings.midiStrict !== false);
+  answer(j.pc, 'mic', { pressed: n.midi, ok: j.ok, octaveOff: j.octaveOff });
+};
+
 /* ---------- 電子ピアノ ---------- */
 function setMidiInd(state, text) {
   const m = $('#midiInd');
@@ -1026,6 +1087,7 @@ function midiName(m) {
 }
 
 function pressedText(input, extra) {
+  if (input === 'mic' && extra.pressed != null) return `｜聞こえた音：${midiName(extra.pressed)}`;
   return input === 'midi' && extra.pressed != null ? `｜押した鍵盤：${midiName(extra.pressed)}` : '';
 }
 
@@ -1074,7 +1136,7 @@ function answer(pc, input, extra = {}) {
   const target = T.pitchClass(part.note);
   const ok = extra.ok !== undefined ? extra.ok : pc === target;
   const rec = baseRecord(part, pc, ok, input);
-  if ((input === 'midi' || input === 'tap') && extra.pressed != null) rec.pm = extra.pressed;
+  if ((input === 'midi' || input === 'tap' || input === 'mic') && extra.pressed != null) rec.pm = extra.pressed;
   if (input === 'voice') { rec.v = 'ok'; rec.heard = String(extra.heard || '').slice(0, 40); }
   if (session.voice) setMic('', input === 'voice' ? `「${extra.heard}」` : '…');
   if (session.replays) rec.rp = session.replays;
@@ -1142,6 +1204,7 @@ function answer(pc, input, extra = {}) {
       $('#sheet').classList.remove('ok', 'ng');
       $('#feedback').innerHTML = keyHeader();
       scrollKeysForPart(true);
+      pianoMic.rearm();
       session.startT = performance.now();
       session.locked = false;
       if (session.voice) listen(session.token);
@@ -1189,6 +1252,8 @@ function gcResult(s, taInfo) {
 function finishSession() {
   clearTimeout(session.timer);
   if (session.ta) clearInterval(session.ta.iv);
+  pianoMic.stop();
+  piano.recording = false;
   voice.stop();
   const s = Q.summarize(session.answers);
   $('#resRate').textContent = Math.round(s.rate * 100);
@@ -1233,6 +1298,8 @@ $('#btnQuit').addEventListener('click', () => {
   if (!session) return show('home');
   clearTimeout(session.timer);
   if (session.ta) clearInterval(session.ta.iv);
+  pianoMic.stop();
+  piano.recording = false;
   voice.stop();
   if (session.answers.some(a => a.v !== 'fail')) finishSession();
   else { session = null; renderHome(); show('home'); }

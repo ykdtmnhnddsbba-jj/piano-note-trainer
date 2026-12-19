@@ -14,7 +14,8 @@ export const DEFAULT_SETTINGS = {
   nameStyle: 'solfege',    // solfege | letter | jp
   mode: 'see',             // see（楽譜を見て）| hear（音を聴いて）| both（楽譜と音）| voice（楽譜を見て音声）
   input: 'tap',            // tap | voice | midi（モード「楽譜を見て声で答える」は常に voice）
-  midiStrict: true,        // 電子ピアノ：オクターブまで正確に判定する
+  midiStrict: true,
+  micSens: 1,              // マイクの感度（0.6 低い・1 ふつう・1.6 高い）        // 電子ピアノ：オクターブまで正確に判定する
   accidentals: 'none',     // none | sf（♯・♭）| sfn（♯・♭・♮）
   keySig: 0,               // 調号の♯・♭の数の上限（0 = 調号なし）
   dual: false,
