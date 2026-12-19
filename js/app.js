@@ -85,6 +85,7 @@ function toast(msg, ms = 2600) {
 
 function show(id) {
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('#menu').hidden = id !== 'home';   // 下のメニューはホームだけ
   window.scrollTo(0, 0);
 }
 
