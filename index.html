@@ -10,10 +10,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191422">
+<link rel="stylesheet" href="css/style.css?v=202612191424">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
-<script type="module" src="js/app.js?v=202612191422"></script>
+<script type="module" src="js/app.js?v=202612191424"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -81,6 +81,7 @@
     <div class="sound-row">
       <button class="pill" id="btnReplay" aria-label="もう一度聴く（Rキー）">🔊 もう一度聴く</button>
       <button class="pill" id="btnRef" aria-label="基準のドを聴く">基準のドを聴く</button>
+      <div class="mic hidden" id="mic" aria-live="polite"><span class="mic-dot"></span><span id="micText">聞いています…</span></div>
     </div>
     <div class="feedback" id="feedback">&nbsp;</div>
   </div>
@@ -121,8 +122,13 @@
         <button data-v="see">楽譜を見て答える</button>
         <button data-v="hear">音を聴いて答える<small>楽譜なし</small></button>
         <button data-v="both">楽譜と音を同時に<small>目と耳で覚える</small></button>
-        <button data-v="voice" disabled title="次の更新で追加">楽譜を見て声で答える<small>準備中</small></button>
+        <button data-v="voice">楽譜を見て声で答える<small>マイクを使う</small></button>
       </div>
+    </div>
+    <div class="field" id="fieldInput">
+      <div class="label">回答方法</div>
+      <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button></div>
+      <p class="hint" id="voiceHint">「ド」「レ」と声に出して答えます。ボタンでも答えられます。</p>
     </div>
     <div class="field">
       <div class="label">譜表</div>
@@ -206,6 +212,7 @@
     <header class="panel-head"><h2 id="aboutTitle">このアプリについて</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
     <div class="about">
       <p>五線譜の音符を見て音名を答える練習で、楽譜を見た瞬間に音が分かるようにするためのアプリです。</p>
+      <p>声で答えるときは「ド」「レ」「ミ」と、はっきり短く言ってください。聞き取れなかったときは、まちがいとは別に記録して、同じ問題でもう一度聞き取ります。音声認識はブラウザの機能を使うため、PC・Android の Chrome と iPhone の Safari で使えます（ネット接続が必要です）。</p>
       <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。<b>R</b> でもう一度聴けます。</p>
       <h3>練習モード</h3>
       <ul>

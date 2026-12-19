@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = {
   theme: 'night',          // night | retro | pop
   nameStyle: 'solfege',    // solfege | letter | jp
   mode: 'see',             // see（楽譜を見て）| hear（音を聴いて）| both（楽譜と音）| voice（楽譜を見て音声）
-  input: 'tap',            // tap | voice
+  input: 'tap',            // tap | voice（モード「楽譜を見て声で答える」は常に voice）
   score: 'treble',         // treble | bass | grand
   level: 'beginner',       // beginner | intermediate | advanced | expert | custom
   custom: { treble: ['D4', 'G5'], bass: ['F2', 'B3'] },

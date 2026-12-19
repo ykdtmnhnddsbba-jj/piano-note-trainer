@@ -1,9 +1,10 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191422';
-import * as Q from './quiz.js?v=202612191422';
-import * as S from './store.js?v=202612191422';
-import { renderQuestion, viewFor } from './staff.js?v=202612191422';
-import { Piano } from './audio.js?v=202612191422';
+import * as T from './theory.js?v=202612191424';
+import * as Q from './quiz.js?v=202612191424';
+import * as S from './store.js?v=202612191424';
+import { renderQuestion, viewFor } from './staff.js?v=202612191424';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191424';
+import { Piano } from './audio.js?v=202612191424';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -12,6 +13,7 @@ let settings = S.loadSettings();
 let answers = S.loadAnswers();
 let session = null;
 const piano = new Piano();
+const voice = new VoiceAnswer();
 piano.volume = settings.volume;
 
 /* ---------------- 共通 ---------------- */
@@ -63,7 +65,8 @@ const SCORE_NAMES = { treble: 'ト音記号', bass: 'ヘ音記号', grand: '大�
 function presetText() {
   const score = settings.level === 'advanced' ? 'grand' : settings.score;
   const cnt = settings.count ? settings.count + '問' : 'エンドレス';
-  const mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
+  let mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
+  if (settings.mode !== 'voice' && settings.input === 'voice') mode += '声で・';
   if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}・${cnt}`;
   return `${mode}${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}・${cnt}`;
 }
@@ -195,9 +198,16 @@ const paintLevel = bindSeg('#segLevel', () => settings.level, v => {
   if (v === 'advanced') settings.score = 'grand';
 });
 const paintCount = bindSeg('#segCount', () => settings.count, v => (settings.count = +v));
+const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voice' : settings.input), v => {
+  settings.input = v;
+  if (settings.mode === 'voice' && v === 'tap') settings.mode = 'see';
+});
 
 function afterSetupChange() {
-  paintScore(); paintLevel();
+  paintScore(); paintLevel(); paintMode(); paintInput();
+  $('#voiceHint').textContent = speechSupported()
+    ? '「ド」「レ」と声に出して答えます。ボタンでも答えられます。'
+    : 'このブラウザは音声認識に対応していません（PC・Android の Chrome、iPhone の Safari で使えます）。';
   const lv = T.LEVELS[settings.level];
   const clefs = Q.clefsOf(settings);
   let hint = lv ? lv.desc : '鍵盤のはしからはしまで、好きな音域を選べます。';
@@ -214,7 +224,7 @@ function afterSetupChange() {
 }
 
 function renderSetup() {
-  paintMode(); paintScore(); paintLevel(); paintCount();
+  paintMode(); paintScore(); paintLevel(); paintCount(); paintInput();
   fillRangeSelects();
   $('#chkStopMiss').checked = !!settings.stopOnMiss;
   afterSetupChange();
@@ -273,6 +283,11 @@ $('#fileImport').addEventListener('change', async e => {
 });
 
 /* ---------------- 成績（簡易版。グラフは次の更新で） ---------------- */
+function voiceRate() {
+  const v = answers.filter(a => a.i === 'voice');
+  return v.length ? Math.round(100 * v.filter(a => a.v !== 'fail').length / v.length) + '%' : '-';
+}
+
 function renderStats() {
   const valid = answers.filter(a => a.v !== 'fail');
   const ok = valid.filter(a => a.ok).length;
@@ -303,6 +318,7 @@ function renderStats() {
       <div><span class="label">連続日数</span><b class="num">${S.streak(answers).days}日</b></div>
       <div><span class="label">今日</span><b class="num">${S.countByDay(answers).get(S.localDate()) || 0}問</b></div>
       <div><span class="label">練習した日</span><b class="num">${S.countByDay(answers).size}日</b></div>
+      <div><span class="label">声の聞き取り</span><b class="num">${voiceRate()}</b></div>
     </div>
     <div class="field"><div class="label">苦手な音（3回以上出た音のまちがえ率）</div>
       <div class="weak-list">${weak.length ? weak.map(s => `
@@ -367,8 +383,16 @@ async function startSession(over = {}) {
   if (!pool.length) { toast('出題できる音がありません。音域を見直してください'); return; }
   const layout = Q.layoutOf(cfg);
   const ranges = mode === 'hear' ? null : (over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg));
+  let useVoice = cfg.mode === 'voice' || settings.input === 'voice';
+  if (useVoice && !speechSupported()) {
+    useVoice = false;
+    toast('このブラウザは音声認識に対応していないので、ボタンで答えてください', 4500);
+  }
+  voice.stop();
+  voice.style = settings.nameStyle;
   session = {
-    cfg, mode, pool, layout, view: ranges ? viewFor(layout, ranges) : null,
+    cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0,
+    pool, layout, view: ranges ? viewFor(layout, ranges) : null,
     history: [], answers: [], combo: 0, q: null, startT: 0, locked: true, timer: null,
     weak: !!over.weak, token: 0, replays: 0,
   };
@@ -377,6 +401,8 @@ async function startSession(over = {}) {
   $('#staff').classList.toggle('hidden', mode === 'hear');
   $('#listen').classList.toggle('hidden', mode !== 'hear');
   $('#btnRef').classList.toggle('hidden', mode !== 'hear');
+  $('#mic').classList.toggle('hidden', !useVoice);
+  setMic('', '準備中…');
   $('#staff').innerHTML = '<div class="loading">楽譜を準備しています…</div>';
   const waits = [];
   if (mode !== 'hear') waits.push(waitVexFlow());
@@ -406,19 +432,14 @@ function drawCurrent(color) {
     layout: session.layout, clef: q.clef, note: q.note, view: session.view,
     ink: cssVar('--paper-ink') || '#222', noteColor: color,
   });
-  if (/debug/.test(location.search)) {
-    const svg = $('#staff svg');
-    const r = svg && svg.getBoundingClientRect();
-    const cs = svg && getComputedStyle(svg);
-    $('#feedback').textContent = svg ? `svg ${Math.round(r.width)}x${Math.round(r.height)} vb=${svg.getAttribute('viewBox')} w=${svg.getAttribute('width')} css=${cs.width}/${cs.height} st=${svg.getAttribute('style')} n=${$('#staff').querySelectorAll('svg').length} staffW=${$('#staff').clientWidth}` : 'no svg';
-  }
 }
 
 function nextQuestion() {
   clearTimeout(session.timer);
   const token = ++session.token;
+  voice.stop();
   const total = session.cfg.count;
-  const done = session.answers.length;
+  const done = answeredCount();
   if (total && done >= total) return finishSession();
   const stats = Q.noteStats(answers);
   const q = Q.pickNext(session.pool, { stats, history: session.history, weak: session.weak });
@@ -439,6 +460,7 @@ function nextQuestion() {
     if (!session || session.token !== token) return;
     session.startT = performance.now();
     session.locked = false;
+    if (session.voice) listen(token);
   };
   const withSound = mode === 'hear' || (mode === 'both' && settings.autoPlay);
   if (withSound) {
@@ -451,6 +473,65 @@ function nextQuestion() {
     // 描画が画面に出てから時間を計る
     requestAnimationFrame(() => requestAnimationFrame(begin));
   }
+}
+
+function answeredCount() {
+  return session.answers.filter(a => a.v !== 'fail').length;
+}
+
+/* ---------- 音声回答 ---------- */
+function setMic(state, text) {
+  const m = $('#mic');
+  m.classList.toggle('on', state === 'on');
+  m.classList.toggle('warn', state === 'warn');
+  $('#micText').textContent = text;
+}
+
+const VOICE_ERRORS = {
+  'not-allowed': 'マイクの使用が許可されていません。ブラウザの設定でマイクを許可するか、ボタンで答えてください',
+  'service-not-allowed': 'このブラウザでは音声認識を使えません。ボタンで答えてください',
+  'audio-capture': 'マイクが見つかりません。ボタンで答えてください',
+  'network': '音声認識に接続できません（ネット接続が必要です）。ボタンで答えてください',
+  'unsupported': 'このブラウザは音声認識に対応していません。ボタンで答えてください',
+  'start-failed': '音声認識を始められませんでした。ボタンで答えてください',
+};
+
+function listen(token) {
+  if (!session || !session.voice || session.token !== token || session.locked) return;
+  voice.start({
+    onState: st => { if (session && session.token === token && !session.locked) setMic(st === 'listening' ? 'on' : '', st === 'listening' ? '聞いています…' : '…'); },
+    onMatch: (letter, heard) => {
+      if (!session || session.token !== token) return;
+      session.voiceFails = 0;
+      answer(letter, 'voice', { heard });
+    },
+    onMiss: heard => {
+      if (!session || session.token !== token || session.locked) return;
+      // 聞き取れなかった：まちがいとは別に記録して、同じ問題でもう一度聞く
+      const q = session.q;
+      const rec = baseRecord(q, -1, false, 'voice');
+      rec.v = 'fail'; rec.heard = heard.slice(0, 40);
+      answers.push(rec); session.answers.push(rec); S.saveAnswers(answers);
+      session.voiceFails++;
+      setMic('warn', `「${heard}」と聞こえました。もう一度どうぞ`);
+      setTimeout(() => listen(token), 700);
+    },
+    onSilence: () => setTimeout(() => listen(token), 150),
+    onError: code => {
+      if (!session || session.token !== token) return;
+      session.voice = false;
+      setMic('warn', 'ボタンで答えてください');
+      toast(VOICE_ERRORS[code] || ('音声認識のエラー（' + code + '）。ボタンで答えてください'), 5000);
+    },
+  });
+}
+
+function baseRecord(q, letter, ok, input) {
+  return {
+    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.recMode, l: session.mode === 'hear' ? 'none' : session.layout,
+    c: q.clef, n: T.toId(q.note), a: letter, ok, ms: Math.round(performance.now() - session.startT), i: input,
+    lv: session.weak ? 'weak' : session.cfg.level,
+  };
 }
 
 function playCurrent(opts) {
@@ -469,16 +550,15 @@ const TIPS = {
   'bass:C4': '中央のド（ヘ音記号の上第1線）',
 };
 
-function answer(letter, input) {
+function answer(letter, input, extra = {}) {
   if (!session || session.locked || !session.q) return;
   session.locked = true;
+  voice.stop();
   const q = session.q;
-  const ms = Math.round(performance.now() - session.startT);
   const ok = letter === q.note.letter;
-  const rec = {
-    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.mode, l: session.mode === 'hear' ? 'none' : session.layout,
-    c: q.clef, n: T.toId(q.note), a: letter, ok, ms, i: input, lv: session.weak ? 'weak' : session.cfg.level,
-  };
+  const rec = baseRecord(q, letter, ok, input);
+  if (input === 'voice') { rec.v = 'ok'; rec.heard = String(extra.heard || '').slice(0, 40); }
+  if (session.voice) setMic('', input === 'voice' ? `「${extra.heard}」` : '…');
   if (session.replays) rec.rp = session.replays;
   if (session.mode !== 'see' || settings.playAfter) playCurrent({ dur: 1.1 }).catch(() => {});
   $('#btnReplay').classList.remove('hidden');
@@ -531,6 +611,7 @@ $('#btnRef').addEventListener('click', () => { piano.unlock(); piano.play(60, { 
 
 function finishSession() {
   clearTimeout(session.timer);
+  voice.stop();
   const s = Q.summarize(session.answers);
   $('#resRate').textContent = Math.round(s.rate * 100);
   $('#resCorrect').textContent = `${s.correct}/${s.answered}`;
@@ -560,7 +641,8 @@ function finishSession() {
 $('#btnQuit').addEventListener('click', () => {
   if (!session) return show('home');
   clearTimeout(session.timer);
-  if (session.answers.length) finishSession();
+  voice.stop();
+  if (answeredCount()) finishSession();
   else { session = null; renderHome(); show('home'); }
 });
 $('#btnAgain').addEventListener('click', () => startSession());
@@ -579,7 +661,7 @@ $('#btnRetryMiss').addEventListener('click', () => {
   const grand = pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
   startSession({
     pool, score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
-    mode: ear ? 'hear' : (session.mode === 'hear' ? 'see' : session.mode),
+    mode: ear ? 'hear' : (session.mode === 'hear' ? 'see' : session.recMode),
     count: Math.min(10, Math.max(5, pool.length * 2)), weak: true,
   });
 });

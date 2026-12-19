@@ -264,6 +264,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 }
 .listen.playing .listen-disc { animation: spin 2.4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.mic { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--chip-bg); border: var(--card-border); font-size: .84rem; }
+.mic-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-soft); }
+.mic.on .mic-dot { background: var(--ng); animation: pulse 1s ease-in-out infinite; }
+.mic.warn { color: var(--ng); }
+@keyframes pulse { 50% { transform: scale(1.5); opacity: .5; } }
 .vol-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .9rem; }
 .vol-row input { flex: 1; accent-color: var(--accent); }
 .switch + .switch { margin-top: 8px; }
