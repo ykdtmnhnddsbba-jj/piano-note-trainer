@@ -3,6 +3,7 @@ import * as T from './theory.js';
 import * as Q from './quiz.js';
 import * as S from './store.js';
 import { renderQuestion, viewFor } from './staff.js';
+import { Piano } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -10,6 +11,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 let settings = S.loadSettings();
 let answers = S.loadAnswers();
 let session = null;
+const piano = new Piano();
+piano.volume = settings.volume;
 
 /* ---------------- 共通 ---------------- */
 function applyTheme() {
@@ -50,15 +53,19 @@ $$('.sheet-overlay').forEach(o => {
 
 function persistSettings() { S.saveSettings(settings); }
 
+const CLEF_SHORT = { treble: 'ト', bass: 'ヘ', ear: '耳' };
 function fmtSec(ms) { return ms == null ? '-' : (ms / 1000).toFixed(1) + '秒'; }
 
 const LEVEL_NAMES = { beginner: '初級', intermediate: '中級', advanced: '上級', expert: '発展', custom: '音域指定' };
+const MODE_NAMES = { see: '', hear: '音を聴いて', both: '楽譜と音', voice: '声で答える' };
 const SCORE_NAMES = { treble: 'ト音記号', bass: 'ヘ音記号', grand: '大譜表' };
 
 function presetText() {
   const score = settings.level === 'advanced' ? 'grand' : settings.score;
   const cnt = settings.count ? settings.count + '問' : 'エンドレス';
-  return `${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}・${cnt}`;
+  const mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
+  if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}・${cnt}`;
+  return `${mode}${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}・${cnt}`;
 }
 
 /* ---------------- VexFlow の準備 ---------------- */
@@ -219,8 +226,19 @@ const paintName = bindSeg('#segName', () => settings.nameStyle, v => { settings.
 const paintGoal = bindSeg('#segGoal', () => settings.dailyGoal, v => (settings.dailyGoal = +v));
 function renderSettings() {
   paintName(); paintGoal();
+  $('#rngVolume').value = settings.volume;
+  $('#chkAutoPlay').checked = !!settings.autoPlay;
+  $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
 }
+$('#rngVolume').addEventListener('input', e => { settings.volume = +e.target.value; piano.setVolume(settings.volume); });
+$('#rngVolume').addEventListener('change', () => persistSettings());
+$('#btnTestSound').addEventListener('click', () => {
+  piano.unlock();
+  [60, 64, 67, 72].forEach((m, i) => setTimeout(() => piano.play(m, { dur: 1.2, stopOthers: false }).catch(err => toast(err.message)), i * 220));
+});
+$('#chkAutoPlay').addEventListener('change', e => { settings.autoPlay = e.target.checked; persistSettings(); });
+$('#chkPlayAfter').addEventListener('change', e => { settings.playAfter = e.target.checked; persistSettings(); });
 $('#themePick').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -280,11 +298,14 @@ function renderStats() {
       <div><span class="label">平均</span><b class="num">${fmtSec(avg)}</b></div>
       <div><span class="label">ト音記号</span><b class="num">${per('treble')}</b></div>
       <div><span class="label">ヘ音記号</span><b class="num">${per('bass')}</b></div>
+      <div><span class="label">音だけ</span><b class="num">${per('ear')}</b></div>
       <div><span class="label">連続日数</span><b class="num">${S.streak(answers).days}日</b></div>
+      <div><span class="label">今日</span><b class="num">${S.countByDay(answers).get(S.localDate()) || 0}問</b></div>
+      <div><span class="label">練習した日</span><b class="num">${S.countByDay(answers).size}日</b></div>
     </div>
     <div class="field"><div class="label">苦手な音（3回以上出た音のまちがえ率）</div>
       <div class="weak-list">${weak.length ? weak.map(s => `
-        <div class="weak-row"><span>${s.c === 'treble' ? 'ト' : 'ヘ'}・${nm(s.n)}</span><span class="bar"><i style="width:${Math.round(100 * s.ng / s.tot)}%"></i></span><span class="num">${Math.round(100 * s.ng / s.tot)}%</span></div>`).join('') : '<p class="hint">まだ苦手な音はありません。</p>'}
+        <div class="weak-row"><span>${CLEF_SHORT[s.c] || ''}・${nm(s.n)}</span><span class="bar"><i style="width:${Math.round(100 * s.ng / s.tot)}%"></i></span><span class="num">${Math.round(100 * s.ng / s.tot)}%</span></div>`).join('') : '<p class="hint">まだ苦手な音はありません。</p>'}
       </div>
     </div>
     <p class="hint">グラフや日別の記録、苦手克服モードは次の更新で追加します。</p>`
@@ -308,6 +329,7 @@ $('#keys').addEventListener('pointerdown', e => {
   const b = e.target.closest('.wkey');
   if (!b) return;
   e.preventDefault();
+  piano.unlock();
   answer(+b.dataset.letter, 'tap');
 });
 // pointer イベントのない古い端末向け
@@ -325,22 +347,41 @@ function sessionConfig(over = {}) {
   }, over);
 }
 
+/* 音だけのモードでは、同じ高さの音を1つにまとめる */
+function earPool(pool) {
+  const seen = new Map();
+  for (const p of pool) {
+    const id = T.toId(p.note);
+    if (!seen.has(id)) seen.set(id, { clef: 'ear', note: p.note, key: 'ear:' + id });
+  }
+  return [...seen.values()].sort((a, b) => T.midiOf(a.note) - T.midiOf(b.note));
+}
+
 async function startSession(over = {}) {
+  piano.unlock();  // タップの中で音を使えるようにする（iPhone など）
   const cfg = sessionConfig(over);
-  const pool = over.pool || Q.buildPool(cfg);
+  const mode = cfg.mode === 'voice' ? 'see' : cfg.mode;
+  let pool = over.pool || Q.buildPool(cfg);
+  if (mode === 'hear' && !over.pool) pool = earPool(pool);
   if (!pool.length) { toast('出題できる音がありません。音域を見直してください'); return; }
   const layout = Q.layoutOf(cfg);
-  const ranges = over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg);
+  const ranges = mode === 'hear' ? null : (over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg));
   session = {
-    cfg, pool, layout, view: viewFor(layout, ranges),
+    cfg, mode, pool, layout, view: ranges ? viewFor(layout, ranges) : null,
     history: [], answers: [], combo: 0, q: null, startT: 0, locked: true, timer: null,
-    weak: !!over.weak,
+    weak: !!over.weak, token: 0, replays: 0,
   };
   buildKeys();
   show('play');
+  $('#staff').classList.toggle('hidden', mode === 'hear');
+  $('#listen').classList.toggle('hidden', mode !== 'hear');
+  $('#btnRef').classList.toggle('hidden', mode !== 'hear');
   $('#staff').innerHTML = '<div class="loading">楽譜を準備しています…</div>';
+  const waits = [];
+  if (mode !== 'hear') waits.push(waitVexFlow());
+  if (mode !== 'see' || settings.playAfter) waits.push(piano.preload(pool.map(p => T.midiOf(p.note))));
   try {
-    await waitVexFlow();
+    await Promise.all(waits);
   } catch (e) {
     $('#staff').innerHTML = `<div class="loading">${e.message}</div>`;
     return;
@@ -368,6 +409,7 @@ function drawCurrent(color) {
 
 function nextQuestion() {
   clearTimeout(session.timer);
+  const token = ++session.token;
   const total = session.cfg.count;
   const done = session.answers.length;
   if (total && done >= total) return finishSession();
@@ -380,14 +422,37 @@ function nextQuestion() {
   $('#sheetMsg').classList.remove('show');
   $('#sheet').classList.remove('ok', 'ng');
   $('#feedback').innerHTML = '&nbsp;';
-  drawCurrent();
+  session.replays = 0;
+  const mode = session.mode;
+  if (mode !== 'hear') drawCurrent();
+  $('#btnReplay').classList.toggle('hidden', mode === 'see');
   $('#progText').textContent = total ? `${done + 1}/${total}` : `${done + 1}問目`;
   $('#progBar').style.width = total ? `${(100 * done) / total}%` : `${Math.min(100, done * 2)}%`;
-  // 描画が画面に出てから時間を計る
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  const begin = () => {
+    if (!session || session.token !== token) return;
     session.startT = performance.now();
     session.locked = false;
-  }));
+  };
+  const withSound = mode === 'hear' || (mode === 'both' && settings.autoPlay);
+  if (withSound) {
+    // 音が鳴り始めた瞬間から時間を計る
+    playCurrent().then(t0 => {
+      const wait = t0 && piano.ctx ? Math.max(0, (t0 - piano.ctx.currentTime) * 1000) : 0;
+      setTimeout(begin, wait);
+    }, err => { toast(err.message, 4000); begin(); });
+  } else {
+    // 描画が画面に出てから時間を計る
+    requestAnimationFrame(() => requestAnimationFrame(begin));
+  }
+}
+
+function playCurrent(opts) {
+  if (!session || !session.q) return Promise.resolve(null);
+  const el = $('#listen');
+  el.classList.add('playing');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('playing'), 1800);
+  return piano.play(T.midiOf(session.q.note), opts);
 }
 
 const TIPS = {
@@ -404,26 +469,34 @@ function answer(letter, input) {
   const ms = Math.round(performance.now() - session.startT);
   const ok = letter === q.note.letter;
   const rec = {
-    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.cfg.mode || 'see', l: session.layout,
+    id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.mode, l: session.mode === 'hear' ? 'none' : session.layout,
     c: q.clef, n: T.toId(q.note), a: letter, ok, ms, i: input, lv: session.weak ? 'weak' : session.cfg.level,
   };
+  if (session.replays) rec.rp = session.replays;
+  if (session.mode !== 'see' || settings.playAfter) playCurrent({ dur: 1.1 }).catch(() => {});
+  $('#btnReplay').classList.remove('hidden');
   answers.push(rec);
   session.answers.push(rec);
   S.saveAnswers(answers);
 
   const keyEl = $(`.wkey[data-letter="${letter}"]`);
   const right = T.nameOf(q.note.letter, settings.nameStyle);
-  const step = T.staffStep(q.note, q.clef);
-  const where = (session.layout === 'grand' ? (q.clef === 'treble' ? '上段・' : '下段・') : '') + T.positionLabel(step);
+  let where;
+  if (q.clef === 'ear') {
+    where = T.isMiddleC(q.note) ? '中央のド' : `${T.toId(q.note)}（中央のドから${T.midiOf(q.note) > 60 ? '上' : '下'}）`;
+  } else {
+    const step = T.staffStep(q.note, q.clef);
+    where = (session.layout === 'grand' ? (q.clef === 'treble' ? '上段・' : '下段・') : '') + T.positionLabel(step);
+  }
   const tip = TIPS[q.clef + ':' + T.toId(q.note)];
   if (ok) {
     session.combo++;
     keyEl && keyEl.classList.add('ok');
     $('#sheet').classList.add('ok');
-    drawCurrent(cssVar('--ok'));
+    if (session.mode !== 'hear') drawCurrent(cssVar('--ok'));
     $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${where}${tip ? '｜' + tip : ''}</small>`;
     $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
-    session.timer = setTimeout(nextQuestion, tip ? 750 : 450);
+    session.timer = setTimeout(nextQuestion, session.mode === 'hear' ? 900 : (tip ? 750 : 450));
   } else {
     session.combo = 0;
     $('#comboText').textContent = '';
@@ -431,17 +504,23 @@ function answer(letter, input) {
     const rk = $(`.wkey[data-letter="${q.note.letter}"]`);
     rk && rk.classList.add('hint');
     $('#sheet').classList.add('ng');
-    drawCurrent(cssVar('--ng'));
+    if (session.mode !== 'hear') drawCurrent(cssVar('--ng'));
     $('#feedback').innerHTML = `<span class="ng">正解は <span class="ans">${right}</span>（${T.toId(q.note)}）</span><small>${where}${tip ? '｜' + tip : ''}</small>`;
     if (session.cfg.stopOnMiss) {
       $('#btnNext').classList.remove('hidden');
       $('#btnNext').focus({ preventScroll: true });
     } else {
-      session.timer = setTimeout(nextQuestion, 1500);
+      session.timer = setTimeout(nextQuestion, session.mode === 'hear' ? 1900 : 1500);
     }
   }
 }
 $('#btnNext').addEventListener('click', () => nextQuestion());
+$('#btnReplay').addEventListener('click', () => {
+  piano.unlock();
+  if (session && !session.locked) session.replays++;
+  playCurrent().catch(err => toast(err.message));
+});
+$('#btnRef').addEventListener('click', () => { piano.unlock(); piano.play(60, { dur: 1.2 }).catch(err => toast(err.message)); });
 
 function finishSession() {
   clearTimeout(session.timer);
@@ -462,7 +541,7 @@ function finishSession() {
   const misses = s.mistakes.filter(a => !seen.has(a.c + a.n) && seen.add(a.c + a.n));
   $('#resMistakes').innerHTML = misses.map(a => {
     const n = T.parseNote(a.n);
-    return `<span class="miss">${a.c === 'treble' ? 'ト' : 'ヘ'}・${T.nameOf(n.letter, settings.nameStyle)}${n.octave}</span>`;
+    return `<span class="miss">${CLEF_SHORT[a.c] || ''}・${T.nameOf(n.letter, settings.nameStyle)}${n.octave}</span>`;
   }).join('');
   $('#btnRetryMiss').hidden = !misses.length;
   session.lastMisses = misses.map(a => ({ clef: a.c, note: T.parseNote(a.n), key: a.c + ':' + a.n }));
@@ -489,8 +568,13 @@ $('#btnRetryMiss').addEventListener('click', () => {
     const i = T.diatonicIndex(m.note);
     pool = [m, ...[-1, 1].map(d => { const n = T.fromDiatonicIndex(i + d); return { clef: m.clef, note: n, key: m.clef + ':' + T.toId(n) }; })];
   }
+  const ear = pool.every(p => p.clef === 'ear');
   const grand = pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
-  startSession({ pool, score: grand ? 'grand' : pool[0].clef, count: Math.min(10, Math.max(5, pool.length * 2)), weak: true });
+  startSession({
+    pool, score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
+    mode: ear ? 'hear' : (session.mode === 'hear' ? 'see' : session.mode),
+    count: Math.min(10, Math.max(5, pool.length * 2)), weak: true,
+  });
 });
 
 /* ---------------- キーボード操作（PC） ---------------- */
@@ -505,6 +589,7 @@ document.addEventListener('keydown', e => {
   }
   if (!playing) return;
   if ((e.key === 'Enter' || e.key === ' ') && !$('#btnNext').classList.contains('hidden')) { e.preventDefault(); nextQuestion(); return; }
+  if (e.key === 'r' || e.key === 'R') { $('#btnReplay').click(); return; }
   let letter = null;
   if (/^[1-7]$/.test(e.key)) letter = +e.key - 1;
   else if (LETTER_KEYS[e.key.toLowerCase()] !== undefined) letter = LETTER_KEYS[e.key.toLowerCase()];

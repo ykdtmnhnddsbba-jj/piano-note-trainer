@@ -72,7 +72,15 @@
   <div class="stand">
     <div class="sheet" id="sheet">
       <div class="staff" id="staff"></div>
+      <div class="listen hidden" id="listen" aria-hidden="true">
+        <div class="listen-disc"><span>♪</span></div>
+        <p>音を聴いて、音名を答えてください</p>
+      </div>
       <div class="sheet-msg" id="sheetMsg"></div>
+    </div>
+    <div class="sound-row">
+      <button class="pill" id="btnReplay" aria-label="もう一度聴く（Rキー）">🔊 もう一度聴く</button>
+      <button class="pill" id="btnRef" aria-label="基準のドを聴く">基準のドを聴く</button>
     </div>
     <div class="feedback" id="feedback">&nbsp;</div>
   </div>
@@ -111,8 +119,8 @@
       <div class="label">モード</div>
       <div class="seg wrap" id="segMode">
         <button data-v="see">楽譜を見て答える</button>
-        <button data-v="hear" disabled title="次の更新で追加">音を聴いて答える<small>準備中</small></button>
-        <button data-v="both" disabled title="次の更新で追加">楽譜と音を同時に<small>準備中</small></button>
+        <button data-v="hear">音を聴いて答える<small>楽譜なし</small></button>
+        <button data-v="both">楽譜と音を同時に<small>目と耳で覚える</small></button>
         <button data-v="voice" disabled title="次の更新で追加">楽譜を見て声で答える<small>準備中</small></button>
       </div>
     </div>
@@ -171,6 +179,13 @@
       <div class="seg" id="segName"><button data-v="solfege">ドレミ</button><button data-v="letter">CDE</button><button data-v="jp">ハニホ</button></div>
     </div>
     <div class="field">
+      <div class="label">ピアノの音</div>
+      <div class="vol-row"><span>音量</span><input type="range" id="rngVolume" min="0" max="1" step="0.05"><button class="pill" id="btnTestSound">試し弾き</button></div>
+      <label class="switch"><input type="checkbox" id="chkAutoPlay"><span>音のあるモードで、問題と同時に鳴らす</span></label>
+      <label class="switch"><input type="checkbox" id="chkPlayAfter"><span>答えたあとに正解の音を鳴らす（楽譜を見て答えるモード）</span></label>
+      <p class="hint">iPhone でマナーモードだと音が出ない場合があります。そのときは音量ボタンで音を上げてみてください。</p>
+    </div>
+    <div class="field">
       <div class="label">1日の目標</div>
       <div class="seg" id="segGoal"><button data-v="10">10問</button><button data-v="30">30問</button><button data-v="50">50問</button><button data-v="100">100問</button></div>
     </div>
@@ -191,11 +206,18 @@
     <header class="panel-head"><h2 id="aboutTitle">このアプリについて</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
     <div class="about">
       <p>五線譜の音符を見て音名を答える練習で、楽譜を見た瞬間に音が分かるようにするためのアプリです。</p>
-      <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。</p>
+      <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。<b>R</b> でもう一度聴けます。</p>
+      <h3>練習モード</h3>
+      <ul>
+        <li><b>楽譜を見て答える</b>：五線の音符を読む基本の練習。</li>
+        <li><b>音を聴いて答える</b>：楽譜なしで、ピアノの音だけを聴いて音名を当てる音感の練習。</li>
+        <li><b>楽譜と音を同時に</b>：音符と音を一緒に出して、見た目と響きを結びつける練習。</li>
+      </ul>
       <p>音の呼び方は国際式です（中央のド＝C4）。</p>
       <h3>クレジット</h3>
       <ul>
         <li>楽譜描画：VexFlow（MIT License）</li>
+        <li>ピアノ音源：Salamander Grand Piano V3 — Alexander Holm（CC BY 3.0）。MP3 化：@audio-samples/piano-mp3-velocity8（Jan Forst）。音程を平均律に合わせる補正をしています</li>
         <li>楽譜フォント：Bravura（SIL Open Font License）</li>
         <li>文字：Zen Maru Gothic、DotGothic16（SIL Open Font License）</li>
       </ul>

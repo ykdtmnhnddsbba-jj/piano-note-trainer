@@ -5,6 +5,8 @@
 - 五線譜（ト音記号・ヘ音記号・大譜表）に出た音符の音名を、白鍵の形のボタンで答える
 - 初級（加線なし）〜発展（広い音域）、音域の個別指定
 - まちがえた音・遅い音ほど出やすい出題、まちがえた音だけの復習
+- ピアノ音（Salamander Grand Piano の録音、平均律 A4=440Hz に補正）
+- 音を聴いて答える音感トレーニング、楽譜と音を同時に出すモード
 - 連続日数・1日の目標・成績（簡易）
 - テーマ3種（夜更けの鍵盤 / レトロ喫茶 / ポップ鍵盤）
 
@@ -18,6 +20,9 @@
 | `js/theory.js` | 音楽理論（音名・MIDI・周波数・五線の位置・加線）。すべての音はここを通る |
 | `js/staff.js` | VexFlow による五線譜の描画 |
 | `js/quiz.js` | 出題候補・重み付きの出題・まとめ |
+| `js/audio.js` | ピアノ音源（Web Audio API）。サンプルの選び方と再生速度・音程補正 |
+| `samples/piano/` | Salamander Grand Piano V3 の MP3（CC BY 3.0、Alexander Holm） |
+| `tools/measure_pitch.py` | サンプルの実際の高さを測る（補正値の出どころ） |
 | `js/store.js` | 端末への保存（キーは `pnt_` 始まり）・書き出し/読み込み |
 | `js/app.js` | 画面の流れ |
 | `test/` | `npm test`（Node の test runner）。理論・描画位置（全音域）・出題の検証 |
@@ -25,6 +30,7 @@
 ## 音楽理論の検証
 
 `test/theory.test.mjs` は手で作った正解表（線/間の位置、加線の本数、MIDI 番号、周波数）と照合する。
+`test/audio.test.mjs` は88鍵すべてで、出る音の高さが平均律に合うかを確かめる。
 `test/render.test.mjs` は VexFlow を Node 上で動かし、ピアノの全音域 A0〜C8 × ト音記号・ヘ音記号で、
 符頭の高さが理論モジュールの位置と一致することを確かめる。
 
@@ -40,13 +46,13 @@ npm test
 
 ## 今後
 
-1. ピアノ音源（Tone.js＋Salamander Grand Piano）・音感トレーニング・楽譜と音の同時提示
-2. 音声回答（Web Speech API、日本語）
-3. 成績グラフ・苦手克服モード・Google ドライブ同期（`../portal/lib/techo-google.js` を共用）
-4. PWA・スマホ調整
+1. 音声回答（Web Speech API、日本語）
+2. 成績グラフ・苦手克服モード・Google ドライブ同期（`../portal/lib/techo-google.js` を共用）
+3. PWA・スマホ調整
 
 ## クレジット
 
 - VexFlow（MIT License）
+- Salamander Grand Piano V3 — Alexander Holm（CC BY 3.0）。MP3: @audio-samples/piano-mp3-velocity8（Jan Forst）
 - Bravura（SIL Open Font License）
 - Zen Maru Gothic / DotGothic16（SIL Open Font License）

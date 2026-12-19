@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = {
   count: 20,               // 1回の問題数（0 = 時間無制限で続ける）
   dailyGoal: 30,
   autoPlay: true,
+  playAfter: true,         // 楽譜を見て答えるモードで、答えたあとに正解の音を鳴らす
   volume: 0.8,
   stopOnMiss: false,       // まちがえたら「次へ」を押すまで止める
   updated_at: '',
@@ -108,9 +109,9 @@ export function mergeAnswers(a, b) {
 export const README =
   'Piano Note Trainer（ピアノの譜読み・音感トレーニング）の練習記録。' +
   'answers は1問ごとの記録: id=固有ID, t=回答時刻(ミリ秒), d=日付(YYYY-MM-DD), m=練習モード(see=楽譜を見て/hear=音を聴いて/both=楽譜と音/voice=楽譜を見て音声), ' +
-  'l=譜表(single=1段/grand=大譜表), c=音部記号(treble=ト音記号/bass=ヘ音記号), n=出題した音(国際式。中央のド=C4), ' +
+  'l=譜表(single=1段/grand=大譜表), c=音部記号(treble=ト音記号/bass=ヘ音記号/ear=楽譜なしで音だけ), n=出題した音(国際式。中央のド=C4), ' +
   'a=回答した音名(0=ド,1=レ,2=ミ,3=ファ,4=ソ,5=ラ,6=シ, -1=回答なし), ok=正解か, ms=回答までの時間(ミリ秒), ' +
-  'i=入力方法(tap=ボタン/key=キーボード/voice=音声), v=音声認識の結果(ok=認識できた/fail=聞き取れなかった), heard=聞き取った言葉, lv=難易度。' +
+  'i=入力方法(tap=ボタン/key=キーボード/voice=音声), v=音声認識の結果(ok=認識できた/fail=聞き取れなかった), heard=聞き取った言葉, rp=もう一度聴いた回数, lv=難易度。' +
   'settings はアプリの設定。このJSONから苦手な音や成長を分析できます。';
 
 export function exportObject(settings, answers) {

@@ -234,6 +234,29 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .feedback .ng { color: var(--ng); }
 .feedback small { display: block; color: var(--ink-soft); font-size: .78rem; margin-top: 2px; }
 
+.sound-row { display: flex; justify-content: center; gap: 8px; min-height: 38px; }
+.pill {
+  border: var(--card-border); background: var(--chip-bg); color: var(--ink); border-radius: 999px;
+  padding: 7px 14px; font-size: .84rem;
+}
+.pill:active { transform: translateY(1px); }
+.listen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 0 18px; color: var(--paper-ink); }
+.listen p { margin: 0; font-size: .9rem; opacity: .75; }
+.listen-disc {
+  width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-radial-gradient(circle, color-mix(in srgb, var(--paper-ink) 92%, #fff) 0 2px, var(--paper-ink) 2px 5px);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--paper-ink) 70%, #fff), var(--shadow);
+}
+.listen-disc span {
+  width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font-size: 24px; font-weight: 900;
+}
+.listen.playing .listen-disc { animation: spin 2.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.vol-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: .9rem; }
+.vol-row input { flex: 1; accent-color: var(--accent); }
+.switch + .switch { margin-top: 8px; }
+
 /* 回答ボタン＝白鍵 */
 .keys-wrap { position: relative; padding-bottom: 6px; }
 .keys {
