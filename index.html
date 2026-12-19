@@ -7,15 +7,21 @@
 <meta name="description" content="五線譜の音符を読む・ピアノの音を聴き分ける、まいにちの譜読み・音感トレーニング">
 <meta name="theme-color" content="#141a2e">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="譜読み">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191443">
+<link rel="stylesheet" href="css/style.css?v=202612191445">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612191443"></script>
+<script type="module" src="js/app.js?v=202612191445"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -245,6 +251,8 @@
       <p>声で答えるときは「ド」「レ」「ミ」と、はっきり短く言ってください。聞き取れなかったときは、まちがいとは別に記録して、同じ問題でもう一度聞き取ります。音声認識はブラウザの機能を使うため、PC・Android の Chrome と iPhone の Safari で使えます（ネット接続が必要です）。</p>
       <p>♯・♭は黒鍵のボタンで答えます。ミ♯（＝ファの鍵盤）のように白鍵になる音は、その白鍵が正解です。調号がある問題では、調号の♯・♭も忘れずに。</p>
       <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。<b>Shift</b> を押しながら C・D・F・G・A でその音の♯です。<b>R</b> でもう一度聴けます。</p>
+      <h3>ホーム画面に追加</h3>
+      <p>iPhone は Safari の共有ボタン →「ホーム画面に追加」、Android の Chrome はメニュー →「ホーム画面に追加」（または「アプリをインストール」）。アプリのように1タップで開けて、一度開いたあとは電波がなくても練習できます。iPhone ではホーム画面に置いておくと、記録が消えにくくなります。</p>
       <h3>電子ピアノで答える</h3>
       <p>電子ピアノを USB ケーブルでパソコンや Android につなぎ、「練習の設定」の回答方法で「電子ピアノ」を選びます。最初にブラウザが MIDI デバイスの使用を確認してくるので「許可」を押してください。PC・Android の Chrome / Edge で使えます（iPhone・iPad では使えません）。</p>
       <h3>練習モード</h3>

@@ -1,0 +1,17 @@
+{
+  "name": "Piano Note Trainer｜まいにち譜読み",
+  "short_name": "譜読み",
+  "description": "五線譜の音符を読む・ピアノの音を聴き分ける、まいにちの譜読み・音感トレーニング",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121729",
+  "theme_color": "#121729",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

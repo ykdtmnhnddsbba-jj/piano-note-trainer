@@ -8,4 +8,5 @@ sed -i -E "s#(css/style\.css|js/app\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" index.html
 for f in js/*.js; do
   sed -i -E "s#from '(\./[a-z]+\.js)(\?v=[0-9]+)?'#from '\1?v=$V'#g" "$f"
 done
+sed -i -E "s#^const VERSION = .*#const VERSION = 'v$V';#" sw.js
 echo "version $V"

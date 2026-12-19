@@ -1,13 +1,13 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191443';
-import * as Q from './quiz.js?v=202612191443';
-import * as S from './store.js?v=202612191443';
-import { renderQuestion, viewFor } from './staff.js?v=202612191443';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191443';
-import * as ST from './stats.js?v=202612191443';
-import { DriveSync } from './sync.js?v=202612191443';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191443';
-import { Piano } from './audio.js?v=202612191443';
+import * as T from './theory.js?v=202612191445';
+import * as Q from './quiz.js?v=202612191445';
+import * as S from './store.js?v=202612191445';
+import { renderQuestion, viewFor } from './staff.js?v=202612191445';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191445';
+import * as ST from './stats.js?v=202612191445';
+import { DriveSync } from './sync.js?v=202612191445';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191445';
+import { Piano } from './audio.js?v=202612191445';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -986,4 +986,8 @@ buildKeys();
 renderHome();
 drive.set(drive.state);
 drive.startup();
+// ホーム画面に追加したとき・電波がないときのための Service Worker
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+}
 waitVexFlow().catch(() => {});
