@@ -105,6 +105,8 @@ export function renderQuestion(VF, el, opts) {
     svg.setAttribute('viewBox', `0 ${v.top} ${L.width} ${v.bottom - v.top}`);
     svg.removeAttribute('width');
     svg.removeAttribute('height');
+    svg.style.width = '100%';     // VexFlow が付ける固定サイズを外して、枠いっぱいに拡大する
+    svg.style.height = 'auto';
     svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', '五線譜の問題');
