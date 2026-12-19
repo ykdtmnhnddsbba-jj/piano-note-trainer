@@ -45,7 +45,8 @@ test('ドット絵：3つの大きさの虎は左右対称で、行の長さが�
   for (const [name, sp] of Object.entries(G.SPRITES)) {
     for (const row of sp) {
       assert.equal(row.length, sp[0].length, name);
-      assert.equal(row, [...row].reverse().join(''), name + ' 左右対称');
+      const norm = row.replace(/s/g, 'e');  // 目の光は左右とも左上なので、光を除いて左右対称を確かめる
+      assert.equal(norm, [...norm].reverse().join(''), name + ' 左右対称');
       for (const ch of row) assert.ok(ch === '.' || G.PAL[ch], `${name}: 色 ${ch}`);
     }
   }
@@ -54,12 +55,13 @@ test('ドット絵：3つの大きさの虎は左右対称で、行の長さが�
 test('庭の絵：どのレベル・時間・季節でも画面からはみ出さず、SVGとして組み立てられる', () => {
   const walk = (items, f) => items.forEach(it => (it.group ? walk(it.items, f) : f(it)));
   for (const lv of [1, 5, 10, 16, 25, 33, 45, 65, 99]) {
-    for (const hour of [7, 13, 17, 22]) {
+    for (const hour of [2, 6, 13, 17, 19, 22]) {
       for (const month of [1, 4, 7, 10]) {
         const { items } = G.sceneItems(lv, { hour, month });
         walk(items, it => {
           assert.ok(it.x + it.w > 0 && it.x < G.SCENE_W && it.y + it.h > 0 && it.y < G.SCENE_H + 2, `Lv${lv} ${hour}時 ${month}月 ${JSON.stringify(it)}`);
           assert.match(it.c, /^#[0-9a-f]{6}$/i);
+          if (it.o !== undefined) assert.ok(it.o > 0 && it.o < 1);
         });
       }
     }

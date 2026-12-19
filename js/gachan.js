@@ -52,13 +52,13 @@ export const UNLOCKS = [
   { lv: 4, kind: 'food', id: 'fish', name: 'お魚のお皿' },
   { lv: 5, kind: 'acc', id: 'bell', name: '鈴の首輪' },
   { lv: 6, kind: 'garden', id: 'fence', name: '白い柵' },
-  { lv: 8, kind: 'hut', id: 'tent', name: 'しましまのテント' },
+  { lv: 8, kind: 'hut', id: 'kennel', name: '小さな木のおうち' },
   { lv: 10, kind: 'tiger', id: 'young', name: '少し大きくなったがちゃん' },
   { lv: 10, kind: 'garden', id: 'tree', name: '季節で色が変わる木' },
   { lv: 12, kind: 'food', id: 'bowl', name: '骨つき肉のボウル' },
   { lv: 14, kind: 'garden', id: 'mushroom', name: 'きのこと草むら' },
   { lv: 15, kind: 'acc', id: 'scarf', name: '赤いマフラー' },
-  { lv: 16, kind: 'hut', id: 'hut', name: '木の小屋' },
+  { lv: 16, kind: 'hut', id: 'hut', name: '窓のある木の小屋' },
   { lv: 18, kind: 'garden', id: 'pond', name: 'お魚のいる池' },
   { lv: 20, kind: 'acc', id: 'phones', name: 'ヘッドホン' },
   { lv: 22, kind: 'food', id: 'stand', name: '木の餌台' },
@@ -69,8 +69,9 @@ export const UNLOCKS = [
   { lv: 35, kind: 'acc', id: 'cape', name: 'むらさきのマント' },
   { lv: 40, kind: 'food', id: 'feast', name: 'ごちそうのテーブル' },
   { lv: 42, kind: 'garden', id: 'butterfly', name: 'ちょうちょ' },
-  { lv: 45, kind: 'hut', id: 'cabin', name: '煙突つきのログハウス' },
+  { lv: 38, kind: 'hut', id: 'cabin', name: '煙突つきのログハウス' },
   { lv: 50, kind: 'acc', id: 'crown', name: '金の王冠' },
+  { lv: 52, kind: 'hut', id: 'villa', name: 'バルコニーのある二階建て' },
   { lv: 55, kind: 'garden', id: 'fountain', name: '噴水' },
   { lv: 60, kind: 'food', id: 'gold', name: '金の器' },
   { lv: 65, kind: 'hut', id: 'manor', name: '鍵盤の柵のお屋敷' },
@@ -95,113 +96,111 @@ export const unlocksBetween = (from, to) => UNLOCKS.filter(u => u.lv > from && u
 /* ===================== ドット絵 ===================== */
 
 export const PAL = {
-  k: '#1a2238', b: '#3f86e8', B: '#2c64bf', l: '#8cc0ff', d: '#173a86', w: '#f5f7ff', W: '#c9d4ee', p: '#ff8aa5',
-  e: '#11152a', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
+  k: '#1a2238', o: '#22417e', b: '#4a8fef', B: '#3570cf', l: '#9fcbff', d: '#1d4596', w: '#f7f9ff', W: '#d5def2',
+  p: '#ff8fab', P: '#ffb8c8', n: '#ff6f93', e: '#141a33', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
 };
-const M = half => half.map(r => r + [...r].reverse().join(''));
+/* 左半分を描いて左右対称に広げる。右目の光は左目と同じ向き（左上）にそろえる */
+const M = half => half.map(r => r + [...r].reverse().join('').replace('es', 'se'));
 export const SPRITES = {
   baby: M([
-'.kkk....',
-'kbppk...',
-'kbpbbkkk',
-'.kbbbbdb',
-'kdbbbbdb',
+'.kk.....',
+'kbpk.kkk',
+'kppbkbdb',
+'kbbbbbbd',
+'kdbbbbbb',
 'kbbwwbbb',
 'kdbsebbb',
-'kdbeebbb',
-'kbbbbbwp',
-'.kbwwkwk',
-'..kwwwkw',
-'..kkbwww',
-'..kbdbww',
-'.kbdbbww',
-'.kbbbkww',
-'.kwwwkww',
+'kbbeebbb',
+'kbPPbbww',
+'.kbbbwwn',
+'..kkwkwk',
+'..kbkwww',
+'.kbdbkww',
+'.kwwbkww',
 '..kkkkkk',
 ]),
   young: M([
-'..kkk.....',
-'.kbppk....',
-'kbbppbk...',
-'kbbbbbbkkk',
-'.kbbbbbbdb',
-'kdbbbbbbdb',
+'..kk......',
+'.kbbk.....',
+'kbppbk.kkk',
+'kbppbbkbdb',
+'kbbbbbbbbd',
+'kdbbbbbbbb',
+'kbdbbbbbbb',
 'kbbbwwbbbb',
-'kddbbbbbbb',
 'kdbbsebbbb',
 'kbbbeebbbb',
-'kddbbbbbww',
-'.kbbbbwwwp',
-'.kdwwwwkwk',
-'..kwwwwwkw',
-'...kkbwwww',
-'...kbdbwww',
-'..kbbdbwww',
-'..kbdbbwww',
-'..kbbbbkww',
-'.kbbbbbkww',
-'.kwwwwwkww',
+'kbbbeebbww',
+'kdPPbbwwwn',
+'.kBbbwwkwk',
+'..kkwwwwkw',
+'..kbbkwwww',
+'.kbdbbwwww',
+'.kbbdbkwww',
+'.kwwbbkwww',
 '..kkkkkkkk',
 ]),
   adult: M([
-'..kkk.......',
-'.kbbbk......',
-'kbppbbk.kkkk',
-'kbppbbbkbbbd',
+'...kk.......',
+'..kbbk......',
+'.kbppbk.kkkk',
+'.kbppbbkbbdb',
 '.kbbbbbbbbdb',
-'kbbbbbbbbbdb',
-'kbbbwwbbbbbb',
+'kbdbbbbbbbbb',
+'kbbdbbbbbbbb',
 'kdbbbbbbbbbb',
-'kddbsebbbbbb',
-'kdbbeebbbbbb',
-'kbbbbbbbbbww',
-'kddbbbbbwwwp',
-'kdbbbwwwwkwk',
-'.kbwwwwwwwkw',
-'.kwwwwwwwwww',
+'kbbbbwwbbbbb',
+'kdbbbsebbbbb',
+'kbbbbeebbbbb',
+'kbbbbeebbbww',
+'kdbPPbbwwwwn',
+'kBbbbwwwwkwk',
+'.kBbwwwwwwkw',
 '..kkwwwwwwww',
-'...kkbbbwwww',
-'..kbdbbbwwww',
-'..kbbdbbwwww',
-'.kbdbbbbwwww',
+'..kbbkkwwwww',
+'.kbdbbbwwwww',
+'.kbbdbbwwwww',
 '.kbbbbbkwwww',
-'.kbbdbbkwwww',
-'.kwwwwwkwwww',
+'.kwwwbbkwwww',
 '..kkkkkkkkkk',
 ]),
 };
 export const TAIL = [
-'....kk',
-'...kbk',
-'...kdk',
-'..kbk.',
-'.kbdk.',
-'kbbk..',
-'kdk...',
+  '....kk',
+  '...kbk',
+  '...kdk',
+  '..kbk.',
+  '.kbdk.',
+  'kbbk..',
+  'kdk...',
 ];
 
 /* ---- 描画の部品（1単位 = 1ドット） ---- */
 const C = {
   ...PAL,
-  grass: '#6cc36a', grass2: '#58a957', grass3: '#8ad67f', dirt: '#b98a56', snow: '#eef4ff', snow2: '#c9d6ee',
-  hill: '#8fcf95', hill2: '#7bbd88', white: '#f6f4ee', white2: '#d6d2c6',
-  wood: '#b8793f', wood2: '#9a6232', wood3: '#6b3f1d', box: '#c8955a', box2: '#a8743f', box3: '#5a3b1e', tape: '#e8d2a0',
-  roof: '#d24c4c', roof2: '#a83636', cream: '#f2e6c9', cream2: '#d9c9a6', glass: '#9fd8ff', lit: '#ffe58a',
-  teal: '#5fc3b8', teal2: '#3f9e94', canvas: '#f4ead2', log: '#9a5b2e', log2: '#7a4320', green: '#2f6b4a', green2: '#245338',
-  stone: '#b9c3d6', stone2: '#8e9ab3', water: '#5aaee8', water2: '#9fd8ff', navy: '#2c3d7a', navy2: '#1e2b5a', manor: '#e9eefc', manor2: '#c6cfe8',
+  grass: '#6cc36a', grass2: '#56a957', grass3: '#8fd982', grass4: '#4a9a4c', snow: '#eef4ff', snow2: '#c9d6ee',
+  hill: '#93d39a', hill2: '#7fc28c', hill3: '#a9e0ac', white: '#f6f4ee', white2: '#cfd3d6',
+  wood: '#c98a4b', wood2: '#a86d36', wood3: '#6b3f1d', wood4: '#e0a868', woodl: '#4a2e1a',
+  plank: '#b8793f', plank2: '#9a6232', plank3: '#d0935a',
+  roof: '#d9584a', roof2: '#b84236', roofl: '#5a2420', teal: '#4fa59a', teal2: '#3b8077', teall: '#1f4a45',
+  cream: '#f4eadb', cream2: '#dccbb0', creaml: '#8a7558', glass: '#a9dcff', glass2: '#e3f4ff', lit: '#ffe08a', lit2: '#ffc955',
+  brick: '#b5523b', brick2: '#8e3b2a', log: '#9a5b2e', log2: '#b36d39', logl: '#4f2c13', green: '#3f8a5c', green2: '#2f6b4a', greenl: '#183a28',
+  stone: '#c3cbdb', stone2: '#99a4bb', stonel: '#5d6680', water: '#4fa3e6', water2: '#9fd8ff', waterl: '#2d6aa8',
+  navy: '#3a4f96', navy2: '#2c3d7a', navyl: '#141d40', manor: '#eef1fb', manor2: '#c9d1ea', manorl: '#5d6680',
   fish: '#9fb7d6', fish2: '#6f88ad', meat: '#b5652f', meat2: '#8a4520', cake: '#ffb3cf', cloth: '#fbfbff', cloth2: '#d8def0',
-  pole: '#3b3f55', cape: '#7d4bd1', cape2: '#5a30a6', phone: '#2a2f45', mush: '#e2474f', orange: '#ff9f3a', leaf: '#3f9e4f',
+  pole: '#3b3f55', cape: '#7d4bd1', cape2: '#5a30a6', phone: '#2a2f45', mush: '#e2474f', orange: '#ff9f3a', leaf: '#3f9e4f', pot: '#c4673f', path: '#e2d3b3', path2: '#c2b08c',
 };
 
+/* 空の色：明け方・昼・夕方・夜 */
 const SKIES = {
-  morning: ['#ffd6a6', '#ffe6c2', '#d4ecff'],
-  day: ['#86ccff', '#a5dbff', '#c6eaff'],
-  evening: ['#ff9b7c', '#ffb98d', '#ffd7a6'],
-  night: ['#121836', '#19214a', '#222c60'],
+  morning: ['#ffc9a1', '#ffe2bf', '#d6ecff'],
+  day: ['#7fc6ff', '#a2d8ff', '#c8eaff'],
+  evening: ['#ff9476', '#ffb486', '#ffd6a2'],
+  night: ['#111633', '#182046', '#20295a'],
 };
 export function timeOfDay(hour) {
-  if (hour >= 5 && hour < 10) return 'morning';
-  if (hour >= 10 && hour < 16) return 'day';
+  if (hour >= 5 && hour < 7) return 'morning';
+  if (hour >= 7 && hour < 16) return 'day';
   if (hour >= 16 && hour < 19) return 'evening';
   return 'night';
 }
@@ -211,14 +210,20 @@ export function seasonOf(month) {
   if (month >= 9 && month <= 11) return 'autumn';
   return 'winter';
 }
+/* 時刻ごとの暗さ（0 = 昼、0.6 くらい = 真夜中）と、朝夕の色み */
+const DARK = [0.62, 0.62, 0.62, 0.6, 0.55, 0.38, 0.2, 0.06, 0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.1, 0.26, 0.42, 0.5, 0.55, 0.58, 0.6];
+export const darknessAt = hour => DARK[((hour % 24) + 24) % 24];
+const WARM = { 5: ['#ff9a6a', 0.1], 6: ['#ffb070', 0.1], 7: ['#ffc890', 0.06], 16: ['#ffb070', 0.08], 17: ['#ff8a3d', 0.16], 18: ['#ff7040', 0.12] };
 
-const GLOW = new Set(['lit', '#fff7c2', '#fff2b0', '#121836']);
+const GLOW = new Set(['lit', 'lit2', '#fff7c2', '#fff2b0', '#111633']);
 
 class Canvas {
-  constructor() { this.out = []; this.layer = this.out; this.glow = []; }
-  r(x, y, w, h, c, cls) {
+  constructor() { this.out = []; this.layer = this.out; this.glow = []; this.lights = []; }
+  r(x, y, w, h, c, cls, o) {
     if (w > 0 && h > 0) {
-      const it = { x, y, w, h, c: C[c] || c, cls };
+      const it = { x, y, w, h, c: C[c] || c };
+      if (cls) it.cls = cls;
+      if (o !== undefined) it.o = o;
       this.layer.push(it);
       if (GLOW.has(c)) this.glow.push(it);  // 夜も暗くしない（窓・ランプ・月・星）
     }
@@ -233,31 +238,49 @@ class Canvas {
         const ch = map(row[i], i, j);
         let n = 1;
         while (i + n < row.length && map(row[i + n], i + n, j) === ch) n++;
-        if (ch && ch !== '.') this.r(x + i, y + j, n, 1, C[ch] || ch);
+        if (ch && ch !== '.') this.r(x + i, y + j, n, 1, ch);
         i += n;
       }
     });
     return this;
   }
-  /* 段々の三角（屋根・テント） */
-  tri(cx, top, half, h, c, edge) {
-    for (let j = 0; j < h; j++) {
-      const hw = Math.round(((j + 1) * half) / h);
-      this.r(cx - hw, top + j, hw * 2, 1, c);
-      if (edge) { this.px(cx - hw, top + j, edge); this.px(cx + hw - 1, top + j, edge); }
-    }
-    return this;
-  }
+  /* ふちどりつきの四角 */
+  box(x, y, w, h, fill, line) { return this.r(x, y, w, h, line).r(x + 1, y + 1, w - 2, h - 2, fill); }
   /* 段々の楕円 */
-  oval(cx, cy, rx, ry, c) {
+  oval(cx, cy, rx, ry, c, o) {
     for (let j = -ry; j <= ry; j++) {
       const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / ((ry + 0.5) * (ry + 0.5)))));
-      this.r(cx - hw, cy + j, hw * 2, 1, c);
+      this.r(cx - hw, cy + j, hw * 2, 1, c, undefined, o);
     }
     return this;
   }
-  group(cls, fn) {
+  /* 屋根：ふちどり＋かわらの段 */
+  roof(cx, top, half, h, fill, shade, line) {
+    for (let j = 0; j < h; j++) {
+      const hw = Math.max(1, Math.round(((j + 1) * half) / h));
+      this.r(cx - hw, top + j, hw * 2, 1, line);
+      if (hw > 1 && j < h - 1) this.r(cx - hw + 1, top + j, hw * 2 - 2, 1, j % 3 === 2 ? shade : fill);
+    }
+    this.r(cx - half - 1, top + h - 1, half * 2 + 2, 1, line);
+    return this;
+  }
+  /* 窓：枠・十字・光。暗い時間は明かりがつく */
+  win(x, y, w, h, lit, frame = 'woodl') {
+    this.box(x, y, w, h, lit ? 'lit' : 'glass', frame);
+    if (!lit) this.px(x + 1, y + 1, 'glass2');
+    this.r(x + Math.floor(w / 2), y + 1, 1, h - 2, frame).r(x + 1, y + Math.floor(h / 2), w - 2, 1, frame);
+    if (lit) this.lights.push([x + w / 2, y + h / 2, 7]);
+    return this;
+  }
+  /* 吊りランプ（暗い時間は光る） */
+  lamp(x, y, on) {
+    this.px(x + 1, y - 1, 'pole').box(x, y, 3, 4, on ? 'lit' : '#f3eecb', 'pole');
+    if (on) this.lights.push([x + 1.5, y + 2, 9]);
+    return this;
+  }
+  group(cls, fn, style) {
     const g = { group: cls, items: [] };
+    if (style) g.style = style;
     this.layer.push(g);
     const prev = this.layer;
     this.layer = g.items;
@@ -270,169 +293,258 @@ class Canvas {
 export const SCENE_W = 128, SCENE_H = 64;
 const GROUND = 50;
 
+function cloud(cv, x, y, s = 1) {
+  cv.r(x + 3, y, 5 * s, 1, '#ffffff').r(x + 1, y + 1, 9 * s, 1, '#ffffff').r(x, y + 2, 12 * s, 1, '#ffffff').r(x + 1, y + 3, 11 * s, 1, '#e4effc');
+}
+
 function drawSky(cv, tod, st) {
   const sky = SKIES[tod];
-  cv.r(0, 0, SCENE_W, 18, sky[0]).r(0, 18, SCENE_W, 14, sky[1]).r(0, 32, SCENE_W, GROUND - 32, sky[2]);
+  cv.r(0, 0, SCENE_W, 16, sky[0]).r(0, 16, SCENE_W, 14, sky[1]).r(0, 30, SCENE_W, GROUND - 30, sky[2]);
   // 境目をドットでぼかす
-  for (let x = 0; x < SCENE_W; x += 2) { cv.px(x + ((x / 2) % 2), 17, sky[1]); cv.px(x + ((x / 2) % 2), 31, sky[2]); }
+  for (let x = 0; x < SCENE_W; x += 2) {
+    cv.px(x + ((x / 2) % 2), 15, sky[1]).px(x + 1 - ((x / 2) % 2), 14, sky[1]);
+    cv.px(x + ((x / 2) % 2), 29, sky[2]).px(x + 1 - ((x / 2) % 2), 28, sky[2]);
+  }
   if (tod === 'night') {
     cv.group('gc-twinkle', () => {
-      for (const [x, y] of [[8, 4], [22, 11], [37, 3], [55, 8], [70, 2], [86, 12], [99, 5], [118, 9], [126, 2], [46, 15], [12, 20]]) cv.px(x, y, '#fff7c2');
+      for (const [x, y] of [[8, 4], [22, 11], [37, 3], [55, 8], [70, 2], [86, 12], [99, 5], [118, 9], [126, 2], [46, 15], [12, 20], [62, 18], [30, 24]]) cv.px(x, y, '#fff7c2');
     });
     cv.oval(104, 8, 4, 4, '#fff2b0').oval(106, 7, 3, 3, sky[0]);
-  } else if (tod === 'day' || tod === 'morning') {
-    cv.r(14, 8, 10, 2, '#ffffff').r(12, 10, 16, 2, '#ffffff').r(86, 12, 8, 2, '#ffffff').r(83, 14, 14, 2, '#ffffff');
+    cv.lights.push([104, 8, 8]);
+  } else if (tod === 'evening') {
+    cv.oval(100, 26, 5, 4, '#ffd36b').oval(100, 26, 3, 2, '#ffe9a8');
+    cloud(cv, 14, 9);
   } else {
-    cv.oval(100, 26, 5, 4, '#ffd36b');
+    cloud(cv, 12, 7); cloud(cv, 82, 12); cloud(cv, 52, 3);
   }
-  if (st.garden.includes('rainbow')) {
+  if (st.garden.includes('rainbow') && tod !== 'night') {
     const bands = ['#ff6b6b', '#ffb05a', '#ffe36b', '#7fd67a', '#6bb8ff', '#9a7cff'];
     bands.forEach((c, i) => {
       const R = 46 - i;
-      for (let x = -R; x <= R; x++) {
-        const y = Math.round(GROUND + 6 - Math.sqrt(R * R - x * x) * 0.75);
-        cv.r(64 + x, y, 1, 1, c);
-      }
+      for (let x = -R; x <= R; x++) cv.r(64 + x, Math.round(GROUND + 6 - Math.sqrt(R * R - x * x) * 0.75), 1, 1, c);
     });
   }
-  // 遠くの丘
+  // 遠くの丘（2重）
   for (let x = 0; x < SCENE_W; x++) {
-    const h1 = Math.round(5 + 3 * Math.sin(x / 11) + 2 * Math.sin(x / 5.3));
-    cv.r(x, GROUND - h1, 1, h1, x % 23 < 11 ? 'hill' : 'hill2');
-  }
-}
-
-function drawGround(cv, season) {
-  cv.r(0, GROUND, SCENE_W, SCENE_H - GROUND, 'grass');
-  for (let x = 0; x < SCENE_W; x += 3) cv.px(x, GROUND + 3 + ((x * 7) % 9), 'grass2').px(x + 1, GROUND + 1 + ((x * 5) % 11), 'grass3');
-  if (season === 'winter') {
-    cv.r(0, GROUND, SCENE_W, 2, 'snow');
-    for (let x = 0; x < SCENE_W; x += 5) cv.px(x + 2, GROUND + 2, 'snow2').r(x * 3 % 128, GROUND + 6 + (x % 7), 3, 1, 'snow');
+    const h2 = Math.round(9 + 3 * Math.sin(x / 13 + 1) + 2 * Math.sin(x / 6.1));
+    cv.r(x, GROUND - h2, 1, h2, 'hill2');
+    const h1 = Math.round(5 + 2 * Math.sin(x / 9) + 1.5 * Math.sin(x / 4.3));
+    cv.r(x, GROUND - h1, 1, h1, 'hill').px(x, GROUND - h1, 'hill3');
   }
 }
 
 function drawFence(cv) {
-  cv.r(0, GROUND - 5, SCENE_W, 1, 'white').r(0, GROUND - 2, SCENE_W, 1, 'white2');
-  for (let x = 2; x < SCENE_W; x += 7) cv.r(x, GROUND - 7, 2, 8, 'white').px(x, GROUND - 8, 'white').px(x + 1, GROUND, 'white2');
+  cv.r(0, GROUND - 6, SCENE_W, 1, 'white').r(0, GROUND - 5, SCENE_W, 1, 'white2');
+  cv.r(0, GROUND - 2, SCENE_W, 1, 'white').r(0, GROUND - 1, SCENE_W, 1, 'white2');
+  for (let x = 2; x < SCENE_W; x += 8) cv.r(x, GROUND - 8, 2, 9, 'white').r(x + 1, GROUND - 8, 1, 9, 'white2').px(x, GROUND - 9, 'white');
+}
+
+function drawGround(cv, season) {
+  cv.r(0, GROUND, SCENE_W, SCENE_H - GROUND, 'grass').r(0, GROUND, SCENE_W, 1, 'grass4').r(0, GROUND + 1, SCENE_W, 1, 'grass2');
+  // 草のふさ
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 37 + 11) % 126, y = GROUND + 3 + ((i * 13) % 11);
+    cv.px(x, y, 'grass2').px(x + 1, y - 1, 'grass3').px(x + 2, y, 'grass2');
+  }
+  for (let i = 0; i < 30; i++) cv.px((i * 53 + 7) % 128, GROUND + 2 + ((i * 7) % 12), i % 2 ? 'grass3' : 'grass2');
+  if (season === 'winter') {
+    cv.r(0, GROUND, SCENE_W, 2, 'snow').r(0, GROUND + 2, SCENE_W, 1, 'snow2');
+    for (let i = 0; i < 9; i++) cv.r((i * 29 + 5) % 120, GROUND + 5 + ((i * 5) % 8), 4 + (i % 3), 1, 'snow');
+  }
+}
+
+/* 家の前の小道 */
+function drawPath(cv, x0) {
+  [[0, 58], [3, 61], [-1, 63]].forEach(([dx, y]) => cv.oval(x0 + dx, y, 2, 1, 'path').px(x0 + dx - 1, y + 1, 'path2'));
 }
 
 function drawTree(cv, season, swing) {
-  cv.r(113, 32, 5, 22, 'wood2').r(114, 32, 2, 22, 'wood').r(110, 50, 11, 2, 'wood2');
-  const leaf = { spring: ['#ffb3cf', '#ff8fb8'], summer: ['#3f9e4f', '#5fbf6a'], autumn: ['#e88a2e', '#f2b34a'], winter: ['#e8f0ff', '#bccbe6'] }[season];
-  cv.oval(115, 24, 12, 9, leaf[0]);
-  for (const [x, y] of [[108, 20], [118, 18], [112, 27], [121, 25], [105, 25], [116, 30]]) cv.r(x, y, 3, 2, leaf[1]);
-  if (season === 'autumn') cv.px(104, 46, '#e88a2e').px(122, 52, '#f2b34a');
+  const leaf = { spring: ['#ffb3cf', '#ff8fb8', '#ffd3e2', '#d9779c'], summer: ['#4aa85a', '#3a8f4a', '#6cc46f', '#2b6b38'], autumn: ['#e88a2e', '#cf6f1f', '#f6b356', '#9e4f14'], winter: ['#e8f0ff', '#bccbe6', '#ffffff', '#8e9fbf'] }[season];
+  cv.oval(115, 53, 8, 1, '#000000', 0.15);
+  cv.r(112, 32, 6, 21, 'woodl').r(113, 32, 4, 21, 'wood2').r(114, 32, 2, 21, 'wood').r(110, 51, 10, 2, 'woodl').r(111, 51, 8, 1, 'wood2');
+  cv.oval(115, 24, 13, 10, leaf[3]).oval(115, 24, 12, 9, leaf[0]);
+  for (const [x, y] of [[108, 26], [118, 28], [112, 31], [122, 23], [104, 23]]) cv.r(x, y, 4, 2, leaf[1]);
+  for (const [x, y] of [[108, 17], [113, 16], [110, 20], [117, 18]]) cv.r(x, y, 3, 1, leaf[2]);
+  if (season === 'autumn') cv.px(104, 56, '#e88a2e').px(122, 58, '#f2b34a').px(99, 60, '#cf6f1f');
+  if (season === 'spring') cv.px(102, 55, '#ffb3cf').px(121, 60, '#ff8fb8').px(97, 58, '#ffd3e2');
   if (swing) {
-    cv.r(103, 33, 9, 1, 'wood2');
+    cv.r(102, 33, 11, 1, 'wood2');
     cv.group('gc-swing', () => { cv.r(104, 34, 1, 13, 'pole').r(110, 34, 1, 13, 'pole').r(102, 47, 11, 2, 'wood').r(102, 49, 11, 1, 'wood3'); });
   }
 }
 
-function drawHut(cv, kind, season, night, lit) {
+function drawHut(cv, kind, season, dark) {
+  const lit = dark >= 0.18;
   const winter = season === 'winter';
   if (kind === 'box') {
-    cv.r(10, 42, 24, 14, 'box').r(10, 54, 24, 2, 'box2').r(11, 42, 22, 2, 'box3').r(21, 44, 2, 10, 'tape');
-    cv.r(6, 39, 5, 3, 'box2').r(8, 37, 3, 2, 'box2').r(33, 39, 5, 3, 'box').r(33, 37, 3, 2, 'box');
-    cv.r(12, 41, 8, 2, '#ff9fb8');  // 毛布
-  } else if (kind === 'tent') {
-    for (let j = 0; j < 22; j++) {
-      const hw = Math.round(((j + 1) * 17) / 22);
-      for (let x = -hw; x < hw; x++) cv.px(22 + x, 34 + j, Math.floor((x + 40) / 4) % 2 ? 'teal' : 'canvas');
-    }
-    cv.tri(22, 44, 5, 12, 'teal2').r(21, 31, 2, 4, 'pole').r(23, 31, 4, 2, 'roof');
-    if (winter) cv.r(19, 34, 6, 2, 'snow');
+    // 段ボールのおうち：ふたが開いた箱に、切りぬいた入り口・手書きの表札・毛布・小さなランタン
+    const cb = '#d3a26a', cb2 = '#b9874f', cb3 = '#e6bd88', cbl = '#6b4520';
+    cv.oval(22, 57, 13, 1, '#000000', 0.15);
+    // 開いたふた（左右に倒れている）
+    for (let j = 0; j < 5; j++) { cv.r(7 + j, 40 + j, 6, 1, j ? cb2 : cbl).px(7 + j, 40 + j, cbl); cv.r(31 - j, 40 + j, 6, 1, j ? cb3 : cbl).px(36 - j, 40 + j, cbl); }
+    cv.box(11, 44, 23, 13, cb, cbl).r(12, 45, 21, 1, cb3).r(12, 55, 21, 1, cb2);
+    cv.r(12, 44, 21, 1, '#5a3a1c');
+    cv.r(13, 43, 6, 1, '#ff9fb8').r(14, 42, 4, 1, '#ffb8c8');  // 毛布がのぞいている
+    cv.r(29, 45, 2, 11, '#e9d9b0').r(29, 45, 2, 1, '#cbb98c');  // ガムテープ
+    // 切りぬいた入り口（上が丸い）
+    cv.r(16, 49, 8, 8, cbl).r(17, 48, 6, 1, cbl).r(17, 49, 6, 8, '#3a2414').r(18, 48, 4, 1, '#3a2414').r(17, 55, 6, 2, '#ff9fb8');
+    // 手書きの表札
+    cv.box(24, 47, 5, 4, '#fbf7ec', cbl).r(25, 48, 2, 1, '#3f86e8').px(27, 49, '#3f86e8');
+    // こわれもの注意のマーク（グラス）
+    cv.px(31, 51, '#c0392b').px(32, 51, '#c0392b').px(31, 52, '#c0392b').px(32, 52, '#c0392b').px(31, 53, '#c0392b').r(30, 54, 4, 1, '#c0392b');
+    cv.lamp(36, 53, lit);
+    drawPath(cv, 20);
+  } else if (kind === 'kennel') {
+    // 小さな木のおうち：赤い三角屋根、丸い入り口、表札、ランプ、植木鉢
+    cv.oval(22, 57, 13, 1, '#000000', 0.15);
+    cv.box(12, 44, 21, 13, 'wood', 'woodl');
+    for (let x = 15; x < 32; x += 3) cv.r(x, 45, 1, 11, 'wood2');
+    cv.r(13, 45, 19, 1, 'wood4');
+    cv.roof(22, 34, 13, 12, 'roof', 'roof2', 'roofl');
+    if (winter) cv.roof(22, 34, 6, 5, 'snow', 'snow2', 'snow2');
+    // 入り口（上が丸い）
+    cv.r(19, 50, 7, 7, 'woodl').r(20, 49, 5, 1, 'woodl').r(20, 50, 5, 7, '#3a2414').r(21, 49, 3, 1, '#3a2414').r(20, 55, 5, 2, '#ff9fb8');
+    cv.box(19, 46, 7, 3, 'y', 'woodl').px(22, 47, 'woodl');
+    cv.r(27, 47, 3, 1, 'pole');
+    cv.lamp(28, 48, lit);
+    cv.box(34, 53, 4, 4, 'pot', 'woodl').r(35, 51, 2, 2, 'leaf').px(35, 50, 'r').px(36, 50, 'r');
+    drawPath(cv, 22);
   } else if (kind === 'hut') {
-    cv.r(8, 42, 28, 14, 'wood');
-    for (let y = 44; y < 56; y += 3) cv.r(8, y, 28, 1, 'wood2');
-    cv.tri(22, 29, 19, 14, 'roof', 'roof2').r(17, 47, 8, 9, 'wood3').px(23, 51, 'y');
-    cv.r(28, 46, 5, 4, lit ? 'lit' : 'glass').r(28, 48, 5, 1, 'wood3');
-    if (winter) cv.tri(22, 29, 8, 4, 'snow');
+    // 窓のある木の小屋
+    cv.oval(22, 57, 17, 1, '#000000', 0.15);
+    cv.box(6, 42, 33, 15, 'plank', 'woodl');
+    for (let y = 44; y < 56; y += 3) cv.r(7, y, 31, 1, 'plank2').r(7, y + 1, 31, 1, 'plank3');
+    cv.roof(22, 27, 19, 16, 'teal', 'teal2', 'teall');
+    if (winter) cv.roof(22, 27, 8, 6, 'snow', 'snow2', 'snow2');
+    cv.box(12, 46, 8, 11, 'wood3', 'woodl').px(18, 51, 'y').r(13, 47, 6, 1, 'wood2');
+    cv.win(26, 46, 8, 6, lit);
+    cv.r(25, 52, 10, 1, 'woodl');
+    cv.lamp(21, 46, lit);
+    drawPath(cv, 16);
   } else if (kind === 'house') {
-    cv.r(36 - 7, 28, 4, 10, 'roof2');
-    cv.r(6, 40, 32, 16, 'cream').r(6, 54, 32, 2, 'cream2');
-    cv.tri(22, 25, 21, 16, 'roof', 'roof2').r(18, 45, 8, 11, 'b').px(24, 50, 'y');
-    for (const x of [9, 29]) cv.r(x, 44, 6, 5, lit ? 'lit' : 'glass').r(x + 2, 44, 1, 5, 'cream2').r(x - 1, 49, 8, 2, 'leaf').px(x + 1, 49, 'r').px(x + 4, 49, 'y');
-    if (winter) cv.tri(22, 25, 9, 5, 'snow');
+    // 赤い屋根の家
+    cv.oval(22, 57, 19, 1, '#000000', 0.15);
+    cv.box(31, 24, 5, 10, 'brick', 'woodl').r(32, 25, 3, 1, 'brick2');
+    cv.box(5, 39, 35, 18, 'cream', 'creaml').r(6, 54, 33, 2, 'cream2');
+    cv.roof(22, 22, 21, 18, 'roof', 'roof2', 'roofl');
+    if (winter) cv.roof(22, 22, 9, 7, 'snow', 'snow2', 'snow2');
+    for (const x of [8, 30]) {
+      cv.win(x, 43, 7, 6, lit, 'creaml');
+      cv.r(x - 2, 43, 2, 6, 'b').r(x + 7, 43, 2, 6, 'b');
+      cv.box(x - 1, 49, 9, 2, 'wood', 'woodl').px(x + 1, 48, 'r').px(x + 4, 48, 'y').px(x + 6, 48, 'p');
+    }
+    cv.box(18, 44, 9, 13, 'b', 'creaml').r(19, 45, 7, 1, 'l').px(25, 50, 'y');
+    cv.lamp(21, 40, lit);
+    drawPath(cv, 22);
   } else if (kind === 'cabin') {
-    cv.r(34, 22, 5, 12, 'stone2').r(34, 22, 5, 1, 'stone');
-    cv.group('gc-smoke', () => { cv.r(35, 18, 3, 2, '#e6e9f2').r(37, 14, 3, 2, '#e6e9f2').r(36, 10, 2, 2, '#e6e9f2'); });
-    cv.r(4, 38, 38, 18, 'log');
-    for (let y = 39; y < 56; y += 3) cv.r(4, y, 38, 1, 'log2');
-    for (const x of [3, 41]) for (let y = 39; y < 56; y += 3) cv.r(x, y, 2, 2, 'wood');
-    cv.tri(23, 22, 23, 17, 'green', 'green2').r(19, 44, 9, 12, 'wood3').px(26, 50, 'y');
-    for (const x of [8, 32]) cv.r(x, 43, 6, 6, lit ? 'lit' : 'glass').r(x, 45, 6, 1, 'log2').r(x + 2, 43, 1, 6, 'log2');
-    cv.r(22, 14, 1, 9, 'pole').r(23, 14, 6, 4, 'y').px(25, 15, 'k').px(26, 15, 'k').px(25, 16, 'k');
-    if (winter) cv.tri(23, 22, 10, 6, 'snow');
+    // 煙突つきのログハウス
+    cv.oval(23, 57, 21, 1, '#000000', 0.15);
+    cv.box(33, 20, 6, 14, 'stone', 'stonel').r(34, 22, 4, 1, 'stone2').r(34, 26, 4, 1, 'stone2');
+    cv.group('gc-smoke', () => { cv.r(35, 16, 3, 2, '#e6e9f2').r(37, 12, 3, 2, '#e6e9f2').r(36, 8, 2, 2, '#e6e9f2'); });
+    cv.box(3, 37, 40, 20, 'log', 'logl');
+    for (let y = 38; y < 55; y += 3) cv.r(4, y, 38, 1, 'log2').r(4, y + 2, 38, 1, 'logl');
+    for (const x of [2, 42]) for (let y = 38; y < 55; y += 3) cv.box(x, y, 3, 3, 'wood4', 'logl');
+    cv.roof(23, 19, 23, 19, 'green', 'green2', 'greenl');
+    if (winter) cv.roof(23, 19, 10, 7, 'snow', 'snow2', 'snow2');
+    cv.box(18, 43, 10, 14, 'wood3', 'logl').px(26, 50, 'y').r(19, 44, 8, 1, 'wood2');
+    cv.win(7, 42, 8, 7, lit, 'logl');
+    cv.win(31, 42, 8, 7, lit, 'logl');
+    cv.r(1, 55, 44, 2, 'wood4').r(1, 57, 44, 1, 'woodl');
+    cv.lamp(15, 41, lit);
+    cv.lamp(29, 41, lit);
+    cv.r(22, 11, 1, 9, 'pole').r(23, 11, 6, 4, 'y').px(25, 12, 'k').px(26, 12, 'k').px(25, 13, 'k');
+  } else if (kind === 'villa') {
+    // 二階建ての家
+    cv.oval(23, 57, 22, 1, '#000000', 0.15);
+    cv.box(2, 30, 42, 27, 'cream', 'creaml').r(3, 43, 40, 1, 'cream2');
+    cv.roof(23, 14, 24, 17, 'navy', 'navy2', 'navyl');
+    if (winter) cv.roof(23, 14, 11, 7, 'snow', 'snow2', 'snow2');
+    for (const x of [6, 19, 32]) cv.win(x, 33, 8, 7, lit, 'creaml');
+    cv.r(14, 41, 18, 1, 'white').r(14, 42, 18, 1, 'white2');
+    for (let x = 14; x < 32; x += 3) cv.r(x, 39, 1, 3, 'white');
+    for (const x of [6, 32]) cv.win(x, 46, 8, 7, lit, 'creaml');
+    cv.box(18, 45, 10, 12, 'wood3', 'woodl').r(22, 46, 1, 11, 'woodl').px(21, 51, 'y').px(24, 51, 'y');
+    cv.lamp(15, 46, lit);
+    cv.lamp(29, 46, lit);
+    for (const x of [2, 38]) cv.oval(x + 3, 56, 4, 2, 'leaf').px(x + 2, 55, '#6cc46f');
+    drawPath(cv, 23);
   } else if (kind === 'manor') {
-    cv.r(3, 30, 42, 26, 'manor').r(3, 42, 42, 1, 'manor2').r(3, 54, 42, 2, 'manor2');
-    cv.tri(24, 16, 24, 15, 'navy', 'navy2').r(0, 30, 48, 1, 'y');
-    cv.r(21, 20, 6, 6, lit ? 'lit' : 'glass').r(23, 20, 1, 6, 'navy');
-    for (const x of [6, 14, 30, 38]) { cv.r(x, 33, 5, 6, lit ? 'lit' : 'glass').r(x, 39, 5, 1, 'y'); cv.r(x, 45, 5, 6, lit ? 'lit' : 'glass'); }
-    cv.r(20, 44, 8, 12, 'y').r(21, 45, 6, 11, 'Y').px(26, 50, 'k');
-    if (winter) cv.tri(24, 16, 11, 6, 'snow');
+    // 鍵盤の柵のお屋敷
+    cv.oval(24, 57, 24, 1, '#000000', 0.15);
+    cv.box(2, 29, 44, 27, 'manor', 'manorl').r(3, 42, 42, 1, 'manor2').r(3, 54, 42, 1, 'manor2');
+    cv.roof(24, 13, 25, 17, 'navy', 'navy2', 'navyl').r(0, 29, 48, 1, 'y');
+    if (winter) cv.roof(24, 13, 11, 7, 'snow', 'snow2', 'snow2');
+    cv.win(21, 19, 6, 7, lit, 'Y');
+    for (const x of [5, 13, 29, 37]) { cv.win(x, 32, 6, 7, lit, 'manorl'); cv.r(x, 39, 6, 1, 'y'); cv.win(x, 45, 6, 7, lit, 'manorl'); }
+    cv.box(19, 43, 10, 13, 'y', 'Y').r(23, 44, 2, 12, 'Y').px(22, 49, 'k').px(25, 49, 'k');
+    cv.lamp(16, 43, lit);
+    cv.lamp(30, 43, lit);
     // 鍵盤の柵
-    for (let x = 0; x < 48; x += 3) cv.r(x, 53, 3, 5, 'white').r(x, 58, 3, 1, 'white2').px(x + 2, 53, 'white2');
-    for (let x = 2; x < 48; x += 3) if ([0, 1, 3, 4, 5].includes(Math.floor(x / 3) % 7)) cv.r(x, 53, 2, 3, 'k');
+    for (let x = 0; x < 48; x += 3) cv.box(x, 53, 3, 6, 'white', 'white2');
+    for (let x = 2; x < 48; x += 3) if ([0, 1, 3, 4, 5].includes(Math.floor(x / 3) % 7)) cv.r(x, 53, 2, 4, 'k');
   }
 }
 
 function drawFood(cv, kind) {
-  const plate = (x, y, w) => cv.r(x, y, w, 2, 'w').r(x + 1, y + 2, w - 2, 1, 'W');
-  const fish = (x, y) => cv.r(x, y, 5, 2, 'fish').px(x + 5, y - 1, 'fish2').px(x + 5, y + 2, 'fish2').r(x + 5, y, 1, 2, 'fish2').px(x + 1, y, 'k');
-  const meat = (x, y) => cv.r(x, y, 5, 3, 'meat').r(x + 1, y + 1, 3, 1, 'meat2').r(x + 5, y + 1, 2, 1, 'w').px(x + 7, y, 'w').px(x + 7, y + 2, 'w');
-  if (kind === 'milk') { plate(88, 58, 10); cv.r(90, 57, 6, 1, '#fffbe8'); }
-  else if (kind === 'fish') { plate(86, 58, 12); fish(89, 56); }
+  const plate = (x, y, w) => cv.r(x, y, w, 1, 'W').r(x - 1, y + 1, w + 2, 1, 'w').r(x, y + 2, w, 1, 'W');
+  const fish = (x, y) => cv.r(x, y, 5, 2, 'fish').r(x, y + 1, 5, 1, 'fish2').px(x + 5, y - 1, 'fish2').px(x + 5, y + 2, 'fish2').r(x + 5, y, 1, 2, 'fish2').px(x + 1, y, 'k');
+  const meat = (x, y) => cv.r(x, y, 5, 3, 'meat').r(x + 1, y + 2, 4, 1, 'meat2').px(x + 1, y, '#d98a54').r(x + 5, y + 1, 2, 1, 'w').px(x + 7, y, 'w').px(x + 7, y + 2, 'w');
+  if (kind === 'milk') { cv.oval(93, 61, 7, 1, '#000000', 0.15); plate(88, 58, 10); cv.r(90, 58, 6, 1, '#fffbe8'); }
+  else if (kind === 'fish') { cv.oval(92, 61, 8, 1, '#000000', 0.15); plate(86, 58, 12); fish(89, 56); }
   else if (kind === 'bowl') {
-    cv.r(85, 55, 14, 5, 'r').r(86, 60, 12, 1, 'R').r(85, 55, 14, 1, 'R'); meat(87, 52); fish(93, 53);
-    cv.r(101, 57, 7, 3, 'b').r(102, 56, 5, 1, 'water2');
+    cv.oval(95, 61, 12, 1, '#000000', 0.15);
+    cv.box(85, 55, 14, 5, 'r', 'R').r(86, 56, 12, 1, '#f27077'); meat(87, 52); fish(93, 53);
+    cv.box(101, 57, 7, 3, 'b', 'o').r(102, 57, 5, 1, 'water2');
   } else if (kind === 'stand' || kind === 'gold') {
     const g = kind === 'gold';
-    cv.r(82, 52, 26, 3, g ? 'Y' : 'wood').r(82, 55, 26, 1, g ? 'y' : 'wood2').r(84, 56, 2, 5, 'wood2').r(104, 56, 2, 5, 'wood2');
-    cv.r(84, 48, 10, 4, g ? 'y' : 'r').r(85, 52, 8, 0, 'R'); meat(85, 45); fish(89, 46);
-    cv.r(97, 49, 8, 3, g ? 'y' : 'b').r(98, 48, 6, 1, 'water2');
+    cv.oval(95, 61, 14, 1, '#000000', 0.15);
+    cv.box(82, 52, 26, 3, g ? 'y' : 'wood', g ? 'Y' : 'woodl').r(84, 55, 2, 6, 'woodl').r(104, 55, 2, 6, 'woodl');
+    cv.box(84, 48, 10, 4, g ? 'y' : 'r', g ? 'Y' : 'R'); meat(85, 45); fish(89, 46);
+    cv.box(97, 49, 8, 3, g ? 'y' : 'b', g ? 'Y' : 'o').r(98, 49, 6, 1, 'water2');
     if (g) cv.group('gc-twinkle', () => { cv.px(86, 47, '#ffffff').px(103, 47, '#ffffff').px(96, 52, '#ffffff'); cv.px(90, 49, '#6bd1ff').px(100, 50, '#ff6bb0'); });
   } else if (kind === 'feast') {
-    cv.r(78, 50, 32, 3, 'cloth').r(78, 53, 32, 2, 'cloth2').r(80, 55, 2, 6, 'wood2').r(106, 55, 2, 6, 'wood2');
-    for (let x = 78; x < 110; x += 4) cv.px(x, 54, 'r');
-    meat(80, 47); fish(89, 48); cv.r(97, 45, 6, 5, 'cake').r(97, 45, 6, 1, 'w').px(99, 44, 'r').px(100, 43, 'y');
+    cv.oval(94, 61, 16, 1, '#000000', 0.15);
+    cv.box(78, 50, 32, 4, 'cloth', 'cloth2').r(80, 54, 2, 7, 'woodl').r(106, 54, 2, 7, 'woodl');
+    for (let x = 79; x < 109; x += 4) cv.px(x, 53, 'r');
+    meat(80, 47); fish(89, 48); cv.box(97, 45, 6, 5, 'cake', '#d9779c').r(98, 45, 4, 1, 'w').px(99, 44, 'r').px(100, 43, 'y');
     cv.r(104, 47, 4, 3, 'orange').px(105, 46, 'leaf');
   }
 }
 
-function drawGarden(cv, st, season, tod) {
+function drawGarden(cv, st, season, dark) {
   const g = st.garden;
   if (g.includes('fountain')) {
-    cv.r(88, 44, 16, 5, 'stone').r(88, 48, 16, 1, 'stone2').r(94, 36, 4, 8, 'stone').r(91, 35, 10, 2, 'stone2');
+    cv.box(88, 44, 16, 5, 'stone', 'stonel').r(89, 47, 14, 1, 'stone2').box(94, 36, 4, 8, 'stone', 'stonel').box(91, 35, 10, 2, 'stone2', 'stonel');
     cv.r(89, 44, 14, 1, 'water');
     cv.group('gc-drop', () => { cv.px(93, 32, 'water2').px(98, 32, 'water2').px(91, 38, 'water2').px(100, 38, 'water2').px(96, 30, 'water2'); });
   }
   if (g.includes('pond')) {
-    cv.oval(36, 59, 11, 3, 'water').r(30, 58, 8, 1, 'water2');
+    cv.oval(36, 59, 12, 3, 'waterl').oval(36, 59, 11, 2, 'water').r(29, 58, 8, 1, 'water2').r(38, 60, 4, 1, 'water2');
+    cv.r(43, 58, 3, 1, 'leaf').px(44, 57, 'leaf');
     cv.group('gc-swim', () => { cv.r(34, 60, 3, 1, 'orange').px(37, 60, '#ffcf8a'); });
   }
   if (g.includes('lamps')) {
-    for (const x of [48, 79]) cv.r(x, 36, 1, 16, 'pole').r(x - 1, 51, 3, 1, 'pole').r(x - 1, 33, 3, 3, tod === 'night' ? 'lit' : '#f3eecb').r(x - 1, 32, 3, 1, 'pole');
+    for (const x of [49, 79]) { cv.r(x, 36, 1, 16, 'pole').r(x - 1, 51, 3, 1, 'pole'); cv.lamp(x - 1, 32, dark >= 0.18); }
   }
   if (g.includes('flowers')) {
-    const fl = [[3, 58, 'r'], [44, 61, 'y'], [52, 62, 'p'], [76, 61, 'y'], [100, 62, 'r'], [123, 60, 'p']];
+    const fl = [[3, 58, 'r'], [44, 62, 'y'], [52, 62, 'p'], [76, 61, 'y'], [100, 62, 'r'], [123, 60, 'p']];
     if (g.includes('mushroom')) fl.push([14, 61, 'y'], [62, 63, '#b98cff'], [118, 63, 'r'], [72, 63, 'p']);
     for (const [x, y, c] of fl) {
       if (season === 'winter') { cv.px(x + 1, y + 1, 'leaf').px(x + 1, y, 'snow'); continue; }
-      cv.px(x + 1, y + 1, 'leaf').px(x + 1, y + 2, 'leaf').px(x, y, c).px(x + 2, y, c).px(x + 1, y - 1, c).px(x + 1, y, 'y');
+      cv.px(x + 1, y + 1, 'leaf').px(x + 1, y + 2, 'leaf').px(x + 2, y + 1, 'grass3').px(x, y, c).px(x + 2, y, c).px(x + 1, y - 1, c).px(x + 1, y, 'y');
     }
   }
   if (g.includes('mushroom')) {
-    cv.r(106, 57, 5, 2, 'mush').px(107, 57, 'w').r(107, 59, 3, 2, 'w');
+    cv.r(106, 57, 5, 2, 'mush').px(107, 57, 'w').px(109, 58, 'w').r(107, 59, 3, 2, 'w');
     cv.r(122, 55, 3, 1, 'mush').r(123, 56, 1, 2, 'w');
-    for (const x of [58, 66, 88]) cv.px(x, 59, 'grass2').px(x + 1, 58, 'grass2').px(x + 2, 59, 'grass2');
   }
 }
 
 /* 誕生日（6月29日）：青い風船 / 記念日（8月18日）：7色の旗 */
 function drawBalloons(cv) {
   cv.group('gc-swim', () => {
-    for (const [x, y, c] of [[44, 18, '#3f86e8'], [50, 14, '#8cc0ff'], [80, 16, '#3f86e8'], [86, 20, '#c9e2ff']]) {
-      cv.oval(x, y, 2, 3, c).px(x - 1, y - 2, '#ffffff').r(x, y + 4, 1, 10, '#1a2238');
+    for (const [x, y, c] of [[50, 18, '#3f86e8'], [56, 14, '#8cc0ff'], [74, 16, '#3f86e8'], [80, 20, '#c9e2ff']]) {
+      cv.oval(x, y, 2, 3, c).px(x - 1, y - 2, '#ffffff').r(x, y + 4, 1, 10, '#5d6680');
     }
   });
 }
@@ -446,7 +558,7 @@ function drawPennants(cv) {
 const STAGE = {
   baby: { neck: 11, eye: 6 },
   young: { neck: 14, eye: 8 },
-  adult: { neck: 16, eye: 8 },
+  adult: { neck: 16, eye: 9 },
 };
 function drawTiger(cv, st) {
   const sp = SPRITES[st.tiger];
@@ -461,10 +573,10 @@ function drawTiger(cv, st) {
   const tail = TAIL.map(r => r.replace(/d/g, stripe));
   cv.group('gc-tail-a', () => cv.grid(tail, tailX, tailY));
   cv.group('gc-tail-b', () => cv.grid(tail, tailX + 1, tailY - 1));
-  // 目を閉じた絵
+  // 目を閉じた絵（にっこり）
   const closed = sp.map((row, j) => [...row].map(ch => {
     if (ch !== 'e' && ch !== 's') return ch;
-    const below = sp[j + 1] && /[es]/.test(sp[j + 1]) ;
+    const below = sp[j + 1] && /[es]/.test(sp[j + 1]);
     return below ? 'b' : 'k';
   }).join(''));
   cv.group('gc-eyes-open', () => cv.grid(sp, x0, y0, map));
@@ -496,39 +608,53 @@ function drawTiger(cv, st) {
   }
 }
 
-/* 場面ぜんたい：絵の部品の一覧を返す（テストでも使う） */
+/* 場面ぜんたい：絵の部品の一覧を返す（テストでも使う）
+ * 時刻で空の色と暗さが変わる。暗い時間は窓・ランプ・月のまわりだけ少し明るい */
 export function sceneItems(level, opts = {}) {
   const { hour = 12, month = 6 } = opts;
   const st = stateAt(level);
   const tod = timeOfDay(hour), season = seasonOf(month);
+  const dark = darknessAt(hour);
   const cv = new Canvas();
   drawSky(cv, tod, st);
   drawFence(cv);
   drawGround(cv, season);
   if (st.garden.includes('tree')) drawTree(cv, season, st.garden.includes('swing'));
-  drawHut(cv, st.hut, season, tod === 'night', tod === 'night' || tod === 'evening');
-  drawGarden(cv, st, season, tod);
+  drawHut(cv, st.hut, season, dark);
+  drawGarden(cv, st, season, dark);
   drawFood(cv, st.food);
-  if (tod === 'night') {
-    const glow = cv.glow;
-    cv.r(0, 0, SCENE_W, SCENE_H, '#0b1030', 'gc-dim');
-    for (const it of glow) cv.out.push({ ...it });
-  }
-  if (st.garden.includes('butterfly') && tod !== 'night') {
-    cv.group('gc-fly', () => { cv.px(40, 40, '#ffd36b').px(42, 40, '#ffd36b').px(41, 41, 'k'); cv.px(90, 36, '#9fd8ff').px(92, 36, '#9fd8ff').px(91, 37, 'k'); });
-  }
   const ev = opts.date ? eventOf(opts.date) : null;
   if (ev === 'ev_gachan_birthday') drawBalloons(cv);
   if (ev === 'ev_debut') drawPennants(cv);
-  cv.group('gc-tiger', () => drawTiger(cv, st));
+  if (st.garden.includes('butterfly') && dark < 0.3) {
+    cv.group('gc-fly', () => { cv.px(40, 40, '#ffd36b').px(42, 40, '#ffd36b').px(41, 41, 'k'); cv.px(90, 36, '#9fd8ff').px(92, 36, '#9fd8ff').px(91, 37, 'k'); });
+  }
+  // 虎の足もとの影
+  const sp = SPRITES[st.tiger];
+  cv.oval(64, 61, sp[0].length / 2 + 1, 1, '#000000', 0.18);
+  const warm = WARM[hour];
+  if (warm) cv.r(0, 0, SCENE_W, SCENE_H, warm[0], 'gc-tint', warm[1]);
+  if (dark > 0) {
+    const glow = cv.glow;
+    cv.r(0, 0, SCENE_W, SCENE_H, '#0a0f2e', 'gc-dim', dark);
+    // 明かりのまわりをふんわり明るく
+    if (dark >= 0.18) for (const [x, y, r] of cv.lights) {
+      cv.oval(Math.round(x), Math.round(y), r, Math.round(r * 0.8), '#ffd27a', 0.12);
+      cv.oval(Math.round(x), Math.round(y), Math.round(r * 0.6), Math.round(r * 0.5), '#ffe3a0', 0.14);
+    }
+    for (const it of glow) cv.out.push({ ...it });
+  }
+  // がちゃんは夜も少しだけ明るめに（明かりに照らされている感じ）
+  const style = dark > 0.05 ? `filter:brightness(${(1 - dark * 0.55).toFixed(2)})` : null;
+  cv.group('gc-tiger', () => drawTiger(cv, st), style);
   if (season === 'winter') cv.group('gc-snow', () => { for (let i = 0; i < 14; i++) cv.px((i * 37 + 5) % 128, (i * 23 + 3) % 48, '#ffffff'); });
-  return { items: cv.out, state: st, tod, season };
+  return { items: cv.out, state: st, tod, season, dark };
 }
 
 function toSvgParts(items) {
   return items.map(it => it.group
-    ? `<g class="${it.group}">${toSvgParts(it.items)}</g>`
-    : `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.c}"${it.cls ? ` class="${it.cls}"` : ''}/>`).join('');
+    ? `<g class="${it.group}"${it.style ? ` style="${it.style}"` : ''}>${toSvgParts(it.items)}</g>`
+    : `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.c}"${it.o !== undefined ? ` fill-opacity="${it.o}"` : ''}${it.cls ? ` class="${it.cls}"` : ''}/>`).join('');
 }
 export function sceneSvg(level, opts = {}) {
   const { items } = sceneItems(level, opts);
@@ -549,7 +675,7 @@ export function tigerSvg(level, cls = 'gc-mini') {
 /* ===================== しゃべる ===================== */
 
 /* 庭にまだないものの話をしない（あるものの話をする）ための決まり。上から順に、最初に当てはまったものだけを見る */
-const HOUSE_LIKE = ['hut', 'house', 'cabin', 'manor'];
+const HOUSE_LIKE = ['hut', 'house', 'cabin', 'villa', 'manor'];
 const RULES = [
   [/池があったら/, s => !s.garden.includes('pond')],
   [/池/, s => s.garden.includes('pond')],
