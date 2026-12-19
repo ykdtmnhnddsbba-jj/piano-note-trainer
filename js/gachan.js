@@ -428,6 +428,20 @@ function drawGarden(cv, st, season, tod) {
   }
 }
 
+/* 誕生日（6月29日）：青い風船 / 記念日（8月18日）：7色の旗 */
+function drawBalloons(cv) {
+  cv.group('gc-swim', () => {
+    for (const [x, y, c] of [[44, 18, '#3f86e8'], [50, 14, '#8cc0ff'], [80, 16, '#3f86e8'], [86, 20, '#c9e2ff']]) {
+      cv.oval(x, y, 2, 3, c).px(x - 1, y - 2, '#ffffff').r(x, y + 4, 1, 10, '#1a2238');
+    }
+  });
+}
+function drawPennants(cv) {
+  const cols = ['#ff6b6b', '#ffb05a', '#ffe36b', '#7fd67a', '#3f86e8', '#9a7cff', '#ff8fb8'];
+  cv.r(30, 10, 68, 1, '#1a2238');
+  cols.forEach((c, i) => { const x = 33 + i * 9; cv.r(x, 11, 5, 2, c).r(x + 1, 13, 3, 1, c).px(x + 2, 14, c); });
+}
+
 /* 虎本体（＋しっぽ・小物） */
 const STAGE = {
   baby: { neck: 11, eye: 6 },
@@ -483,7 +497,8 @@ function drawTiger(cv, st) {
 }
 
 /* 場面ぜんたい：絵の部品の一覧を返す（テストでも使う） */
-export function sceneItems(level, { hour = 12, month = 6 } = {}) {
+export function sceneItems(level, opts = {}) {
+  const { hour = 12, month = 6 } = opts;
   const st = stateAt(level);
   const tod = timeOfDay(hour), season = seasonOf(month);
   const cv = new Canvas();
@@ -502,6 +517,9 @@ export function sceneItems(level, { hour = 12, month = 6 } = {}) {
   if (st.garden.includes('butterfly') && tod !== 'night') {
     cv.group('gc-fly', () => { cv.px(40, 40, '#ffd36b').px(42, 40, '#ffd36b').px(41, 41, 'k'); cv.px(90, 36, '#9fd8ff').px(92, 36, '#9fd8ff').px(91, 37, 'k'); });
   }
+  const ev = opts.date ? eventOf(opts.date) : null;
+  if (ev === 'ev_gachan_birthday') drawBalloons(cv);
+  if (ev === 'ev_debut') drawPennants(cv);
   cv.group('gc-tiger', () => drawTiger(cv, st));
   if (season === 'winter') cv.group('gc-snow', () => { for (let i = 0; i < 14; i++) cv.px((i * 37 + 5) % 128, (i * 23 + 3) % 48, '#ffffff'); });
   return { items: cv.out, state: st, tod, season };
@@ -543,6 +561,8 @@ const RULES = [
   [/柵/, s => s.garden.includes('fence')],
   [/庭のちょうちょ/, s => s.garden.includes('butterfly')],
   [/小屋の(窓|屋根|明かり|ランプ|床)/, s => HOUSE_LIKE.includes(s.hut)],
+  [/マフラーとヘッドホン/, s => s.acc.includes('phones')],
+  [/マフラーの色も迷った|青いマフラー…/, s => s.acc.includes('scarf')],
 ];
 export function allowed(line, st) {
   for (const [re, f] of RULES) if (re.test(line)) return f(st);
@@ -556,6 +576,8 @@ export function fill(text, vars = {}) {
 /* その日の行事 */
 export function eventOf(date, firstDay) {
   const m = date.getMonth() + 1, d = date.getDate();
+  if (m === 6 && d === 29) return 'ev_gachan_birthday';
+  if (m === 8 && d === 18) return 'ev_debut';
   if (m === 1 && d <= 7) return 'ev_newyear';
   if (m === 2 && d === 3) return 'ev_setsubun';
   if (m === 2 && d === 14) return 'ev_valentine';
@@ -616,7 +638,7 @@ export function homeLine(lines, ctx, opts = {}) {
   if (ctx.daysSince >= 3 && !ctx.today) return pickLine(lines, 'comeback', st, { ...opts, vars: { ...vars, days: ctx.daysSince } });
   const list = [];
   const ev = eventOf(ctx.now, ctx.firstDay);
-  if (ev) list.push([ev, 30]);
+  if (ev) list.push([ev, ev === 'ev_gachan_birthday' || ev === 'ev_debut' ? 70 : 30]);
   list.push([timeCategory(ctx.now.getHours()), 22]);
   list.push([seasonOf(ctx.now.getMonth() + 1), 9]);
   list.push([DOW_CAT[ctx.now.getDay()], 7]);
@@ -624,7 +646,7 @@ export function homeLine(lines, ctx, opts = {}) {
   else if (ctx.today > 0 && ctx.goal - ctx.today <= 10) list.push(['goal_near', 16]);
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
-  list.push(['idle', 16], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  list.push(['idle', 16], ['motif', 9], ['tips', 10], ['cheer', 6], ['garden', 5]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });
 }
@@ -632,7 +654,10 @@ export function homeLine(lines, ctx, opts = {}) {
 /* タップしたときのひとこと */
 export function tapLine(lines, level, opts = {}) {
   const rng = opts.rng || Math.random;
-  const cat = weighted([['tap', 40], ['idle', 25], ['tips', 20], ['garden', 8], ['cheer', 7]], rng);
+  const ev = opts.now ? eventOf(opts.now) : null;
+  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['tips', 18], ['garden', 8], ['cheer', 7]];
+  if (ev === 'ev_gachan_birthday' || ev === 'ev_debut') list.push([ev, 40]);
+  const cat = weighted(list, rng);
   return pickLine(lines, cat, stateAt(level), opts);
 }
 

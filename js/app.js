@@ -1,15 +1,15 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191511';
-import * as Q from './quiz.js?v=202612191511';
-import * as S from './store.js?v=202612191511';
-import { renderQuestion, viewFor } from './staff.js?v=202612191511';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191511';
-import * as ST from './stats.js?v=202612191511';
-import { DriveSync } from './sync.js?v=202612191511';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191511';
-import * as G from './gachan.js?v=202612191511';
-import { LINES } from './gachan-lines.js?v=202612191511';
-import { Piano } from './audio.js?v=202612191511';
+import * as T from './theory.js?v=202612192219';
+import * as Q from './quiz.js?v=202612192219';
+import * as S from './store.js?v=202612192219';
+import { renderQuestion, viewFor } from './staff.js?v=202612192219';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192219';
+import * as ST from './stats.js?v=202612192219';
+import { DriveSync } from './sync.js?v=202612192219';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192219';
+import * as G from './gachan.js?v=202612192219';
+import { LINES } from './gachan-lines.js?v=202612192219';
+import { Piano } from './audio.js?v=202612192219';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -229,9 +229,9 @@ function gcLevel() { return G.levelOf(G.expOf(answers)); }
 function renderGachan() {
   const lv = gcLevel();
   const now = new Date();
-  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}`;
+  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}|${now.getDate()}`;
   if (key !== gcSceneKey) {
-    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1 });
+    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1, date: now });
     gcSceneKey = key;
   }
   $('#gcLv').textContent = `Lv ${lv.level}`;
@@ -261,7 +261,7 @@ function gcJump() {
   setTimeout(() => t.classList.remove('jump'), 700);
 }
 $('#gcStage').addEventListener('click', () => {
-  gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent() }));
+  gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date() }));
   gcJump();
 });
 function gcIcon() { return G.tigerSvg(gcLevel().level, 'gc-icon'); }
@@ -520,6 +520,7 @@ function masterySvg(keys) {
 function gachanStatsHtml() {
   const lv = gcLevel();
   return `<div class="field"><div class="label">がちゃん（Lv ${lv.level}・経験値 ${lv.exp}）</div>
+    <p class="gc-profile">青い虎の男の子。6月29日生まれのかに座、千葉育ち。好きな色は青、得意なことは服のコーディネートと相談に乗ること。みんなのまとめ役。</p>
     <ul class="gc-unlocks">${G.UNLOCKS.filter(u => u.lv > 1).map(u => `<li class="${u.lv <= lv.level ? 'got' : ''}"><span class="num">Lv ${u.lv}</span>${u.lv <= lv.level ? u.name : '？？？'}</li>`).join('')}</ul>
     <p class="hint">経験値：正解 10、まちがい 2、1.5秒未満の正解 +3、30問以上練習した日 +100、タイムアタックの自己ベスト更新 +50。</p></div>`;
 }
