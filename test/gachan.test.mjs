@@ -78,7 +78,7 @@ test('台詞：1000以上、重複なし、短め、場面がそろっている'
   for (const t of all) assert.ok(t.length <= 40, t);
   for (const k of ['morning', 'day', 'evening', 'night', 'latenight', 'spring', 'summer', 'autumn', 'winter', 'mon', 'sun', 'first', 'comeback',
     'streak', 'streak_wait', 'goal_done', 'goal_near', 'levelup', 'levelup_plain', 'idle', 'tips', 'cheer', 'tap', 'garden',
-    'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss', 'motif', 'members', 'ev_gachan_birthday', 'ev_debut']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
+    'res_perfect', 'res_great', 'res_good', 'res_tough', 'res_fast', 'ta_new', 'ta_done', 'combo', 'miss', 'motif', 'members', 'imp', 'ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period']) assert.ok(LINES[k] && LINES[k].length >= 5, k);
   // 使える置きかえ文字だけ
   for (const t of all) for (const m of t.matchAll(/\{(\w+)\}/g)) assert.ok(['days', 'next', 'goal', 'left', 'lv', 'unlock', 'rate', 'sec', 'n', 'best', 'gap', 'combo'].includes(m[1]), t);
 });
@@ -130,6 +130,8 @@ test('行事の日付', () => {
 test('モチーフの特別な日：6月29日は誕生日、8月18日は記念日。飾りも出る', () => {
   assert.equal(G.eventOf(new Date(2027, 5, 29)), 'ev_gachan_birthday');
   assert.equal(G.eventOf(new Date(2027, 7, 18)), 'ev_debut');
+  assert.equal(G.eventOf(new Date(2027, 4, 29)), 'ev_departure');
+  assert.equal(G.eventOf(new Date(2027, 11, 14)), 'ev_period');
   const bd = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 29) });
   const usual = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 28) });
   assert.ok(bd.length > usual.length);

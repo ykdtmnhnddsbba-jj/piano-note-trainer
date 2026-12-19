@@ -704,6 +704,8 @@ export function eventOf(date, firstDay) {
   const m = date.getMonth() + 1, d = date.getDate();
   if (m === 6 && d === 29) return 'ev_gachan_birthday';
   if (m === 8 && d === 18) return 'ev_debut';
+  if (m === 5 && d === 29) return 'ev_departure';
+  if (m === 12 && d === 14) return 'ev_period';
   if (m === 1 && d <= 7) return 'ev_newyear';
   if (m === 2 && d === 3) return 'ev_setsubun';
   if (m === 2 && d === 14) return 'ev_valentine';
@@ -775,7 +777,7 @@ export function homeLine(lines, ctx, opts = {}) {
   if (ctx.daysSince >= 3 && !ctx.today) return pickLine(lines, 'comeback', st, { ...opts, vars: { ...vars, days: ctx.daysSince } });
   const list = [];
   const ev = eventOf(ctx.now, ctx.firstDay);
-  if (ev) list.push([ev, ev === 'ev_gachan_birthday' || ev === 'ev_debut' ? 70 : 30]);
+  if (ev) list.push([ev, ['ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period'].includes(ev) ? 70 : 30]);
   list.push([timeCategory(ctx.now.getHours()), 22]);
   list.push([seasonOf(ctx.now.getMonth() + 1), 9]);
   list.push([DOW_CAT[ctx.now.getDay()], 7]);
@@ -783,7 +785,7 @@ export function homeLine(lines, ctx, opts = {}) {
   else if (ctx.today > 0 && ctx.goal - ctx.today <= 10) list.push(['goal_near', 16]);
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
-  list.push(['idle', 16], ['motif', 9], ['members', 7], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 9], ['tips', 10], ['cheer', 6], ['garden', 5]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });
 }
@@ -792,8 +794,8 @@ export function homeLine(lines, ctx, opts = {}) {
 export function tapLine(lines, level, opts = {}) {
   const rng = opts.rng || Math.random;
   const ev = opts.now ? eventOf(opts.now) : null;
-  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['tips', 18], ['garden', 8], ['cheer', 7]];
-  if (ev === 'ev_gachan_birthday' || ev === 'ev_debut') list.push([ev, 40]);
+  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['imp', 12], ['tips', 18], ['garden', 8], ['cheer', 7]];
+  if (['ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period'].includes(ev)) list.push([ev, 40]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, stateAt(level), { ...opts, hour: opts.now ? opts.now.getHours() : null });
 }
