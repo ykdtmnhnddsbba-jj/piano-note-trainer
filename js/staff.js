@@ -10,7 +10,7 @@
  *   opts.notes  : 将来用。[{clef, note}] で上下両段に同時に音符を置く
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612191421';
+import { vexKey } from './theory.js?v=202612191422';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
@@ -99,6 +99,9 @@ export function renderQuestion(VF, el, opts) {
     }
   }
 
+  // VexFlow は描画先の div にも固定の幅・高さを付けるので外す（枠いっぱいに広げるため）
+  el.style.width = '';
+  el.style.height = '';
   const svg = el.querySelector('svg');
   if (svg) {
     const v = opts.view || { top: 0, bottom: L.height };
