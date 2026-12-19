@@ -1,17 +1,17 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192341';
-import * as Q from './quiz.js?v=202612192341';
-import * as S from './store.js?v=202612192341';
-import { renderQuestion, viewFor } from './staff.js?v=202612192341';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192341';
-import * as ST from './stats.js?v=202612192341';
-import { DriveSync } from './sync.js?v=202612192341';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192341';
-import * as G from './gachan.js?v=202612192341';
-import { LINES } from './gachan-lines.js?v=202612192341';
-import * as K from './keyboard.js?v=202612192341';
-import { PianoMic, micSupported } from './mic.js?v=202612192341';
-import { Piano } from './audio.js?v=202612192341';
+import * as T from './theory.js?v=202612192346';
+import * as Q from './quiz.js?v=202612192346';
+import * as S from './store.js?v=202612192346';
+import { renderQuestion, viewFor } from './staff.js?v=202612192346';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192346';
+import * as ST from './stats.js?v=202612192346';
+import { DriveSync } from './sync.js?v=202612192346';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192346';
+import * as G from './gachan.js?v=202612192346';
+import { LINES } from './gachan-lines.js?v=202612192346';
+import * as K from './keyboard.js?v=202612192346';
+import { PianoMic, micSupported } from './mic.js?v=202612192346';
+import { Piano } from './audio.js?v=202612192346';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -122,9 +122,16 @@ const LEVEL_NAMES = { beginner: '初級', intermediate: '中級', advanced: '上
 const MODE_NAMES = { see: '', hear: '音を聴いて', both: '楽譜と音', voice: '声で答える' };
 const SCORE_NAMES = { treble: 'ト音記号', bass: 'ヘ音記号', grand: '大譜表' };
 
+/* メロディ・和音は1問に何音もあるので、問題数を少なめにする（メロディ：4分の1、和音：2分の1） */
+function questionCount(c) {
+  if (!c.count) return 0;
+  if (c.qtype === 'melody') return Math.max(2, Math.ceil(c.count / 4));
+  if (c.qtype === 'chord') return Math.max(3, Math.ceil(c.count / 2));
+  return c.count;
+}
 function presetText() {
   const score = settings.level === 'advanced' ? 'grand' : settings.score;
-  const cnt = settings.count ? settings.count + '問' : 'エンドレス';
+  const cnt = !settings.count ? 'エンドレス' : settings.qtype === 'melody' ? questionCount(settings) + '曲' : settings.qtype === 'chord' ? questionCount(settings) + '問' : settings.count + '問';
   let mode = MODE_NAMES[settings.mode] ? MODE_NAMES[settings.mode] + '・' : '';
   if (settings.mode !== 'voice' && settings.input === 'voice') mode += '声で・';
   if (settings.mode !== 'voice' && settings.input === 'midi') mode += '鍵盤で・';
@@ -132,7 +139,10 @@ function presetText() {
   let extra = '';
   if ((settings.accidentals || 'none') !== 'none') extra += '・♯♭';
   if (settings.keySig && settings.mode !== 'hear') extra += '・調号';
-  if (settings.dual && settings.mode !== 'hear' && (settings.score === 'grand' || settings.level === 'advanced')) extra += '・上下同時';
+  const qt = settings.qtype || 'single';
+  if (qt === 'single' && settings.dual && settings.mode !== 'hear' && (settings.score === 'grand' || settings.level === 'advanced')) extra += '・上下同時';
+  if (qt === 'melody') mode = 'メロディ・' + mode;
+  if (qt === 'chord') mode = '和音・' + mode;
   if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}${extra}・${cnt}`;
   return `${mode}${SCORE_NAMES[score]}・${LEVEL_NAMES[settings.level]}${extra}・${cnt}`;
 }
@@ -394,6 +404,8 @@ const paintCount = bindSeg('#segCount', () => settings.count, v => (settings.cou
 const paintAcc = bindSeg('#segAcc', () => settings.accidentals || 'none', v => (settings.accidentals = v));
 const paintKey = bindSeg('#segKey', () => settings.keySig || 0, v => (settings.keySig = +v));
 const paintMicSens = bindSeg('#segMicSens', () => String(settings.micSens || 1), v => (settings.micSens = +v));
+const paintQType = bindSeg('#segQType', () => settings.qtype || 'single', v => (settings.qtype = v));
+const paintMelodyLen = bindSeg('#segMelodyLen', () => String(settings.melodyLen || 6), v => (settings.melodyLen = +v));
 const paintKeys = bindSeg('#segKeys', () => settings.keyRange || 'full', v => (settings.keyRange = v));
 const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voice' : settings.input), v => {
   settings.input = v;
@@ -409,6 +421,13 @@ function afterSetupChange() {
   $('#midiStrictRow').hidden = inp !== 'midi' && inp !== 'mic';
   $('#optMic').hidden = !micSupported();
   $('#micSensRow').hidden = inp !== 'mic';
+  paintQType(); paintMelodyLen();
+  const qt = settings.qtype || 'single';
+  $('#melodyLenRow').hidden = qt !== 'melody';
+  $('#qtypeHint').textContent = qt === 'melody' ? '4〜8音のメロディを左から順に読みます。曲の譜読みにいちばん近い練習です。'
+    : qt === 'chord' ? 'ドミソのように縦に重なった3つの音を、どの順でも答えます（上級からは転回形も）。'
+    : '1つずつ音を読みます。';
+  $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand' || qt !== 'single');
   paintMicSens();
   $('#chkMidiStrict').checked = settings.midiStrict !== false;
   $('#voiceHint').textContent = inp === 'mic'
@@ -780,6 +799,7 @@ function sessionConfig(over = {}) {
     score: settings.score, level: settings.level, custom: settings.custom,
     count: settings.count, mode: settings.mode, stopOnMiss: settings.stopOnMiss,
     accidentals: settings.accidentals || 'none', keySig: settings.keySig || 0, dual: !!settings.dual,
+    qtype: settings.qtype || 'single', melodyLen: settings.melodyLen || 6,
   }, over);
 }
 
@@ -802,7 +822,8 @@ async function startSession(over = {}) {
   if (!pool.length) { toast('出題できる音がありません。音域を見直してください'); return; }
   const layout = Q.layoutOf(cfg);
   // 上下同時は大譜表で、上段・下段の両方に候補があるときだけ。音だけのモードでは使わない
-  cfg.dual = cfg.dual && layout === 'grand' && mode !== 'hear' && pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
+  if (cfg.qtype !== 'single') cfg.count = questionCount(cfg);
+  cfg.dual = cfg.dual && cfg.qtype === 'single' && layout === 'grand' && mode !== 'hear' && pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
   if (mode === 'hear') cfg.keySig = 0;  // 楽譜がないので調号はなし（♯・♭の音は出る）
   const ranges = mode === 'hear' ? null : (over.pool ? rangesOfPool(pool) : Q.stepRanges(cfg));
   let useVoice = cfg.mode === 'voice' || settings.input === 'voice';
@@ -879,10 +900,13 @@ function drawCurrent() {
   const pending = 'color-mix(in srgb, ' + ink + ' 35%, transparent)';
   const notes = q.parts.map((p, i) => ({
     clef: p.clef, note: p.note, shown: p.shown,
-    color: p.result === true ? cssVar('--ok') : p.result === false ? cssVar('--ng') : (q.parts.length > 1 && i !== q.idx ? pending : ink),
+    color: p.result === true ? cssVar('--ok') : p.result === false ? cssVar('--ng')
+      : q.type === 'melody' ? (i === q.idx ? cssVar('--accent') || '#e08a2e' : ink)
+      : q.type === 'chord' ? ink
+      : (q.parts.length > 1 && i !== q.idx ? pending : ink),
   }));
   renderQuestion(window.VexFlow, $('#staff'), {
-    layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, keySig: q.ks, view: session.view, ink,
+    layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, kind: q.type, keySig: q.ks, view: session.view, ink,
   });
 }
 
@@ -896,6 +920,7 @@ function nextQuestion() {
   const stats = Q.noteStats(answers);
   const q = Q.makeQuestion(session.pool, session.cfg, { stats, history: session.history, weak: session.weak });
   q.idx = 0;
+  q.id = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
   session.q = q;
   session.history.push(q);
   resetKeys();
@@ -952,7 +977,10 @@ function keyHeader() {
     const k = T.keySig(q.ks);
     bits.push(`${k.name}（${k.count > 0 ? '♯' : '♭'}${Math.abs(k.count)}つ）`);
   }
-  if (q.parts.length > 1) bits.push(q.idx === 0 ? '上段の音から' : '次は下段の音');
+  const done = q.parts.filter(p => p.result !== undefined).length;
+  if (q.type === 'melody') bits.push(`メロディ・左から順に（${done + 1}/${q.parts.length}音め）`);
+  else if (q.type === 'chord') bits.push(`和音・3つの音をどの順でも（あと${q.parts.length - done}つ）`);
+  else if (q.parts.length > 1) bits.push(q.idx === 0 ? '上段の音から' : '次は下段の音');
   return bits.length ? `<small>${bits.join('・')}</small>` : '&nbsp;';
 }
 
@@ -1016,7 +1044,8 @@ function baseRecord(part, pc, ok, input) {
   if (pc >= 0) rec.ap = pc;
   if (session.q.ks && session.q.ks !== 'C') rec.ks = session.q.ks;
   if (part.shown) rec.sh = part.shown;
-  if (session.q.parts.length > 1) rec.du = 1;
+  if (session.q.type) { rec.qt = session.q.type === 'melody' ? 'mel' : 'chd'; rec.qg = session.q.id; }
+  else if (session.q.parts.length > 1) rec.du = 1;
   if (session.ta) { rec.ta = session.ta.id; rec.tk = session.ta.tk; }
   return rec;
 }
@@ -1029,6 +1058,10 @@ function playCurrent(opts = {}) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('playing'), 1800);
   const parts = opts.only ? [opts.only] : session.q.parts;
+  if (session.q.type === 'melody' && !opts.only) {
+    // メロディは1音ずつ順に
+    return Promise.all(parts.map((p, i) => new Promise((res, rej) => setTimeout(() => piano.play(T.midiOf(p.note), { ...opts, dur: 0.9, stopOthers: false }).then(res, rej), i * 550)))).then(ts => ts[0]);
+  }
   return Promise.all(parts.map((p, i) => piano.play(T.midiOf(p.note), { ...opts, stopOthers: i === 0 }))).then(ts => ts[0]);
 }
 
@@ -1158,6 +1191,14 @@ function answer(pc, input, extra = {}) {
   session.locked = true;
   voice.stop();
   const q = session.q;
+  if (q.type === 'chord') {
+    // 和音：押した音が、まだ答えていない音のどれかと合えば、その音の正解
+    const strict = extra.pressed != null && (input === 'tap' ? !!session.keyRange : settings.midiStrict !== false);
+    const hit = q.parts.findIndex(p => p.result === undefined && (extra.pressed != null
+      ? (strict ? T.midiOf(p.note) === extra.pressed : T.pitchClass(p.note) === ((extra.pressed % 12) + 12) % 12)
+      : T.pitchClass(p.note) === pc));
+    if (hit >= 0) { q.idx = hit; extra = { ...extra, ok: true, octaveOff: false }; }
+  }
   const part = cur();
   const target = T.pitchClass(part.note);
   const ok = extra.ok !== undefined ? extra.ok : pc === target;
@@ -1167,7 +1208,7 @@ function answer(pc, input, extra = {}) {
   if (session.voice) setMic('', input === 'voice' ? `「${extra.heard}」` : '…');
   if (session.replays) rec.rp = session.replays;
   // 電子ピアノで答えたときは、ピアノ自体が鳴るのでアプリの音は重ねない（音を聴くモードの確認音は鳴らす）
-  if (input === 'midi' ? session.mode === 'hear' && !ok : (session.mode !== 'see' || settings.playAfter)) playCurrent({ dur: 1.1, only: part }).catch(() => {});
+  if (input === 'midi' || input === 'mic' ? session.mode === 'hear' && !ok : (session.mode !== 'see' || settings.playAfter)) playCurrent({ dur: 1.1, only: part }).catch(() => {});
   $('#btnReplay').classList.remove('hidden');
   answers.push(rec);
   session.answers.push(rec);
@@ -1175,7 +1216,8 @@ function answer(pc, input, extra = {}) {
   part.result = ok;
 
   const right = T.spelledName(part.note, settings.nameStyle);
-  const more = q.idx < q.parts.length - 1;
+  const nextIdx = q.parts.findIndex(p => p.result === undefined);
+  const more = nextIdx >= 0;
   const info = explain(part);
   resetKeys();
   if (ok) {
@@ -1217,11 +1259,21 @@ function answer(pc, input, extra = {}) {
     const octMsg = extra.octaveOff ? '<small>鍵盤の音名は合っています。オクターブがちがいます</small>' : '';
     $('#feedback').innerHTML = `<span class="ng">正解は <span class="ans">${right}</span>（${T.toId(part.note)}）</span>${octMsg}<small>${info}${pressedText(input, extra)}</small>`;
   }
-  if (more) q.idx++;
+  if (more) q.idx = nextIdx;
   if (session.mode !== 'hear') drawCurrent();
   const stop = !ok && session.cfg.stopOnMiss;
   let wait = ok ? (session.mode === 'hear' ? 900 : (info.includes('｜') ? 750 : 450)) : (session.mode === 'hear' ? 1900 : 1500);
   if (session.ta) wait = ok ? (session.mode === 'hear' ? 450 : 220) : (session.mode === 'hear' ? 1100 : 700);
+  if (more && (q.type === 'melody' || q.type === 'chord')) {
+    // メロディ・和音：止まらずに次の音へ（時間は次の音から計る）
+    session.startT = performance.now();
+    session.locked = false;
+    pianoMic.rearm();
+    clearTimeout(session.keyTimer);
+    session.keyTimer = setTimeout(() => { if (session && session.q === q) resetKeys(); }, 450);
+    if (session.voice) listen(session.token);
+    return;
+  }
   if (more) {
     // 上下同時：続けて下段の音へ（時間は下段の音を答え始めたところから計る）
     session.timer = setTimeout(() => {
@@ -1387,3 +1439,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 }
 waitVexFlow().catch(() => {});
+
+/* テスト用：アドレスに ?debug を付けたときだけ、いまの問題を外から見られるようにする */
+if (/[?&]debug\b/.test(location.search)) window.__pntSession = () => session;

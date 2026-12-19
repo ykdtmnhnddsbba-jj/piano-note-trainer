@@ -3,7 +3,7 @@
  * 練習の設定（譜表・難易度・音域）から「出題候補（pool）」を作り、
  * 過去の成績から重みを付けて次の1問を選ぶ。まちがえた音・遅い音ほど出やすい。
  */
-import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange } from './theory.js?v=202612192341';
+import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange, diatonicIndex } from './theory.js?v=202612192346';
 
 /* score: 'treble' | 'bass' | 'grand'。level: LEVELS のキー or 'custom' */
 export function layoutOf(cfg) {
@@ -141,7 +141,7 @@ export function decorate(item, cfg, ks = 'C', rng = Math.random) {
   }
   let shown = null;
   const acc = cfg.accidentals || 'none';
-  if (acc !== 'none' && rng() < 0.45) {
+  if (acc !== 'none' && rng() < (cfg.accProb ?? 0.45)) {
     const ka = keyAccidental(letter, ks);
     const opts = ka === 0 ? ['#', 'b'] : (acc === 'sfn' ? ['n'] : []);
     if (opts.length) shown = opts[Math.floor(rng() * opts.length)];
@@ -152,9 +152,89 @@ export function decorate(item, cfg, ks = 'C', rng = Math.random) {
   return { clef: item.clef, note: n, shown, ks, key: item.clef + ':' + toId(n) };
 }
 
+/* ---------- 小節の中の臨時記号の決まり ----------
+ * 臨時記号は、その小節の終わりまで「同じ高さ（同じ線・間）」の音に効く。
+ * メロディは1小節として書くので、前に♯がついた音と同じ位置の音は、元の高さにするなら♮を書かないといけない。
+ * 音の高さ（note.acc）はそのままにして、書く記号（shown）を正しくそろえる */
+const ACC_SYM = { 1: '#', [-1]: 'b', 0: 'n' };
+export function fixBarAccidentals(parts) {
+  const carried = new Map();
+  for (const p of parts) {
+    const k = p.clef + ':' + p.note.letter + ':' + p.note.octave;
+    const now = carried.has(k) ? carried.get(k) : keyAccidental(p.note.letter, p.ks || 'C');
+    const acc = p.note.acc || 0;
+    if (acc !== now) p.shown = ACC_SYM[acc];
+    else if (p.shown && !carried.has(k) && acc === keyAccidental(p.note.letter, p.ks || 'C') && p.shown !== 'n') p.shown = null;
+    if (p.shown) carried.set(k, acc);
+  }
+  return parts;
+}
+
+/* 書いてある記号どおりに読んだときの高さ（テスト用）：調号と、小節の中で前に出た臨時記号から決まる */
+export function readBar(parts) {
+  const carried = new Map();
+  return parts.map(p => {
+    const k = p.clef + ':' + p.note.letter + ':' + p.note.octave;
+    let acc;
+    if (p.shown) { acc = p.shown === '#' ? 1 : p.shown === 'b' ? -1 : 0; carried.set(k, acc); }
+    else acc = carried.has(k) ? carried.get(k) : keyAccidental(p.note.letter, p.ks || 'C');
+    return acc;
+  });
+}
+
+function clefPools(pool) {
+  const by = {};
+  for (const p of pool) (by[p.clef] = by[p.clef] || []).push(p);
+  for (const c in by) by[c].sort((a, b) => diatonicIndex(a.note) - diatonicIndex(b.note));
+  return by;
+}
+
+/* 短いメロディ：隣の音へ進むことが多く、ときどき3度〜5度とぶ。1つの段の中で */
+export function makeMelody(pool, cfg, { len = 6, stats, history = [], weak = false, rng = Math.random } = {}) {
+  const ks = pickKey(cfg, rng);
+  const by = clefPools(pool);
+  const clefs = Object.keys(by);
+  const first = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, rng });
+  const list = by[first.clef] || by[clefs[0]];
+  let i = Math.max(0, list.findIndex(p => p.key === first.key));
+  const steps = [[1, 30], [-1, 30], [2, 13], [-2, 13], [3, 4], [-3, 4], [4, 2], [-4, 2], [0, 2]];
+  const idxs = [i];
+  for (let n = 1; n < len; n++) {
+    let total = steps.reduce((s, [, w]) => s + w, 0), r = rng() * total, d = 1;
+    for (const [st, w] of steps) { if ((r -= w) < 0) { d = st; break; } }
+    let j = i + d;
+    if (j < 0 || j >= list.length) j = i - d;   // はみ出すときは反対向きへ
+    j = Math.max(0, Math.min(list.length - 1, j));
+    idxs.push(j);
+    i = j;
+  }
+  const mcfg = { ...cfg, accProb: 0.18 };   // メロディは臨時記号を少なめに
+  const parts = idxs.map(k => ({ ...decorate(list[k], mcfg, ks, rng), src: list[k] }));
+  fixBarAccidentals(parts);
+  return { ks, type: 'melody', parts };
+}
+
+/* 和音：調の中の三和音（ドミソのように3度ずつ重ねる）。上級・発展は転回形も。下の音から順に並べる */
+export function makeChord(pool, cfg, { rng = Math.random } = {}) {
+  const ks = pickKey(cfg, rng);
+  const by = clefPools(pool);
+  const clefs = Object.keys(by).filter(c => by[c].length >= 5);
+  const list = by[clefs[Math.floor(rng() * clefs.length)]] || by[Object.keys(by)[0]];
+  const shapes = [[0, 2, 4]];
+  if (cfg.level === 'advanced' || cfg.level === 'expert' || cfg.level === 'custom') shapes.push([0, 2, 5], [0, 3, 5]);  // 第1・第2転回形
+  const cands = [];
+  for (const sh of shapes) for (let i = 0; i + sh[2] < list.length; i++) cands.push(sh.map(d => list[i + d]));
+  const pick = cands[Math.floor(rng() * cands.length)];
+  const plain = { ...cfg, accidentals: 'none' };
+  return { ks, type: 'chord', parts: pick.map(src => ({ ...decorate(src, plain, ks, rng), src })) };
+}
+
 /* 1問ぶんの問題。dual（大譜表で上下同時）なら上段・下段から1音ずつ、同じ調号で */
 export function makeQuestion(pool, cfg, { stats, history = [], weak = false, rng = Math.random } = {}) {
-  const ks = pool.some(p => p.note.acc) ? 'C' : pickKey(cfg, rng);
+  const natural = !pool.some(p => p.note.acc);
+  if (natural && cfg.qtype === 'melody' && pool.length >= 3) return makeMelody(pool, cfg, { len: cfg.melodyLen || 6, stats, history, weak, rng });
+  if (natural && cfg.qtype === 'chord' && pool.length >= 5) return makeChord(pool, cfg, { rng });
+  const ks = natural ? pickKey(cfg, rng) : 'C';
   if (cfg.dual) {
     const up = pool.filter(p => p.clef === 'treble'), lo = pool.filter(p => p.clef === 'bass');
     if (up.length && lo.length) {

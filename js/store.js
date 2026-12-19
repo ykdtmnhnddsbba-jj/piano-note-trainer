@@ -19,6 +19,8 @@ export const DEFAULT_SETTINGS = {
   accidentals: 'none',     // none | sf（♯・♭）| sfn（♯・♭・♮）
   keySig: 0,               // 調号の♯・♭の数の上限（0 = 調号なし）
   dual: false,
+  qtype: 'single',         // single（1音ずつ）| melody（短いメロディ）| chord（和音）
+  melodyLen: 6,            // メロディの音の数（4・6・8）
   keyRange: 'full',        // full（本物の鍵盤の位置。高さまで判定）| octave（1オクターブ。音名だけ）             // 大譜表で上下同時に2音
   score: 'treble',         // treble | bass | grand
   level: 'beginner',       // beginner | intermediate | advanced | expert | custom

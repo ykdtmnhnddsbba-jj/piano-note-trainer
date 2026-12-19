@@ -72,3 +72,27 @@ test('大譜表の上下同時：2つの音符がそれぞれの段に置かれ�
   assert.ok(Math.abs(up.y - (r.topLineY.treble + (8 - T.staffStep(up.note, 'treble')) * 5)) < 0.01);
   assert.ok(Math.abs(lo.y - (r.topLineY.bass + (8 - T.staffStep(lo.note, 'bass')) * 5)) < 0.01);
 });
+
+test('メロディと和音の描画：符頭の高さが理論どおり（全部の音）', async () => {
+  const Q = await import('../js/quiz.js');
+  const { staffStep } = await import('../js/theory.js');
+  const seeded = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rng = seeded(11);
+  for (const qtype of ['melody', 'chord']) {
+    for (const score of ['treble', 'bass']) {
+      const cfg = { level: 'expert', score, accidentals: 'sfn', keySig: 4, custom: {}, qtype, melodyLen: 8 };
+      const pool = Q.buildPool(cfg);
+      for (let k = 0; k < 6; k++) {
+        const q = Q.makeQuestion(pool, cfg, { rng });
+        const el = document.createElement('div');
+        document.body.appendChild(el);
+        const notes = q.parts.map(p => ({ clef: p.clef, note: p.note, shown: p.shown }));
+        const r = renderQuestion(VF, el, { layout: 'single', clef: notes[0].clef, notes, kind: qtype, keySig: q.ks });
+        const top = r.topLineY[notes[0].clef];
+        for (const n of notes) assert.equal(Math.round(n.y), Math.round(top + (8 - staffStep(n.note, n.clef)) * 5), `${qtype} ${score}`);
+        assert.ok(el.querySelector('svg'));
+        el.remove();
+      }
+    }
+  }
+});

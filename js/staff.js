@@ -11,7 +11,7 @@
  *   opts.keySig : 調号（'G'、'Bb' など。'C' か省略で調号なし）
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612192341';
+import { vexKey } from './theory.js?v=202612192346';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
@@ -74,7 +74,43 @@ export function renderQuestion(VF, el, opts) {
     }
   }
 
-  const placed = opts.notes || [{ clef: opts.clef, note: opts.note }];
+  // メロディ（横に並べる）・和音（縦に重ねる）
+  if ((opts.kind === 'melody' || opts.kind === 'chord') && opts.notes && opts.notes.length) {
+    const clef = opts.notes[0].clef;
+    const stave = staves[clef];
+    const tickables = [];
+    const color = p => p.color || opts.noteColor || ink;
+    if (opts.kind === 'melody') {
+      for (const p of opts.notes) {
+        const sn = new StaveNote({ keys: [vexKey(p.note)], duration: 'q', clef, autoStem: true });
+        if (p.shown && Accidental) sn.addModifier(new Accidental(p.shown), 0);
+        sn.setStyle({ fillStyle: color(p), strokeStyle: color(p) });
+        if (sn.setLedgerLineStyle) sn.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1.4 });
+        sn.setStave(stave);
+        tickables.push(sn);
+      }
+    } else {
+      // 下の音から順に渡す（臨時記号・色の番号をそろえるため）
+      const sn = new StaveNote({ keys: opts.notes.map(p => vexKey(p.note)), duration: 'w', clef });
+      opts.notes.forEach((p, i) => {
+        if (p.shown && Accidental) sn.addModifier(new Accidental(p.shown), i);
+        if (sn.setKeyStyle) sn.setKeyStyle(i, { fillStyle: color(p), strokeStyle: color(p) });
+      });
+      if (sn.setLedgerLineStyle) sn.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1.4 });
+      sn.setStave(stave);
+      tickables.push(sn);
+    }
+    const voice = new Voice({ numBeats: Math.max(4, tickables.length), beatValue: 4 });
+    if (voice.setMode && Voice.Mode) voice.setMode(Voice.Mode.SOFT);
+    voice.addTickables(tickables);
+    const startX = stave.getNoteStartX(), endX = stave.getNoteEndX();
+    new Formatter().joinVoices([voice]).format([voice], Math.max(40, endX - startX - 18));
+    if (opts.kind === 'chord') { const tc = tickables[0].getTickContext(); if (tc) tc.setX((endX - startX) * 0.42); }
+    voice.draw(ctx, stave);
+    if (opts.kind === 'melody') opts.notes.forEach((p, i) => { p.y = tickables[i].getYs()[0]; });
+    else { const ys = tickables[0].getYs(); opts.notes.forEach((p, i) => { p.y = ys[i]; }); }
+  }
+  const placed = opts.kind === 'melody' || opts.kind === 'chord' ? [] : (opts.notes || [{ clef: opts.clef, note: opts.note }]);
   let noteY = null;
   let noteX = null;
   for (const p of placed) {
