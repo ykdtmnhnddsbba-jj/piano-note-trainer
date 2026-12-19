@@ -332,7 +332,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .keys.full { display: block; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
 .keys.full .keys-inner { position: relative; display: flex; height: 100%; }
 .keys.full .wkey { flex: 1 1 0; min-width: 0; touch-action: pan-x; padding-bottom: 8px; }
-.keys.full .wkey b { font-size: clamp(.8rem, 3.4vw, 1.1rem); }
+.keys.full .wkey b { font-size: clamp(.68rem, 3vw, 1.05rem); white-space: nowrap; letter-spacing: -.06em; }
 .keys.full .wkey small { font-size: .55rem; min-height: .8em; }
 .keys.full .wkey.mid-c small { color: var(--accent); font-weight: 900; }
 .keys.full .bkey { touch-action: pan-x; }
