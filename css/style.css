@@ -4,6 +4,8 @@
 
 /* ---------- テーマ ---------- */
 :root, [data-theme="night"] {
+  --sat: #5b8ee6;
+  --sun: #e0625d;
   --bg: #121729;
   --bg2: #1b2240;
   --glow: rgba(240, 176, 96, .18);
@@ -30,6 +32,8 @@
           radial-gradient(800px 500px at 110% 110%, rgba(127, 167, 216, .12), transparent 60%);
 }
 [data-theme="retro"] {
+  --sat: #2f63a8;
+  --sun: #b8473a;
   --bg: #efe3c8;
   --bg2: #e6d5b0;
   --glow: rgba(184, 71, 58, .10);
@@ -56,6 +60,8 @@
           linear-gradient(var(--bg), var(--bg2));
 }
 [data-theme="pop"] {
+  --sat: #3d7bff;
+  --sun: #ff4d6d;
   --bg: #fdeff5;
   --bg2: #e9f8f5;
   --glow: rgba(255, 92, 138, .14);
@@ -162,7 +168,12 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   display: flex; align-items: flex-end; justify-content: center; font-size: 9px; color: var(--key-ink); padding-bottom: 3px;
 }
 .sk.lit { background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 70%, #fff)); color: var(--accent-ink); box-shadow: 0 0 14px var(--glow); }
-.sk.today { outline: 2px dashed var(--accent); outline-offset: -4px; }
+.sk.is-today { outline: 2px dashed var(--accent); outline-offset: -4px; }
+/* 土曜は青、日曜は赤 */
+.sk.sat { color: var(--sat); background: color-mix(in srgb, var(--key) 88%, var(--sat)); font-weight: 700; }
+.sk.sun { color: var(--sun); background: color-mix(in srgb, var(--key) 88%, var(--sun)); font-weight: 700; }
+.sk.sat.lit { background: linear-gradient(var(--sat), color-mix(in srgb, var(--sat) 65%, #fff)); color: #fff; }
+.sk.sun.lit { background: linear-gradient(var(--sun), color-mix(in srgb, var(--sun) 65%, #fff)); color: #fff; }
 .streak-text { font-size: .9rem; line-height: 1.5; }
 .streak-text b { color: var(--accent); font-size: 1.2rem; }
 

@@ -119,7 +119,8 @@ function renderHome() {
   for (let i = 6; i >= 0; i--) {
     const d = S.addDays(today, -i);
     const dow = new Date(d + 'T12:00:00').getDay();
-    keys.push(`<div class="sk${byDay.has(d) ? ' lit' : ''}${i === 0 ? ' today' : ''}" title="${d}">${DOW[dow]}</div>`);
+    const wk = dow === 0 ? ' sun' : dow === 6 ? ' sat' : '';
+    keys.push(`<div class="sk${wk}${byDay.has(d) ? ' lit' : ''}${i === 0 ? ' is-today' : ''}" title="${d}">${DOW[dow]}</div>`);
   }
   $('#streakKeys').innerHTML = keys.join('');
   const st = S.streak(answers, today);
