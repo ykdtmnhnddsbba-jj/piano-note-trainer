@@ -327,6 +327,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .bkey.live.ng { background: var(--ng); color: #3a0d0a; animation: shake .3s ease; }
 .bkey.live.hint { box-shadow: 0 0 0 3px var(--ok), 0 3px 4px rgba(0, 0, 0, .3); }
 .keys.with-black .wkey { padding-bottom: 10px; }
+
+/* 本物の位置の鍵盤（出題の音域ぶん。入りきらなければ横スクロール） */
+.keys.full { display: block; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.keys.full .keys-inner { position: relative; display: flex; height: 100%; }
+.keys.full .wkey { flex: 1 1 0; min-width: 0; touch-action: pan-x; padding-bottom: 8px; }
+.keys.full .wkey b { font-size: clamp(.8rem, 3.4vw, 1.1rem); }
+.keys.full .wkey small { font-size: .55rem; min-height: .8em; }
+.keys.full .wkey.mid-c small { color: var(--accent); font-weight: 900; }
+.keys.full .bkey { touch-action: pan-x; }
+.keys.full .bkey.live { font-size: .5rem; padding-bottom: 4px; }
+.keys.full.tight .bkey.live span { display: none; }
 .field.dim { opacity: .55; }
 .btn-next {
   position: absolute; left: 50%; top: -58px; transform: translateX(-50%);

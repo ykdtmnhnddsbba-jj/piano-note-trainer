@@ -17,7 +17,8 @@ export const DEFAULT_SETTINGS = {
   midiStrict: true,        // 電子ピアノ：オクターブまで正確に判定する
   accidentals: 'none',     // none | sf（♯・♭）| sfn（♯・♭・♮）
   keySig: 0,               // 調号の♯・♭の数の上限（0 = 調号なし）
-  dual: false,             // 大譜表で上下同時に2音
+  dual: false,
+  keyRange: 'full',        // full（本物の鍵盤の位置。高さまで判定）| octave（1オクターブ。音名だけ）             // 大譜表で上下同時に2音
   score: 'treble',         // treble | bass | grand
   level: 'beginner',       // beginner | intermediate | advanced | expert | custom
   custom: { treble: ['D4', 'G5'], bass: ['F2', 'B3'] },

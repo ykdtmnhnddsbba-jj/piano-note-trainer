@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612192231">
+<link rel="stylesheet" href="css/style.css?v=202612192241">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612192231"></script>
+<script type="module" src="js/app.js?v=202612192241"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -158,6 +158,11 @@
       <div class="seg" id="segInput"><button data-v="tap">ボタン</button><button data-v="voice">声（マイク）</button><button data-v="midi" id="optMidi">電子ピアノ</button></div>
       <p class="hint" id="voiceHint">「ド」「レ」と声に出して答えます。ボタンでも答えられます。</p>
       <label class="switch" id="midiStrictRow" hidden><input type="checkbox" id="chkMidiStrict"><span>オクターブまで正確に判定する（オフなら同じ音名のどの鍵盤でも正解）</span></label>
+    </div>
+    <div class="field" id="fieldKeys">
+      <div class="label">答えの鍵盤</div>
+      <div class="seg" id="segKeys"><button data-v="full">本物の位置（高さまで）</button><button data-v="octave">1オクターブ（音名だけ）</button></div>
+      <p class="hint">本物の位置では、出題の音域ぶんの鍵盤が並び、高いファなら右のほうのファを押します。入りきらないときは横にスクロールできます。</p>
     </div>
     <div class="field">
       <div class="label">譜表</div>

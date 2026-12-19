@@ -1,15 +1,16 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192231';
-import * as Q from './quiz.js?v=202612192231';
-import * as S from './store.js?v=202612192231';
-import { renderQuestion, viewFor } from './staff.js?v=202612192231';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192231';
-import * as ST from './stats.js?v=202612192231';
-import { DriveSync } from './sync.js?v=202612192231';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192231';
-import * as G from './gachan.js?v=202612192231';
-import { LINES } from './gachan-lines.js?v=202612192231';
-import { Piano } from './audio.js?v=202612192231';
+import * as T from './theory.js?v=202612192241';
+import * as Q from './quiz.js?v=202612192241';
+import * as S from './store.js?v=202612192241';
+import { renderQuestion, viewFor } from './staff.js?v=202612192241';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612192241';
+import * as ST from './stats.js?v=202612192241';
+import { DriveSync } from './sync.js?v=202612192241';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192241';
+import * as G from './gachan.js?v=202612192241';
+import { LINES } from './gachan-lines.js?v=202612192241';
+import * as K from './keyboard.js?v=202612192241';
+import { Piano } from './audio.js?v=202612192241';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -364,6 +365,7 @@ const paintLevel = bindSeg('#segLevel', () => settings.level, v => {
 const paintCount = bindSeg('#segCount', () => settings.count, v => (settings.count = +v));
 const paintAcc = bindSeg('#segAcc', () => settings.accidentals || 'none', v => (settings.accidentals = v));
 const paintKey = bindSeg('#segKey', () => settings.keySig || 0, v => (settings.keySig = +v));
+const paintKeys = bindSeg('#segKeys', () => settings.keyRange || 'full', v => (settings.keyRange = v));
 const paintInput = bindSeg('#segInput', () => (settings.mode === 'voice' ? 'voice' : settings.input), v => {
   settings.input = v;
   if (settings.mode === 'voice' && v === 'tap') settings.mode = 'see';
@@ -398,7 +400,7 @@ function afterSetupChange() {
 }
 
 function renderSetup() {
-  paintMode(); paintScore(); paintLevel(); paintCount(); paintInput(); paintAcc(); paintKey();
+  paintMode(); paintScore(); paintLevel(); paintCount(); paintInput(); paintAcc(); paintKey(); paintKeys();
   $('#chkDual').checked = !!settings.dual;
   fillRangeSelects();
   $('#chkStopMiss').checked = !!settings.stopOnMiss;
@@ -627,8 +629,55 @@ const WHITE_PC = [0, 2, 4, 5, 7, 9, 11];
 function useBlackKeys() {
   return (settings.accidentals || 'none') !== 'none' || (settings.keySig || 0) > 0;
 }
-function buildKeys(black = session ? session.black : useBlackKeys()) {
+/* 本物の位置の鍵盤：range = [最低音, 最高音]（MIDI番号） */
+function buildFullKeys(black, [lo, hi]) {
   const wrap = $('#keys');
+  const { whites, blacks } = K.layoutKeys(lo, hi);
+  const n = whites.length;
+  let html = `<div class="keys-inner" style="width:max(100%, ${n * K.MIN_KEY_PX}px)">`;
+  for (const m of whites) {
+    const l = letterOfMidi(m), oct = octaveOfMidi(m);
+    const small = m === 60 ? '中央' : l === 0 ? `${T.nameOf(0, 'letter')}${oct}` : '';
+    html += `<button class="wkey${m === 60 ? ' mid-c' : ''}" data-pc="${m % 12}" data-midi="${m}" data-letter="${l}" aria-label="${T.nameOf(l, settings.nameStyle)}${oct}">
+      <b>${T.nameOf(l, settings.nameStyle)}</b><small>${small}</small></button>`;
+  }
+  const bw = (100 / n) * 0.62;
+  for (const { m, after } of blacks) {
+    const style = `left:calc(${(after * 100) / n}% - ${bw / 2}%);width:${bw}%`;
+    if (black) {
+      const [sh, fl] = T.blackKeyName(m % 12, settings.nameStyle).split('／');
+      html += `<button class="bkey live" data-pc="${m % 12}" data-midi="${m}" style="${style}" aria-label="${sh}、${fl}"><span>${sh}</span><span>${fl}</span></button>`;
+    } else {
+      html += `<span class="bkey" style="${style}"></span>`;
+    }
+  }
+  html += '</div>';
+  wrap.className = 'keys full' + (black ? ' with-black' : '') + (n > 14 ? ' tight' : '');
+  wrap.innerHTML = html;
+}
+/* 鍵盤の表示位置：指定した高さが真ん中に来るよう横スクロール */
+function scrollKeysTo(midi, smooth = false) {
+  const wrap = $('#keys');
+  if (!wrap.classList.contains('full')) return;
+  const el = wrap.querySelector(`[data-midi="${midi}"]`) || [...wrap.querySelectorAll('.wkey')].reduce((best, k) => (Math.abs(+k.dataset.midi - midi) < Math.abs(+best.dataset.midi - midi) ? k : best));
+  if (!el) return;
+  const left = el.offsetLeft + el.offsetWidth / 2 - wrap.clientWidth / 2;
+  if (typeof wrap.scrollTo === 'function') wrap.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  else wrap.scrollLeft = Math.max(0, left);
+}
+/* 問題ごとの表示位置：大譜表は上段・下段それぞれの音域の真ん中、それ以外は出題の音域の真ん中 */
+function scrollKeysForPart(smooth) {
+  if (!session || !session.keyRange) return;
+  const part = cur();
+  const mid = part && session.clefMid[part.clef] != null ? session.clefMid[part.clef] : session.clefMid.all;
+  scrollKeysTo(mid, smooth);
+}
+function keyMidiEls(m) { return $$(`#keys [data-midi="${m}"]`); }
+
+function buildKeys(black = session ? session.black : useBlackKeys(), range = session ? session.keyRange : null) {
+  if (range) return buildFullKeys(black, range);
+  const wrap = $('#keys');
+  wrap.className = 'keys';
   const sub = settings.nameStyle === 'solfege' ? 'letter' : 'solfege';
   let html = '';
   for (let i = 0; i < 7; i++) {
@@ -649,12 +698,40 @@ function buildKeys(black = session ? session.black : useBlackKeys()) {
   wrap.innerHTML = html;
 }
 function keyEls(pc) { return $$(`#keys [data-pc="${pc}"]`); }
+function tapKey(b) {
+  piano.unlock();
+  if (b.dataset.midi && session && session.keyRange && cur()) {
+    const m = +b.dataset.midi;
+    const j = judgeKey(m, cur().note, true);
+    answer(j.pc, 'tap', { pressed: m, ok: j.ok, octaveOff: j.octaveOff });
+  } else {
+    answer(+b.dataset.pc, 'tap');
+  }
+}
+let touchKey = null;
 $('#keys').addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-pc]');
   if (!b || !b.matches('button')) return;
+  if (b.dataset.midi && e.pointerType === 'touch') {
+    // 横スクロールのための指の動きでは答えない
+    touchKey = { b, x: e.clientX, y: e.clientY, id: e.pointerId };
+    b.classList.add('press');
+    return;
+  }
   e.preventDefault();
-  piano.unlock();
-  answer(+b.dataset.pc, 'tap');
+  tapKey(b);
+});
+const endTouch = () => { if (touchKey) touchKey.b.classList.remove('press'); touchKey = null; };
+$('#keys').addEventListener('pointermove', e => {
+  if (touchKey && touchKey.id === e.pointerId && Math.hypot(e.clientX - touchKey.x, e.clientY - touchKey.y) > 10) endTouch();
+});
+$('#keys').addEventListener('pointercancel', endTouch);
+$('#keys').addEventListener('scroll', endTouch, { passive: true });
+$('#keys').addEventListener('pointerup', e => {
+  if (!touchKey || touchKey.id !== e.pointerId) return;
+  const b = touchKey.b;
+  endTouch();
+  tapKey(b);
 });
 // pointer イベントのない古い端末向け
 $('#keys').addEventListener('click', e => {
@@ -713,7 +790,10 @@ async function startSession(over = {}) {
     history: [], answers: [], done: 0, combo: 0, q: null, startT: 0, locked: true, timer: null,
     weak: !!over.weak, token: 0, replays: 0, ta: over.ta || null, over,
   };
-  buildKeys(black);
+  session.keyRange = settings.keyRange !== 'octave' ? K.rangeOfPool(pool) : null;
+  const avg = list => (list.length ? Math.round(list.reduce((s, p) => s + T.midiOf(p.note), 0) / list.length) : null);
+  session.clefMid = { all: avg(pool), treble: avg(pool.filter(p => p.clef === 'treble')), bass: avg(pool.filter(p => p.clef === 'bass')) };
+  buildKeys(black, session.keyRange);
   show('play');
   $('#staff').classList.toggle('hidden', mode === 'hear');
   $('#listen').classList.toggle('hidden', mode !== 'hear');
@@ -786,6 +866,7 @@ function nextQuestion() {
   $('#sheet').classList.remove('ok', 'ng');
   $('#feedback').innerHTML = keyHeader();
   session.replays = 0;
+  scrollKeysForPart(session.done > 0);
   const mode = session.mode;
   if (mode !== 'hear') drawCurrent();
   $('#btnReplay').classList.toggle('hidden', mode === 'see');
@@ -950,7 +1031,7 @@ function pressedText(input, extra) {
 
 midi.onNote = m => {
   if (!session || !session.midi || !$('#play').classList.contains('on')) return;
-  keyEls(m % 12).forEach(k => { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 150); });
+  (keyMidiEls(m).length ? keyMidiEls(m) : keyEls(m % 12)).forEach(k => { k.classList.add('press'); setTimeout(() => k.classList.remove('press'), 150); });
   if (session.locked || !cur()) return;
   const j = judgeKey(m, cur().note, settings.midiStrict !== false);
   answer(j.pc, 'midi', { pressed: m, ok: j.ok, octaveOff: j.octaveOff });
@@ -993,7 +1074,7 @@ function answer(pc, input, extra = {}) {
   const target = T.pitchClass(part.note);
   const ok = extra.ok !== undefined ? extra.ok : pc === target;
   const rec = baseRecord(part, pc, ok, input);
-  if (input === 'midi') rec.pm = extra.pressed;
+  if ((input === 'midi' || input === 'tap') && extra.pressed != null) rec.pm = extra.pressed;
   if (input === 'voice') { rec.v = 'ok'; rec.heard = String(extra.heard || '').slice(0, 40); }
   if (session.voice) setMic('', input === 'voice' ? `「${extra.heard}」` : '…');
   if (session.replays) rec.rp = session.replays;
@@ -1011,7 +1092,8 @@ function answer(pc, input, extra = {}) {
   resetKeys();
   if (ok) {
     session.combo++;
-    if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ok'));
+    if (session.keyRange) keyMidiEls(extra.pressed != null ? extra.pressed : T.midiOf(part.note)).forEach(k => k.classList.add('ok'));
+    else if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ok'));
     $('#sheet').classList.add('ok');
     $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${info}${pressedText(input, extra)}</small>`;
     session.misses = 0;
@@ -1034,8 +1116,15 @@ function answer(pc, input, extra = {}) {
       $('#comboText').innerHTML = gcIcon() + '<span></span>';
       $('#comboText span').textContent = l.text;
     }
-    if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ng'));
-    keyEls(target).forEach(k => k.classList.add('hint'));
+    if (session.keyRange) {
+      if (extra.pressed != null) keyMidiEls(extra.pressed).forEach(k => k.classList.add('ng'));
+      const t = T.midiOf(part.note);
+      keyMidiEls(t).forEach(k => k.classList.add('hint'));
+      scrollKeysTo(t, true);  // 正解の鍵盤が見えるように
+    } else {
+      if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ng'));
+      keyEls(target).forEach(k => k.classList.add('hint'));
+    }
     $('#sheet').classList.add('ng');
     const octMsg = extra.octaveOff ? '<small>鍵盤の音名は合っています。オクターブがちがいます</small>' : '';
     $('#feedback').innerHTML = `<span class="ng">正解は <span class="ans">${right}</span>（${T.toId(part.note)}）</span>${octMsg}<small>${info}${pressedText(input, extra)}</small>`;
@@ -1052,6 +1141,7 @@ function answer(pc, input, extra = {}) {
       resetKeys();
       $('#sheet').classList.remove('ok', 'ng');
       $('#feedback').innerHTML = keyHeader();
+      scrollKeysForPart(true);
       session.startT = performance.now();
       session.locked = false;
       if (session.voice) listen(session.token);
