@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612191445">
+<link rel="stylesheet" href="css/style.css?v=202612191450">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612191445"></script>
+<script type="module" src="js/app.js?v=202612191450"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -58,7 +58,10 @@
       <button class="chip" data-score="bass"><span class="clef-ico">&#xE062;</span>ヘ音記号</button>
       <button class="chip" data-score="grand"><span class="clef-ico">&#xE050;&#xE062;</span>大譜表</button>
     </div>
+    <button class="btn-ta" id="btnTA"><span>⏱ タイムアタック（1分）</span><small id="taBest" class="num"></small></button>
   </section>
+
+  <section class="card reco" id="recoHome" hidden></section>
 
 
   <p class="whisper" id="whisper"></p>
@@ -107,7 +110,8 @@
 <!-- ================= 結果 ================= -->
 <main id="result" class="screen">
   <section class="card result-card">
-    <div class="label">きょうの1曲、おつかれさま。</div>
+    <div class="label" id="resLabel">きょうの1曲、おつかれさま。</div>
+    <p class="ta-result" id="resTA" hidden></p>
     <div class="result-big"><b id="resRate" class="num">0</b><span>%</span></div>
     <div class="result-grid">
       <div><span class="label">正解</span><b id="resCorrect" class="num">0</b></div>
@@ -116,6 +120,7 @@
     </div>
     <p class="result-msg" id="resMsg"></p>
     <div id="resMistakes" class="mistakes"></div>
+    <div class="reco" id="recoRes" hidden></div>
     <div class="result-actions">
       <button class="btn-primary" id="btnAgain">もう一度</button>
       <button class="btn-ghost" id="btnRetryMiss">まちがえた音だけ</button>

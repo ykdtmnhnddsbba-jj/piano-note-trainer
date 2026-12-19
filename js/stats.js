@@ -1,7 +1,7 @@
 /* 成績の集計（画面に依存しない。test/stats.test.mjs で検証） */
-import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612191445';
-import { addDays, localDate } from './store.js?v=202612191445';
-import { noteStats } from './quiz.js?v=202612191445';
+import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612191450';
+import { addDays, localDate } from './store.js?v=202612191450';
+import { noteStats } from './quiz.js?v=202612191450';
 
 const valid = list => list.filter(a => a.v !== 'fail');
 
@@ -100,4 +100,84 @@ export function weakRanking(answers, limit = 6) {
   return [...by.values()].filter(s => s.tot >= 3 && s.ng > 0)
     .sort((a, b) => b.ng / b.tot - a.ng / a.tot || b.tot - a.tot || midiOf(parseNote(a.n)) - midiOf(parseNote(b.n)))
     .slice(0, limit);
+}
+
+/* ===================== タイムアタック ===================== */
+
+/* 練習の設定をまとめた文字列（自己ベストは同じ設定どうしで比べる） */
+export function configKey(cfg) {
+  const score = cfg.mode === 'hear' ? 'ear' : (cfg.level === 'advanced' ? 'grand' : cfg.score);
+  return [cfg.mode === 'voice' ? 'see' : cfg.mode, score, cfg.level, cfg.accidentals || 'none', cfg.mode === 'hear' ? 0 : (cfg.keySig || 0), cfg.dual && score === 'grand' ? 1 : 0].join('|');
+}
+
+/* 1回ぶん（ta = 開始時刻のID）ごとの正解数を集計して、設定ごとの自己ベスト */
+export function taRuns(answers) {
+  const runs = new Map();
+  for (const a of answers) {
+    if (!a.ta) continue;
+    let r = runs.get(a.ta);
+    if (!r) runs.set(a.ta, (r = { id: a.ta, tk: a.tk, d: a.d, correct: 0, total: 0 }));
+    if (a.v === 'fail') continue;
+    r.total++;
+    if (a.ok) r.correct++;
+  }
+  return [...runs.values()];
+}
+
+export function taBests(answers) {
+  const best = new Map();
+  for (const r of taRuns(answers)) {
+    const b = best.get(r.tk);
+    if (!b || r.correct > b.correct) best.set(r.tk, { ...r, runs: (b ? b.runs : 0) + 1 });
+    else b.runs++;
+  }
+  return best;
+}
+
+/* ===================== 難易度のおすすめ ===================== */
+
+export const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced', 'expert'];
+const LV_NAME = { beginner: '初級', intermediate: '中級', advanced: '上級', expert: '発展' };
+
+/* いまの設定での最近の成績から、次の段階を提案する（押しつけない。提案だけ）
+ * 戻り値：{ id, kind: 'up' | 'down' | 'weak', text, apply: { 設定の変更 } } か null */
+export function recommend(answers, s, { need = 40 } = {}) {
+  const ear = s.mode === 'hear';
+  const grand = s.level === 'advanced' || s.score === 'grand';
+  const since = s.recoSince || 0;
+  const list = answers.filter(a => a.v !== 'fail' && !a.ta && (a.t || 0) >= since && a.lv === s.level && (a.m || 'see') !== 'hear' === !ear &&
+    (ear ? a.c === 'ear' : grand ? a.l === 'grand' : a.c === s.score && a.l !== 'grand') &&
+    (a.sh ? 1 : 0) <= ((s.accidentals || 'none') !== 'none' ? 1 : 0)).slice(-need);
+  if (list.length < Math.min(30, need)) return null;
+  const ok = list.filter(a => a.ok).length / list.length;
+  const times = list.filter(a => a.ok && a.i !== 'voice' && a.i !== 'midi').map(a => a.ms);
+  const avg = times.length ? times.reduce((x, y) => x + y, 0) / times.length : null;
+  const pct = Math.round(ok * 100);
+  const idx = LEVEL_ORDER.indexOf(s.level);
+  if (list.length >= need && ok >= 0.92 && (avg === null || avg <= 2200)) {
+    const head = `最近の${list.length}問は正解率${pct}%${avg ? `・平均${(avg / 1000).toFixed(1)}秒` : ''}。`;
+    if (idx >= 0 && idx < LEVEL_ORDER.length - 1) {
+      const next = LEVEL_ORDER[idx + 1];
+      const apply = { level: next };
+      if (next === 'advanced' && !ear) apply.score = 'grand';
+      return { id: `up:${s.level}:${s.score}:${s.mode}`, kind: 'up', text: `${head}そろそろ${LV_NAME[next]}に挑戦してみませんか？`, label: `${LV_NAME[next]}にする`, apply };
+    }
+    if ((s.accidentals || 'none') === 'none') {
+      return { id: `up:acc:${s.mode}`, kind: 'up', text: `${head}♯・♭のついた音にも挑戦してみませんか？`, label: '♯・♭を入れる', apply: { accidentals: 'sf' } };
+    }
+    if (!ear && (s.keySig || 0) < 7) {
+      const k = (s.keySig || 0) === 0 ? 2 : s.keySig === 2 ? 4 : 7;
+      return { id: `up:key:${k}`, kind: 'up', text: `${head}調号を${k}つまでに増やしてみませんか？`, label: `調号${k}つまで`, apply: { keySig: k } };
+    }
+    return null;
+  }
+  if (ok < 0.6) {
+    const head = `最近の${list.length}問は正解率${pct}%。`;
+    if (idx > 0) {
+      const prev = LEVEL_ORDER[idx - 1];
+      return { id: `down:${s.level}:${s.mode}`, kind: 'down', text: `${head}${LV_NAME[prev]}で読みを固めてから戻るのもおすすめです。`, label: `${LV_NAME[prev]}にする`, apply: { level: prev } };
+    }
+    return { id: `weak:${s.level}:${s.mode}`, kind: 'weak', text: `${head}まちがえやすい音を「苦手克服」で集中して練習してみませんか？`, label: '苦手克服をはじめる', apply: null };
+  }
+  return null;
 }

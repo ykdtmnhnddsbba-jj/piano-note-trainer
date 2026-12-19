@@ -1,13 +1,13 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612191445';
-import * as Q from './quiz.js?v=202612191445';
-import * as S from './store.js?v=202612191445';
-import { renderQuestion, viewFor } from './staff.js?v=202612191445';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612191445';
-import * as ST from './stats.js?v=202612191445';
-import { DriveSync } from './sync.js?v=202612191445';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191445';
-import { Piano } from './audio.js?v=202612191445';
+import * as T from './theory.js?v=202612191450';
+import * as Q from './quiz.js?v=202612191450';
+import * as S from './store.js?v=202612191450';
+import { renderQuestion, viewFor } from './staff.js?v=202612191450';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612191450';
+import * as ST from './stats.js?v=202612191450';
+import { DriveSync } from './sync.js?v=202612191450';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612191450';
+import { Piano } from './audio.js?v=202612191450';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -102,7 +102,14 @@ $$('.sheet-overlay').forEach(o => {
   o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) o.hidden = true; });
 });
 
-function persistSettings() { S.saveSettings(settings); if (typeof drive !== 'undefined') drive.schedule(); }
+function recoSig(x) { return [x.mode, x.level === 'advanced' ? 'grand' : x.score, x.level, x.accidentals || 'none', x.keySig || 0].join('|'); }
+function persistSettings() {
+  const sig = recoSig(settings);
+  if (settings.recoSig === undefined) settings.recoSig = sig;
+  else if (settings.recoSig !== sig) { settings.recoSig = sig; settings.recoSince = Date.now(); }
+  S.saveSettings(settings);
+  if (typeof drive !== 'undefined') drive.schedule();
+}
 
 const CLEF_SHORT = { treble: 'ト', bass: 'ヘ', ear: '耳' };
 function fmtSec(ms) { return ms == null ? '-' : (ms / 1000).toFixed(1) + '秒'; }
@@ -190,6 +197,44 @@ function renderHome() {
   $('#presetText').textContent = presetText();
   $$('.quick .chip').forEach(b => b.classList.toggle('on', b.dataset.score === (settings.level === 'advanced' ? 'grand' : settings.score)));
   $('#whisper').textContent = whisper();
+  const best = ST.taBests(answers).get(ST.configKey(sessionConfig()));
+  $('#taBest').textContent = best ? `自己ベスト ${best.correct}問` : 'いまの設定で何問読める？';
+  renderReco($('#recoHome'), true);
+}
+
+/* ---------------- 難易度のおすすめ（提案だけ） ---------------- */
+const K_RECO = 'pnt_reco_dismiss_v1';
+function recoDismissed() { try { return JSON.parse(localStorage.getItem(K_RECO)) || {}; } catch { return {}; } }
+function currentReco() {
+  if (settings.level === 'custom') return null;
+  const r = ST.recommend(answers, settings);
+  if (!r) return null;
+  const until = recoDismissed()[r.id];
+  return until && until > Date.now() ? null : r;
+}
+function renderReco(el, card) {
+  const r = currentReco();
+  el.hidden = !r;
+  if (!r) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="reco-head">おすすめ</div><p></p>
+    <div class="reco-actions"><button class="btn-primary" data-act="yes"></button><button class="btn-ghost" data-act="later">あとで</button></div>`;
+  el.querySelector('p').textContent = r.text;
+  el.querySelector('[data-act="yes"]').textContent = r.label;
+  el.querySelector('[data-act="later"]').onclick = () => {
+    const d = recoDismissed();
+    d[r.id] = Date.now() + 3 * 86400000;
+    localStorage.setItem(K_RECO, JSON.stringify(d));
+    renderHome();
+    if (!card) el.hidden = true;
+  };
+  el.querySelector('[data-act="yes"]').onclick = () => {
+    if (!r.apply) { show('home'); startWeak(); return; }
+    Object.assign(settings, r.apply);
+    persistSettings();
+    renderHome();
+    if (!card) { el.hidden = true; show('home'); }
+    toast(`次から「${presetText()}」で練習します`, 3500);
+  };
 }
 
 $$('.quick .chip').forEach(b => b.addEventListener('click', () => {
@@ -199,6 +244,7 @@ $$('.quick .chip').forEach(b => b.addEventListener('click', () => {
   renderHome();
 }));
 $('#btnStart').addEventListener('click', () => startSession());
+$('#btnTA').addEventListener('click', () => startTimeAttack());
 $('#btnSetup').addEventListener('click', () => { renderSetup(); openSheet('#setupOverlay'); });
 $('#btnStats').addEventListener('click', () => { renderStats(); openSheet('#statsOverlay'); });
 $('#btnSettings').addEventListener('click', () => { renderSettings(); openSheet('#settingsOverlay'); });
@@ -407,6 +453,13 @@ function masterySvg(keys) {
     <text x="${(keys.findIndex(k => k.id === 'C4') + 0.5) * kw}" y="${H + 9}" text-anchor="middle" style="font-size:6px">中央のド</text></svg>`;
 }
 
+function taStatsHtml() {
+  const bests = [...ST.taBests(answers).values()].sort((a, b) => b.correct - a.correct);
+  if (!bests.length) return '';
+  return `<div class="field"><div class="label">タイムアタックの自己ベスト（1分）</div>
+    <table class="ta-table">${bests.map(b => `<tr><td>${taLabel(b.tk)}</td><td class="num"><b>${b.correct}問</b></td><td class="num">${b.runs}回挑戦・${b.d}</td></tr>`).join('')}</table></div>`;
+}
+
 function renderStats() {
   const o = ST.overall(answers);
   if (!o.total) {
@@ -444,6 +497,7 @@ function renderStats() {
       ${modes.map(m => `<tr><td>${m.label}</td><td class="num">${m.total}</td><td class="num">${pct(m.rate)}</td><td class="num">${fmtSec(m.avgMs)}</td></tr>`).join('')}
       </table>
     </div>
+    ${taStatsHtml()}
     <div class="field"><div class="label">苦手な音（3回以上出た音のまちがえ率）</div>
       <div class="weak-list">${weak.length ? weak.map(s => `
         <div class="weak-row"><span>${CLEF_SHORT[s.c] || ''}・${nm(s.n)}</span><span class="bar"><i style="width:${Math.round(100 * s.ng / s.tot)}%"></i></span><span class="num">${Math.round(100 * s.ng / s.tot)}%</span></div>`).join('') : '<p class="hint">まだ苦手な音はありません。</p>'}
@@ -471,6 +525,29 @@ function startWeak() {
   });
 }
 $('#btnWeak').addEventListener('click', () => startWeak());
+
+/* ---------------- タイムアタック（1分で何問読めるか） ---------------- */
+const TA_MS = 60000;
+function startTimeAttack() {
+  const cfg = sessionConfig();
+  startSession({ ta: { id: 'ta' + Date.now().toString(36), tk: ST.configKey(cfg), end: 0 }, count: 0, stopOnMiss: false });
+}
+function taTick() {
+  if (!session || !session.ta || !session.ta.end) return;
+  const left = Math.max(0, session.ta.end - performance.now());
+  $('#progText').textContent = `残り ${Math.ceil(left / 1000)}秒・${session.answers.filter(a => a.ok).length}問正解`;
+  $('#progBar').style.width = `${(100 * left) / TA_MS}%`;
+  $('#progBar').parentElement.classList.toggle('ta-low', left < 10000);
+  if (left <= 0) { clearInterval(session.ta.iv); finishSession(); }
+}
+const TA_LABEL_MODE = { see: '楽譜', hear: '音だけ', both: '楽譜と音' };
+const TA_LABEL_SCORE = { treble: 'ト音記号', bass: 'ヘ音記号', grand: '大譜表', ear: '' };
+const TA_LABEL_ACC = { none: '', sf: '♯♭', sfn: '♯♭♮' };
+function taLabel(tk) {
+  const [m, sc, lv, acc, ks, du] = String(tk).split('|');
+  return [TA_LABEL_MODE[m], TA_LABEL_SCORE[sc], LEVEL_NAMES[lv], TA_LABEL_ACC[acc], +ks ? `調号${ks}つまで` : '', du === '1' ? '上下同時' : '']
+    .filter(Boolean).join('・');
+}
 
 /* ---------------- 回答ボタン（鍵盤） ---------------- */
 const WHITE_PC = [0, 2, 4, 5, 7, 9, 11];
@@ -561,7 +638,7 @@ async function startSession(over = {}) {
     cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi, black,
     pool, layout, view: ranges ? viewFor(layout, ranges) : null,
     history: [], answers: [], done: 0, combo: 0, q: null, startT: 0, locked: true, timer: null,
-    weak: !!over.weak, token: 0, replays: 0,
+    weak: !!over.weak, token: 0, replays: 0, ta: over.ta || null, over,
   };
   buildKeys(black);
   show('play');
@@ -571,6 +648,7 @@ async function startSession(over = {}) {
   $('#mic').classList.toggle('hidden', !useVoice);
   setMic('', '準備中…');
   $('#midiInd').classList.toggle('hidden', !useMidi);
+  $('#progBar').parentElement.classList.remove('ta-low');
   if (useMidi) connectMidi();
   $('#staff').innerHTML = '<div class="loading">楽譜を準備しています…</div>';
   const waits = [];
@@ -638,10 +716,20 @@ function nextQuestion() {
   const mode = session.mode;
   if (mode !== 'hear') drawCurrent();
   $('#btnReplay').classList.toggle('hidden', mode === 'see');
-  $('#progText').textContent = total ? `${done + 1}/${total}` : `${done + 1}問目`;
-  $('#progBar').style.width = total ? `${(100 * done) / total}%` : `${Math.min(100, done * 2)}%`;
+  if (session.ta) {
+    if (session.ta.end) taTick();
+    else { $('#progText').textContent = '残り 60秒'; $('#progBar').style.width = '100%'; }
+  } else {
+    $('#progText').textContent = total ? `${done + 1}/${total}` : `${done + 1}問目`;
+    $('#progBar').style.width = total ? `${(100 * done) / total}%` : `${Math.min(100, done * 2)}%`;
+  }
   const begin = () => {
     if (!session || session.token !== token) return;
+    if (session.ta && !session.ta.end) {
+      // 最初の問題が出た瞬間から1分
+      session.ta.end = performance.now() + TA_MS;
+      session.ta.iv = setInterval(taTick, 200);
+    }
     session.startT = performance.now();
     session.locked = false;
     if (session.voice) listen(token);
@@ -736,6 +824,7 @@ function baseRecord(part, pc, ok, input) {
   if (session.q.ks && session.q.ks !== 'C') rec.ks = session.q.ks;
   if (part.shown) rec.sh = part.shown;
   if (session.q.parts.length > 1) rec.du = 1;
+  if (session.ta) { rec.ta = session.ta.id; rec.tk = session.ta.tk; }
   return rec;
 }
 
@@ -865,7 +954,9 @@ function answer(pc, input, extra = {}) {
   if (more) q.idx++;
   if (session.mode !== 'hear') drawCurrent();
   const stop = !ok && session.cfg.stopOnMiss;
-  const wait = ok ? (session.mode === 'hear' ? 900 : (info.includes('｜') ? 750 : 450)) : (session.mode === 'hear' ? 1900 : 1500);
+  let wait = ok ? (session.mode === 'hear' ? 900 : (info.includes('｜') ? 750 : 450)) : (session.mode === 'hear' ? 1900 : 1500);
+  if (session.ta) wait = ok ? (session.mode === 'hear' ? 450 : 220) : (session.mode === 'hear' ? 1100 : 700);
+  if (session.ta) $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
   if (more) {
     // 上下同時：続けて下段の音へ（時間は下段の音を答え始めたところから計る）
     session.timer = setTimeout(() => {
@@ -876,7 +967,7 @@ function answer(pc, input, extra = {}) {
       session.startT = performance.now();
       session.locked = false;
       if (session.voice) listen(session.token);
-    }, ok ? 350 : 1200);
+    }, session.ta ? (ok ? 150 : 600) : (ok ? 350 : 1200));
     return;
   }
   session.done++;
@@ -902,6 +993,7 @@ function missLabel(a) {
 
 function finishSession() {
   clearTimeout(session.timer);
+  if (session.ta) clearInterval(session.ta.iv);
   voice.stop();
   const s = Q.summarize(session.answers);
   $('#resRate').textContent = Math.round(s.rate * 100);
@@ -915,7 +1007,20 @@ function finishSession() {
   else msg = '最初はみんなここから。毎日少しずつで、ちゃんと読めるようになります。';
   const today = S.countByDay(answers).get(S.localDate()) || 0;
   if (today >= settings.dailyGoal && today - s.total < settings.dailyGoal) msg += ' 今日の目標、達成です！';
+  const ta = session.ta;
+  $('#resLabel').textContent = ta ? 'タイムアタック、おつかれさま。' : 'きょうの1曲、おつかれさま。';
+  $('#resTA').hidden = !ta;
+  if (ta) {
+    const others = answers.filter(a => a.ta !== ta.id);
+    const prev = ST.taBests(others).get(ta.tk);
+    const full = ta.end && performance.now() >= ta.end - 50;
+    const isNew = full && s.correct > 0 && (!prev || s.correct > prev.correct);
+    const best = Math.max(prev ? prev.correct : 0, s.correct);
+    $('#resTA').innerHTML = `1分で <b class="num">${s.correct}</b> 問正解${isNew ? '<span class="newrec">新記録</span>' : ''}<br><small>${taLabel(ta.tk)}・自己ベスト ${best}問${full ? '' : '（途中でやめた回）'}</small>`;
+    if (isNew && prev) msg = `自己ベストを${s.correct - prev.correct}問更新！ ` + msg;
+  }
   $('#resMsg').textContent = msg;
+  if (ta) $('#recoRes').hidden = true; else renderReco($('#recoRes'), false);
   const seen = new Set();
   const misses = s.mistakes.filter(a => !seen.has(a.c + a.n) && seen.add(a.c + a.n));
   $('#resMistakes').innerHTML = misses.map(a => `<span class="miss">${missLabel(a)}</span>`).join('');
@@ -930,11 +1035,12 @@ function finishSession() {
 $('#btnQuit').addEventListener('click', () => {
   if (!session) return show('home');
   clearTimeout(session.timer);
+  if (session.ta) clearInterval(session.ta.iv);
   voice.stop();
   if (session.answers.some(a => a.v !== 'fail')) finishSession();
   else { session = null; renderHome(); show('home'); }
 });
-$('#btnAgain').addEventListener('click', () => startSession());
+$('#btnAgain').addEventListener('click', () => (session && session.ta ? startTimeAttack() : startSession()));
 $('#btnHome').addEventListener('click', () => { renderHome(); show('home'); });
 $('#btnRetryMiss').addEventListener('click', () => {
   const misses = session && session.lastMisses;
