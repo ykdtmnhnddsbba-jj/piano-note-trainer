@@ -1,0 +1,124 @@
+/* 保存（端末の localStorage）。Google ドライブ同期でも同じ形の JSON を使う。
+ *
+ * 回答記録は「書き足すだけ」。1件ごとに固有の id があるので、別の端末やドライブの記録と
+ * 合わせるときは id の和集合を取るだけでよく、同期で記録が消えることはない。
+ * 同じ github.io の他のサイトと localStorage を共有するため、キーには必ず pnt_ を付ける。
+ */
+
+const K_ANS = 'pnt_answers_v1';
+const K_SET = 'pnt_settings_v1';
+const K_DEV = 'pnt_device';
+
+export const DEFAULT_SETTINGS = {
+  theme: 'night',          // night | retro | pop
+  nameStyle: 'solfege',    // solfege | letter | jp
+  mode: 'see',             // see（楽譜を見て）| hear（音を聴いて）| both（楽譜と音）| voice（楽譜を見て音声）
+  input: 'tap',            // tap | voice
+  score: 'treble',         // treble | bass | grand
+  level: 'beginner',       // beginner | intermediate | advanced | expert | custom
+  custom: { treble: ['D4', 'G5'], bass: ['F2', 'B3'] },
+  count: 20,               // 1回の問題数（0 = 時間無制限で続ける）
+  dailyGoal: 30,
+  autoPlay: true,
+  volume: 0.8,
+  stopOnMiss: false,       // まちがえたら「次へ」を押すまで止める
+  updated_at: '',
+};
+
+const nowIso = () => new Date().toISOString();
+
+function lsGet(k, d) {
+  try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; }
+}
+function lsSet(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+}
+
+export function deviceId() {
+  let d = null;
+  try { d = localStorage.getItem(K_DEV); } catch (e) {}
+  if (!d) {
+    d = Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem(K_DEV, d); } catch (e) {}
+  }
+  return d;
+}
+
+export function loadSettings() {
+  const s = lsGet(K_SET, {});
+  return Object.assign({}, DEFAULT_SETTINGS, s, { custom: Object.assign({}, DEFAULT_SETTINGS.custom, s.custom || {}) });
+}
+
+export function saveSettings(s) {
+  s.updated_at = nowIso();
+  lsSet(K_SET, s);
+}
+
+export function loadAnswers() {
+  const a = lsGet(K_ANS, []);
+  return Array.isArray(a) ? a : [];
+}
+
+export function saveAnswers(list) {
+  return lsSet(K_ANS, list);
+}
+
+let seq = 0;
+export function newAnswerId() {
+  seq = (seq + 1) % 1296;
+  return Date.now().toString(36) + '-' + deviceId() + '-' + seq.toString(36);
+}
+
+/* 端末の日付（YYYY-MM-DD） */
+export function localDate(t = Date.now()) {
+  const d = new Date(t);
+  const p = x => String(x).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+export function addDays(dateStr, n) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return localDate(new Date(y, m - 1, d + n, 12).getTime());
+}
+
+/* 日別の回答数 */
+export function countByDay(answers) {
+  const m = new Map();
+  for (const a of answers) m.set(a.d, (m.get(a.d) || 0) + 1);
+  return m;
+}
+
+/* 連続日数。今日まだ練習していなければ昨日までの連続を数える（今日やれば +1） */
+export function streak(answers, today = localDate()) {
+  const days = countByDay(answers);
+  let d = days.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (days.has(d)) { n++; d = addDays(d, -1); }
+  return { days: n, doneToday: days.has(today) };
+}
+
+/* 和集合で合わせる（同期・読み込み用）。時刻順に並べる */
+export function mergeAnswers(a, b) {
+  const map = new Map();
+  for (const x of a || []) if (x && x.id) map.set(x.id, x);
+  for (const x of b || []) if (x && x.id && !map.has(x.id)) map.set(x.id, x);
+  return [...map.values()].sort((p, q) => (p.t || 0) - (q.t || 0));
+}
+
+export const README =
+  'Piano Note Trainer（ピアノの譜読み・音感トレーニング）の練習記録。' +
+  'answers は1問ごとの記録: id=固有ID, t=回答時刻(ミリ秒), d=日付(YYYY-MM-DD), m=練習モード(see=楽譜を見て/hear=音を聴いて/both=楽譜と音/voice=楽譜を見て音声), ' +
+  'l=譜表(single=1段/grand=大譜表), c=音部記号(treble=ト音記号/bass=ヘ音記号), n=出題した音(国際式。中央のド=C4), ' +
+  'a=回答した音名(0=ド,1=レ,2=ミ,3=ファ,4=ソ,5=ラ,6=シ, -1=回答なし), ok=正解か, ms=回答までの時間(ミリ秒), ' +
+  'i=入力方法(tap=ボタン/key=キーボード/voice=音声), v=音声認識の結果(ok=認識できた/fail=聞き取れなかった), heard=聞き取った言葉, lv=難易度。' +
+  'settings はアプリの設定。このJSONから苦手な音や成長を分析できます。';
+
+export function exportObject(settings, answers) {
+  return { _readme: README, schema_version: 1, exported_at: nowIso(), settings, answers };
+}
+
+export function parseImport(text) {
+  const j = JSON.parse(text);
+  if (!j || !Array.isArray(j.answers)) throw new Error('Piano Note Trainer の記録ファイルではありません');
+  return j;
+}

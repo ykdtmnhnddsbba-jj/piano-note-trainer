@@ -1,0 +1,13 @@
+{
+  "name": "piano-note-trainer",
+  "private": true,
+  "type": "module",
+  "description": "ピアノの譜読み・音感トレーニング（静的サイト。ビルド不要。テスト用の依存だけ）",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "vexflow": "5.12.0"
+  }
+}

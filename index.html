@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Piano Note Trainer｜まいにち譜読み</title>
+<meta name="description" content="五線譜の音符を読む・ピアノの音を聴き分ける、まいにちの譜読み・音感トレーニング">
+<meta name="theme-color" content="#141a2e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
+<script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="bg-deco" aria-hidden="true"></div>
+
+<!-- ================= ホーム ================= -->
+<main id="home" class="screen on">
+  <header class="brand">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i>♪</i></div>
+    <div>
+      <h1>Piano Note Trainer</h1>
+      <p class="sub">まいにち、すこしずつ譜読み。</p>
+    </div>
+  </header>
+
+  <section class="card today">
+    <div class="today-top">
+      <div>
+        <div class="label">今日の練習</div>
+        <div class="goal"><b id="todayCount" class="num">0</b><span> / <span id="goalCount" class="num">30</span> 問</span></div>
+      </div>
+      <div class="ring" id="goalRing" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="ring-bg"/><circle cx="22" cy="22" r="18" class="ring-fg" id="ringFg"/></svg><span id="ringPct" class="num">0%</span></div>
+    </div>
+    <div class="streak">
+      <div class="streak-keys" id="streakKeys" aria-label="この1週間の練習"></div>
+      <div class="streak-text" id="streakText"></div>
+    </div>
+    <button class="btn-start" id="btnStart">
+      <span class="btn-start-main">練習をはじめる</span>
+      <span class="btn-start-sub" id="presetText">ト音記号・初級・20問</span>
+    </button>
+    <div class="quick" role="group" aria-label="譜表をえらぶ">
+      <button class="chip" data-score="treble"><span class="clef-ico">&#xE050;</span>ト音記号</button>
+      <button class="chip" data-score="bass"><span class="clef-ico">&#xE062;</span>ヘ音記号</button>
+      <button class="chip" data-score="grand"><span class="clef-ico">&#xE050;&#xE062;</span>大譜表</button>
+    </div>
+  </section>
+
+  <nav class="menu">
+    <button class="menu-item" id="btnSetup"><span class="mi-ico">♩</span><span>練習の設定</span></button>
+    <button class="menu-item" id="btnStats"><span class="mi-ico">♬</span><span>成績</span></button>
+    <button class="menu-item" id="btnSettings"><span class="mi-ico">⚙</span><span>設定</span></button>
+  </nav>
+
+  <p class="whisper" id="whisper"></p>
+  <footer class="foot"><button class="linkish" id="btnAbout">このアプリについて</button></footer>
+</main>
+
+<!-- ================= 練習 ================= -->
+<main id="play" class="screen" aria-live="polite">
+  <div class="play-top">
+    <button class="icon-btn" id="btnQuit" aria-label="練習をやめる">✕</button>
+    <div class="progress"><div class="progress-bar" id="progBar"></div></div>
+    <div class="play-meta"><span id="progText" class="num">1/20</span><span id="comboText" class="combo"></span></div>
+  </div>
+
+  <div class="stand">
+    <div class="sheet" id="sheet">
+      <div class="staff" id="staff"></div>
+      <div class="sheet-msg" id="sheetMsg"></div>
+    </div>
+    <div class="feedback" id="feedback">&nbsp;</div>
+  </div>
+
+  <div class="keys-wrap">
+    <div class="keys" id="keys" role="group" aria-label="音名をえらぶ"></div>
+    <button class="btn-next hidden" id="btnNext">次へ</button>
+  </div>
+</main>
+
+<!-- ================= 結果 ================= -->
+<main id="result" class="screen">
+  <section class="card result-card">
+    <div class="label">きょうの1曲、おつかれさま。</div>
+    <div class="result-big"><b id="resRate" class="num">0</b><span>%</span></div>
+    <div class="result-grid">
+      <div><span class="label">正解</span><b id="resCorrect" class="num">0</b></div>
+      <div><span class="label">平均</span><b id="resTime" class="num">-</b></div>
+      <div><span class="label">最高連続</span><b id="resCombo" class="num">0</b></div>
+    </div>
+    <p class="result-msg" id="resMsg"></p>
+    <div id="resMistakes" class="mistakes"></div>
+    <div class="result-actions">
+      <button class="btn-primary" id="btnAgain">もう一度</button>
+      <button class="btn-ghost" id="btnRetryMiss">まちがえた音だけ</button>
+      <button class="btn-ghost" id="btnHome">ホームへ</button>
+    </div>
+  </section>
+</main>
+
+<!-- ================= 練習の設定（シート） ================= -->
+<div class="sheet-overlay" id="setupOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <header class="panel-head"><h2 id="setupTitle">練習の設定</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <div class="field">
+      <div class="label">モード</div>
+      <div class="seg wrap" id="segMode">
+        <button data-v="see">楽譜を見て答える</button>
+        <button data-v="hear" disabled title="次の更新で追加">音を聴いて答える<small>準備中</small></button>
+        <button data-v="both" disabled title="次の更新で追加">楽譜と音を同時に<small>準備中</small></button>
+        <button data-v="voice" disabled title="次の更新で追加">楽譜を見て声で答える<small>準備中</small></button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">譜表</div>
+      <div class="seg" id="segScore">
+        <button data-v="treble">ト音記号</button><button data-v="bass">ヘ音記号</button><button data-v="grand">大譜表</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">難易度</div>
+      <div class="seg wrap" id="segLevel">
+        <button data-v="beginner">初級</button><button data-v="intermediate">中級</button><button data-v="advanced">上級</button><button data-v="expert">発展</button><button data-v="custom">音域を指定</button>
+      </div>
+      <p class="hint" id="levelHint"></p>
+      <div class="custom-range" id="customRange" hidden>
+        <div class="cr-row" data-clef="treble"><span>ト音記号</span><select data-end="0"></select><span>〜</span><select data-end="1"></select></div>
+        <div class="cr-row" data-clef="bass"><span>ヘ音記号</span><select data-end="0"></select><span>〜</span><select data-end="1"></select></div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">問題数</div>
+      <div class="seg" id="segCount">
+        <button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button><button data-v="50">50</button><button data-v="0">エンドレス</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="switch"><input type="checkbox" id="chkStopMiss"><span>まちがえたら止まって確認する</span></label>
+    </div>
+    <button class="btn-primary block" id="btnSetupStart">この設定ではじめる</button>
+  </section>
+</div>
+
+<!-- ================= 成績（簡易） ================= -->
+<div class="sheet-overlay" id="statsOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <header class="panel-head"><h2 id="statsTitle">成績</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <div id="statsBody"></div>
+  </section>
+</div>
+
+<!-- ================= 設定 ================= -->
+<div class="sheet-overlay" id="settingsOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="panel-head"><h2 id="settingsTitle">設定</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <div class="field">
+      <div class="label">テーマ</div>
+      <div class="themes" id="themePick">
+        <button data-v="night"><span class="sw sw-night"></span><b>夜更けの鍵盤</b><small>深い藍と街灯の琥珀</small></button>
+        <button data-v="retro"><span class="sw sw-retro"></span><b>レトロ喫茶</b><small>クリームと煉瓦色</small></button>
+        <button data-v="pop"><span class="sw sw-pop"></span><b>ポップ鍵盤</b><small>ミントとピンク</small></button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="label">音名の表示</div>
+      <div class="seg" id="segName"><button data-v="solfege">ドレミ</button><button data-v="letter">CDE</button><button data-v="jp">ハニホ</button></div>
+    </div>
+    <div class="field">
+      <div class="label">1日の目標</div>
+      <div class="seg" id="segGoal"><button data-v="10">10問</button><button data-v="30">30問</button><button data-v="50">50問</button><button data-v="100">100問</button></div>
+    </div>
+    <div class="field">
+      <div class="label">記録</div>
+      <div class="row-btns">
+        <button class="btn-ghost" id="btnExport">書き出し（JSON）</button>
+        <label class="btn-ghost file-btn">読み込み<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hint">Google ドライブとの同期は次の更新で追加します。それまでは書き出しで記録を残せます。</p>
+    </div>
+  </section>
+</div>
+
+<!-- ================= このアプリについて ================= -->
+<div class="sheet-overlay" id="aboutOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <header class="panel-head"><h2 id="aboutTitle">このアプリについて</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <div class="about">
+      <p>五線譜の音符を見て音名を答える練習で、楽譜を見た瞬間に音が分かるようにするためのアプリです。</p>
+      <p>キーボードでも答えられます：<b>1〜7</b> がド〜シ、<b>C D E F G A B</b> もそれぞれの音名です。</p>
+      <p>音の呼び方は国際式です（中央のド＝C4）。</p>
+      <h3>クレジット</h3>
+      <ul>
+        <li>楽譜描画：VexFlow（MIT License）</li>
+        <li>楽譜フォント：Bravura（SIL Open Font License）</li>
+        <li>文字：Zen Maru Gothic、DotGothic16（SIL Open Font License）</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>
