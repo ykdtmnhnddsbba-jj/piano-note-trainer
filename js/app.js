@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200357';
-import * as Q from './quiz.js?v=202612200357';
-import * as S from './store.js?v=202612200357';
-import { renderQuestion, viewFor } from './staff.js?v=202612200357';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200357';
-import * as ST from './stats.js?v=202612200357';
-import { DriveSync } from './sync.js?v=202612200357';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200357';
-import * as G from './gachan.js?v=202612200357';
-import * as QU from './quest.js?v=202612200357';
-import { LINES } from './gachan-lines.js?v=202612200357';
-import * as K from './keyboard.js?v=202612200357';
-import { PianoMic, micSupported } from './mic.js?v=202612200357';
-import { Piano } from './audio.js?v=202612200357';
+import * as T from './theory.js?v=202612200811';
+import * as Q from './quiz.js?v=202612200811';
+import * as S from './store.js?v=202612200811';
+import { renderQuestion, viewFor } from './staff.js?v=202612200811';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200811';
+import * as ST from './stats.js?v=202612200811';
+import { DriveSync } from './sync.js?v=202612200811';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200811';
+import * as G from './gachan.js?v=202612200811';
+import * as QU from './quest.js?v=202612200811';
+import { LINES } from './gachan-lines.js?v=202612200811';
+import * as K from './keyboard.js?v=202612200811';
+import { PianoMic, micSupported } from './mic.js?v=202612200811';
+import { Piano } from './audio.js?v=202612200811';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1079,16 +1079,20 @@ function cur() {
   return session && session.q ? session.q.parts[session.q.idx] : null;
 }
 
+const NOTE_OK = '#23955a', NOTE_NG = '#d6363c', NOTE_NOW = '#2b6fe0';
 function drawCurrent() {
   const q = session.q;
   const ink = cssVar('--paper-ink') || '#222';
   const pending = 'color-mix(in srgb, ' + ink + ' 35%, transparent)';
+  // 譜面の紙はどのテーマでも明るいので、色はテーマによらず固定：正解＝緑、まちがい＝赤、いま答える音＝青（うしろに丸）
+  const seq = q.type === 'melody' || q.arp;
   const notes = q.parts.map((p, i) => ({
-    clef: p.clef, note: p.note, shown: p.shown,
-    color: p.result === true ? cssVar('--ok') : p.result === false ? cssVar('--ng')
-      : q.type === 'melody' || q.arp ? (i === q.idx ? cssVar('--accent') || '#e08a2e' : ink)
+    clef: p.clef, note: p.note, shown: p.shown, dur: p.dur,
+    color: p.result === true ? NOTE_OK : p.result === false ? NOTE_NG
+      : seq ? (i === q.idx ? NOTE_NOW : ink)
       : q.type === 'chord' ? ink
       : (q.parts.length > 1 && i !== q.idx ? pending : ink),
+    halo: seq && p.result === undefined && i === q.idx ? 'rgba(43, 111, 224, .2)' : null,
   }));
   renderQuestion(window.VexFlow, $('#staff'), {
     layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, kind: q.arp ? 'melody' : q.type, keySig: q.ks, view: session.view, ink,

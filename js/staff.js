@@ -11,7 +11,7 @@
  *   opts.keySig : 調号（'G'、'Bb' など。'C' か省略で調号なし）
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612200357';
+import { vexKey } from './theory.js?v=202612200811';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
@@ -106,6 +106,19 @@ export function renderQuestion(VF, el, opts) {
     const startX = stave.getNoteStartX(), endX = stave.getNoteEndX();
     new Formatter().joinVoices([voice]).format([voice], Math.max(40, endX - startX - 18));
     if (opts.kind === 'chord') { const tc = tickables[0].getTickContext(); if (tc) tc.setX((endX - startX) * 0.42); }
+    // いま答える音符のうしろに、うすい丸（まちがえた音符・正解の音符とひと目で分かるように）
+    if (opts.kind === 'melody') opts.notes.forEach((p, i) => {
+      if (!p.halo) return;
+      try {
+        const t = tickables[i];
+        const x = (t.getNoteHeadBeginX() + t.getNoteHeadEndX()) / 2, y = t.getYs()[0];
+        ctx.save && ctx.save();
+        ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2, false);
+        ctx.setFillStyle(p.halo); ctx.fill();
+        ctx.restore && ctx.restore();
+        ctx.setFillStyle(ink); ctx.setStrokeStyle(ink);
+      } catch (e) { /* 位置が取れないときは丸なし */ }
+    });
     voice.draw(ctx, stave);
     if (opts.kind === 'melody') opts.notes.forEach((p, i) => { p.y = tickables[i].getYs()[0]; });
     else { const ys = tickables[0].getYs(); opts.notes.forEach((p, i) => { p.y = ys[i]; }); }
