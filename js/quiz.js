@@ -3,7 +3,7 @@
  * 練習の設定（譜表・難易度・音域）から「出題候補（pool）」を作り、
  * 過去の成績から重みを付けて次の1問を選ぶ。まちがえた音・遅い音ほど出やすい。
  */
-import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange, diatonicIndex } from './theory.js?v=202612200346';
+import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange, diatonicIndex } from './theory.js?v=202612200357';
 
 /* score: 'treble' | 'bass' | 'grand'。level: LEVELS のキー or 'custom' */
 export function layoutOf(cfg) {
@@ -198,32 +198,84 @@ function clefPools(pool) {
   return by;
 }
 
-/* 短いメロディ：隣の音へ進むことが多く、ときどき3度〜5度とぶ。1つの段の中で */
-export function makeMelody(pool, cfg, { len = 6, stats, history = [], weak = false, rng = Math.random } = {}) {
-  const ks = pickKey(cfg, rng);
-  const by = clefPools(pool);
-  const clefs = Object.keys(by);
-  const first = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, rng });
-  const list = by[first.clef] || by[clefs[0]];
-  let i = Math.max(0, list.findIndex(p => p.key === first.key));
-  const steps = [[1, 30], [-1, 30], [2, 13], [-2, 13], [3, 4], [-3, 4], [4, 2], [-4, 2], [0, 2]];
+/* ===================== メロディと分散和音 =====================
+ * メロディ：曲らしい形（山なり・谷・上り・下り・波）に沿って、上がったり下がったりする。
+ *  - 隣の音へ進むのが半分ほど、3度・4度・5度のとびもまぜる
+ *  - 大きくとんだら、次は反対向きに戻る（歌いやすいメロディの決まり）
+ *  - 同じ向きに4回以上は続けない
+ *  - 調の主音・3度・5度の音から始めて、最後は主音で終わる（終わった感じがする）。最後の音は2分音符 */
+const CONTOURS = {
+  arch: (t) => (t < 0.55 ? 1 : -1),      // 山なり
+  valley: (t) => (t < 0.55 ? -1 : 1),    // 谷
+  rise: () => 1,                         // だんだん上がる
+  fall: () => -1,                        // だんだん下がる
+  wave: (t) => (Math.floor(t * 4) % 2 ? -1 : 1),   // 波
+};
+const MOVES = [[1, 48], [2, 24], [3, 12], [4, 8], [0, 4], [5, 4]];   // 何段動くか（0=同じ音）と出やすさ
+
+function pickW(list, rng) {
+  let r = rng() * list.reduce((s, [, w]) => s + w, 0);
+  for (const [v, w] of list) if ((r -= w) < 0) return v;
+  return list[0][0];
+}
+const degreeOf = (item, tonic) => (((item.note.letter - tonic) % 7) + 7) % 7;   // 調の何番目の音か（0=主音）
+
+export function melodyIndexes(list, len, tonic, rng = Math.random) {
+  const names = Object.keys(CONTOURS);
+  const shape = CONTOURS[names[Math.floor(rng() * names.length)]];
+  const n = list.length;
+  // 始まりの音：主音・3度・5度のうち、段の真ん中あたり（形によって少し上か下）
+  const wantStart = shape(0) > 0 ? 0.35 : 0.65;
+  const starts = list.map((it, k) => k).filter(k => [0, 2, 4].includes(degreeOf(list[k], tonic)));
+  starts.sort((a, b) => Math.abs(a / (n - 1) - wantStart) - Math.abs(b / (n - 1) - wantStart));
+  let i = starts.length ? starts[Math.floor(rng() * Math.min(3, starts.length))] : Math.floor(n / 2);
   const idxs = [i];
-  for (let n = 1; n < len; n++) {
-    let total = steps.reduce((s, [, w]) => s + w, 0), r = rng() * total, d = 1;
-    for (const [st, w] of steps) { if ((r -= w) < 0) { d = st; break; } }
-    let j = i + d;
-    if (j < 0 || j >= list.length) j = i - d;   // はみ出すときは反対向きへ
-    j = Math.max(0, Math.min(list.length - 1, j));
+  let lastMove = 0, run = 0;
+  for (let k = 1; k < len; k++) {
+    const t = k / (len - 1);
+    let d = pickW(MOVES, rng);
+    let dir = shape(t);
+    if (rng() < 0.22) dir = -dir;                         // ときどき形に逆らう
+    if (Math.abs(lastMove) >= 3) { d = 1; dir = -Math.sign(lastMove); }   // 大きくとんだら、反対向きに1歩
+    if (run >= 3 && Math.sign(dir) === Math.sign(lastMove)) dir = -dir;   // 同じ向きは3回まで
+    if (k === len - 1) {
+      // 最後は主音へ。近い主音（4段以内）があればそこへ
+      const tonics = list.map((it, x) => x).filter(x => degreeOf(list[x], tonic) === 0 && Math.abs(x - i) <= 4 && x !== i);
+      if (tonics.length) { tonics.sort((a, b) => Math.abs(a - i) - Math.abs(b - i)); const j = tonics[0]; idxs.push(j); break; }
+    }
+    let j = i + dir * d;
+    if (j < 0 || j >= n) j = i - dir * d;                 // はみ出すなら反対向き
+    j = Math.max(0, Math.min(n - 1, j));
+    const mv = j - i;
+    run = mv === 0 ? run : Math.sign(mv) === Math.sign(lastMove) ? run + 1 : 1;
+    if (mv !== 0) lastMove = mv;
     idxs.push(j);
     i = j;
   }
+  return idxs;
+}
+
+export function makeMelody(pool, cfg, { len = 6, stats, history = [], weak = false, rng = Math.random } = {}) {
+  const ks = pickKey(cfg, rng);
+  const by = clefPools(pool);
+  const clefs = Object.keys(by).filter(c => by[c].length >= 5);
+  const first = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, rng });
+  const list = by[clefs.includes(first.clef) ? first.clef : clefs[0] || first.clef];
+  const tonic = 'CDEFGAB'.indexOf(ks[0]);
+  const idxs = melodyIndexes(list, len, tonic, rng);
   const mcfg = { ...cfg, accProb: 0.18 };   // メロディは臨時記号を少なめに
   const parts = idxs.map(k => ({ ...decorate(list[k], mcfg, ks, rng), src: list[k] }));
+  parts[parts.length - 1].dur = 'h';
   fixBarAccidentals(parts);
   return { ks, type: 'melody', parts };
 }
 
-/* 和音：調の中の三和音（ドミソのように3度ずつ重ねる）。上級・発展は転回形も。下の音から順に並べる */
+/* 和音：調の中の三和音（ドミソのように3度ずつ重ねる。上級・発展は転回形も）。
+ * 縦に重ねず、1音ずつ横に並べた「分散和音」にして、左から順に読む。
+ * 並べ方は、上り・上って下り・アルベルティ（ド・ソ・ミ・ソ）・下り・オクターブ上の主音まで など */
+const ARP = [
+  [[0, 1, 2], 3], [[0, 1, 2, 1], 3], [[0, 2, 1, 2], 3], [[2, 1, 0], 2], [[0, 1, 2, 3], 3], [[0, 1, 2, 3, 2, 1], 2], [[3, 2, 1, 0], 2], [[0, 2, 1, 3], 1],
+];
 export function makeChord(pool, cfg, { rng = Math.random } = {}) {
   const ks = pickKey(cfg, rng);
   const by = clefPools(pool);
@@ -232,10 +284,17 @@ export function makeChord(pool, cfg, { rng = Math.random } = {}) {
   const shapes = [[0, 2, 4]];
   if (cfg.level === 'advanced' || cfg.level === 'expert' || cfg.level === 'custom') shapes.push([0, 2, 5], [0, 3, 5]);  // 第1・第2転回形
   const cands = [];
-  for (const sh of shapes) for (let i = 0; i + sh[2] < list.length; i++) cands.push(sh.map(d => list[i + d]));
-  const pick = cands[Math.floor(rng() * cands.length)];
+  for (const sh of shapes) for (let i = 0; i + sh[2] < list.length; i++) cands.push(sh.map(d => i + d));
+  const tri = cands[Math.floor(rng() * cands.length)];
+  // 4番目の音：いちばん下の音のオクターブ上（入らなければ、いちばん上の音のオクターブ下…も無理なら使わない）
+  const fourth = tri[0] + 7 < list.length ? tri[0] + 7 : null;
+  const pats = ARP.filter(([pat]) => !pat.includes(3) || fourth != null);
+  const pat = pickW(pats, rng);
+  const idxs = pat.map(x => (x === 3 ? fourth : tri[x]));
   const plain = { ...cfg, accidentals: 'none' };
-  return { ks, type: 'chord', parts: pick.map(src => ({ ...decorate(src, plain, ks, rng), src })) };
+  const parts = idxs.map(k => ({ ...decorate(list[k], plain, ks, rng), src: list[k] }));
+  parts[parts.length - 1].dur = 'h';
+  return { ks, type: 'chord', arp: true, parts, chord: tri.map(k => list[k]) };
 }
 
 /* 1問ぶんの問題。dual（大譜表で上下同時）なら上段・下段から1音ずつ、同じ調号で */

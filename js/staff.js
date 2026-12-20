@@ -11,7 +11,7 @@
  *   opts.keySig : 調号（'G'、'Bb' など。'C' か省略で調号なし）
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=202612200346';
+import { vexKey } from './theory.js?v=202612200357';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
@@ -82,7 +82,7 @@ export function renderQuestion(VF, el, opts) {
     const color = p => p.color || opts.noteColor || ink;
     if (opts.kind === 'melody') {
       for (const p of opts.notes) {
-        const sn = new StaveNote({ keys: [vexKey(p.note)], duration: 'q', clef, autoStem: true });
+        const sn = new StaveNote({ keys: [vexKey(p.note)], duration: p.dur || 'q', clef, autoStem: true });
         if (p.shown && Accidental) sn.addModifier(new Accidental(p.shown), 0);
         sn.setStyle({ fillStyle: color(p), strokeStyle: color(p) });
         if (sn.setLedgerLineStyle) sn.setLedgerLineStyle({ strokeStyle: ink, lineWidth: 1.4 });

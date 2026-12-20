@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200346';
-import * as Q from './quiz.js?v=202612200346';
-import * as S from './store.js?v=202612200346';
-import { renderQuestion, viewFor } from './staff.js?v=202612200346';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200346';
-import * as ST from './stats.js?v=202612200346';
-import { DriveSync } from './sync.js?v=202612200346';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200346';
-import * as G from './gachan.js?v=202612200346';
-import * as QU from './quest.js?v=202612200346';
-import { LINES } from './gachan-lines.js?v=202612200346';
-import * as K from './keyboard.js?v=202612200346';
-import { PianoMic, micSupported } from './mic.js?v=202612200346';
-import { Piano } from './audio.js?v=202612200346';
+import * as T from './theory.js?v=202612200357';
+import * as Q from './quiz.js?v=202612200357';
+import * as S from './store.js?v=202612200357';
+import { renderQuestion, viewFor } from './staff.js?v=202612200357';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200357';
+import * as ST from './stats.js?v=202612200357';
+import { DriveSync } from './sync.js?v=202612200357';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200357';
+import * as G from './gachan.js?v=202612200357';
+import * as QU from './quest.js?v=202612200357';
+import { LINES } from './gachan-lines.js?v=202612200357';
+import * as K from './keyboard.js?v=202612200357';
+import { PianoMic, micSupported } from './mic.js?v=202612200357';
+import { Piano } from './audio.js?v=202612200357';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -508,7 +508,7 @@ function afterSetupChange() {
   const qt = settings.qtype || 'single';
   $('#melodyLenRow').hidden = qt !== 'melody';
   $('#qtypeHint').textContent = qt === 'melody' ? '4〜8音のメロディを左から順に読みます。曲の譜読みにいちばん近い練習です。'
-    : qt === 'chord' ? 'ドミソのように縦に重なった3つの音を、どの順でも答えます（上級からは転回形も）。'
+    : qt === 'chord' ? 'ドミソのような和音を、1音ずつ横に並べた形（分散和音）で、左から順に読みます。上がったり下がったり、並べ方はいろいろ（上級からは転回形も）。'
     : '1つずつ音を読みます。';
   $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand' || qt !== 'single');
   $('#wideRow').classList.toggle('dim', qt !== 'single');
@@ -1086,12 +1086,12 @@ function drawCurrent() {
   const notes = q.parts.map((p, i) => ({
     clef: p.clef, note: p.note, shown: p.shown,
     color: p.result === true ? cssVar('--ok') : p.result === false ? cssVar('--ng')
-      : q.type === 'melody' ? (i === q.idx ? cssVar('--accent') || '#e08a2e' : ink)
+      : q.type === 'melody' || q.arp ? (i === q.idx ? cssVar('--accent') || '#e08a2e' : ink)
       : q.type === 'chord' ? ink
       : (q.parts.length > 1 && i !== q.idx ? pending : ink),
   }));
   renderQuestion(window.VexFlow, $('#staff'), {
-    layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, kind: q.type, keySig: q.ks, view: session.view, ink,
+    layout: session.layout, clef: notes[0].clef, note: notes[0].note, notes, kind: q.arp ? 'melody' : q.type, keySig: q.ks, view: session.view, ink,
   });
 }
 
@@ -1164,6 +1164,7 @@ function keyHeader() {
   }
   const done = q.parts.filter(p => p.result !== undefined).length;
   if (q.type === 'melody') bits.push(`メロディ・左から順に（${done + 1}/${q.parts.length}音め）`);
+  else if (q.arp) bits.push(`分散和音・左から順に（${done + 1}/${q.parts.length}音め）`);
   else if (q.type === 'chord') bits.push(`和音・3つの音をどの順でも（あと${q.parts.length - done}つ）`);
   else if (q.parts.length > 1) bits.push(q.idx === 0 ? '上段の音から' : '次は下段の音');
   return bits.length ? `<small>${bits.join('・')}</small>` : '&nbsp;';
@@ -1243,9 +1244,10 @@ function playCurrent(opts = {}) {
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('playing'), 1800);
   const parts = opts.only ? [opts.only] : session.q.parts;
-  if (session.q.type === 'melody' && !opts.only) {
-    // メロディは1音ずつ順に
-    return Promise.all(parts.map((p, i) => new Promise((res, rej) => setTimeout(() => piano.play(T.midiOf(p.note), { ...opts, dur: 0.9, stopOthers: false }).then(res, rej), i * 550)))).then(ts => ts[0]);
+  if ((session.q.type === 'melody' || session.q.arp) && !opts.only) {
+    // メロディ・分散和音は1音ずつ順に（2分音符は長めに）
+    let at = 0;
+    return Promise.all(parts.map(p => { const when = at; at += p.dur === 'h' ? 1100 : 550; return new Promise((res, rej) => setTimeout(() => piano.play(T.midiOf(p.note), { ...opts, dur: p.dur === 'h' ? 1.6 : 0.9, stopOthers: false }).then(res, rej), when)); })).then(ts => ts[0]);
   }
   return Promise.all(parts.map((p, i) => piano.play(T.midiOf(p.note), { ...opts, stopOthers: i === 0 }))).then(ts => ts[0]);
 }
@@ -1376,8 +1378,8 @@ function answer(pc, input, extra = {}) {
   session.locked = true;
   voice.stop();
   const q = session.q;
-  if (q.type === 'chord') {
-    // 和音：押した音が、まだ答えていない音のどれかと合えば、その音の正解
+  if (q.type === 'chord' && !q.arp) {
+    // 和音（縦に重ねた形）：押した音が、まだ答えていない音のどれかと合えば、その音の正解
     const strict = extra.pressed != null && (input === 'tap' ? !!session.keyRange : settings.midiStrict !== false);
     const hit = q.parts.findIndex(p => p.result === undefined && (extra.pressed != null
       ? (strict ? T.midiOf(p.note) === extra.pressed : T.pitchClass(p.note) === ((extra.pressed % 12) + 12) % 12)
