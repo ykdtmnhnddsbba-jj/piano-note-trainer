@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612200003">
+<link rel="stylesheet" href="css/style.css?v=202612200010">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612200003"></script>
+<script type="module" src="js/app.js?v=202612200010"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -39,15 +39,15 @@
 
   <section class="card today">
     <div class="today-top">
-      <div>
+      <div class="today-left">
         <div class="label">今日の練習</div>
-        <div class="goal"><b id="todayCount" class="num">0</b><span> / <span id="goalCount" class="num">30</span> 問</span></div>
+        <div class="goal-row">
+          <div class="goal"><b id="todayCount" class="num">0</b><span> / <span id="goalCount" class="num">30</span> 問</span></div>
+          <div class="streak-keys" id="streakKeys" aria-label="この1週間の練習"></div>
+        </div>
+        <div class="streak-text" id="streakText"></div>
       </div>
       <div class="ring" id="goalRing" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="ring-bg"/><circle cx="22" cy="22" r="18" class="ring-fg" id="ringFg"/></svg><span id="ringPct" class="num">0%</span></div>
-    </div>
-    <div class="streak">
-      <div class="streak-keys" id="streakKeys" aria-label="この1週間の練習"></div>
-      <div class="streak-text" id="streakText"></div>
     </div>
     <button class="btn-start" id="btnStart">
       <span class="btn-start-main">練習をはじめる</span>

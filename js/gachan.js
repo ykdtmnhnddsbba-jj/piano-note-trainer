@@ -100,7 +100,8 @@ export const PAL = {
   p: '#ff8fab', P: '#ffb8c8', n: '#ff6f93', e: '#141a33', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
 };
 /* 左半分を描いて左右対称に広げる。右目の光は左目と同じ向き（左上）にそろえる */
-const M = half => half.map(r => r + [...r].reverse().join('').replace('es', 'se'));
+// 左右反転して全身にする。目のハイライト（s）は両目とも左上にそろえる
+const M = half => half.map(r => r + [...r].reverse().join('').replace(/(e+)s/, 's$1'));
 export const SPRITES = {
   baby: M([
 '.kk.....',
@@ -108,8 +109,8 @@ export const SPRITES = {
 'kppbkbdb',
 'kbbbbbbd',
 'kdbbbbbb',
-'kbbwwbbb',
-'kdbsebbb',
+'kbbsebbb',
+'kdbeebbb',
 'kbbeebbb',
 'kbPPbbww',
 '.kbbbwwn',
@@ -127,11 +128,11 @@ export const SPRITES = {
 'kbbbbbbbbd',
 'kdbbbbbbbb',
 'kbdbbbbbbb',
-'kbbbwwbbbb',
-'kdbbsebbbb',
-'kbbbeebbbb',
-'kbbbeebbww',
-'kdPPbbwwwn',
+'kbbseebbbb',
+'kdbeeebbbb',
+'kbbeeebbbb',
+'kbPPbbbbww',
+'kdbbbbwwwn',
 '.kBbbwwkwk',
 '..kkwwwwkw',
 '..kbbkwwww',
@@ -149,11 +150,11 @@ export const SPRITES = {
 'kbdbbbbbbbbb',
 'kbbdbbbbbbbb',
 'kdbbbbbbbbbb',
-'kbbbbwwbbbbb',
-'kdbbbsebbbbb',
-'kbbbbeebbbbb',
-'kbbbbeebbbww',
-'kdbPPbbwwwwn',
+'kbbbseebbbbb',
+'kdbbeeebbbbb',
+'kbbbeeebbbbb',
+'kbbbeeebbbww',
+'kdPPbbbwwwwn',
 'kBbbbwwwwkwk',
 '.kBbwwwwwwkw',
 '..kkwwwwwwww',

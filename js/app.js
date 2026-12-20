@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200003';
-import * as Q from './quiz.js?v=202612200003';
-import * as S from './store.js?v=202612200003';
-import { renderQuestion, viewFor } from './staff.js?v=202612200003';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200003';
-import * as ST from './stats.js?v=202612200003';
-import { DriveSync } from './sync.js?v=202612200003';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200003';
-import * as G from './gachan.js?v=202612200003';
-import * as QU from './quest.js?v=202612200003';
-import { LINES } from './gachan-lines.js?v=202612200003';
-import * as K from './keyboard.js?v=202612200003';
-import { PianoMic, micSupported } from './mic.js?v=202612200003';
-import { Piano } from './audio.js?v=202612200003';
+import * as T from './theory.js?v=202612200010';
+import * as Q from './quiz.js?v=202612200010';
+import * as S from './store.js?v=202612200010';
+import { renderQuestion, viewFor } from './staff.js?v=202612200010';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200010';
+import * as ST from './stats.js?v=202612200010';
+import { DriveSync } from './sync.js?v=202612200010';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200010';
+import * as G from './gachan.js?v=202612200010';
+import * as QU from './quest.js?v=202612200010';
+import { LINES } from './gachan-lines.js?v=202612200010';
+import * as K from './keyboard.js?v=202612200010';
+import { PianoMic, micSupported } from './mic.js?v=202612200010';
+import { Piano } from './audio.js?v=202612200010';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -207,7 +207,7 @@ function renderHome() {
   let txt;
   if (st.days === 0) txt = '今日から、<b>1</b>日目をはじめよう。';
   else if (st.doneToday) txt = `<b class="num">${st.days}</b>日つづいています。${cnt >= goal ? '今日の目標も達成！' : ''}`;
-  else txt = `<b class="num">${st.days}</b>日つづいています。<br>今日弾けば${st.days + 1}日目。`;
+  else txt = `<b class="num">${st.days}</b>日つづいています。今日弾けば${st.days + 1}日目。`;
   $('#streakText').innerHTML = txt;
 
   $('#presetText').textContent = presetText();

@@ -591,23 +591,25 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .logo i { font-size: 22px; right: 8px; top: 5px; }
 .today { gap: 12px; padding: 14px 16px 16px; }
 .goal { margin-top: 0; }
-.goal b { font-size: 2rem; }
 .ring { width: 54px; height: 54px; }
 .ring span { font-size: .74rem; }
 .btn-start { padding: 13px 14px; }
 .chip { padding: 6px 6px; }
-/* 1週間の鍵盤は小さく、控えめに */
-.streak { gap: 10px; }
-.streak-keys { height: 24px; opacity: .72; }
-.sk { width: 15px; height: 24px; font-size: 8px; padding-bottom: 1px; border-radius: 0 0 3px 3px; }
+/* 1週間の鍵盤：今日の問題数の右に並べる（色はそのまま、光る効果はなし） */
+.today-left { min-width: 0; flex: 1; }
+.goal-row { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.streak-keys { height: 30px; }
+.sk { width: 17px; height: 30px; font-size: 8px; padding-bottom: 2px; border-radius: 0 0 4px 4px; }
 .sk.lit { box-shadow: none; }
-.sk.is-today { outline-width: 1px; outline-offset: -3px; }
-.streak-text { font-size: .78rem; line-height: 1.45; color: var(--ink-soft); }
-.streak-text b { font-size: .95rem; }
+.sk.is-today { outline-width: 1.5px; outline-offset: -3px; }
+.streak-text { font-size: .76rem; line-height: 1.4; color: var(--ink-soft); margin-top: 4px; }
+.streak-text b { font-size: .9rem; }
+.goal { white-space: nowrap; font-size: .9rem; }
+.goal b { font-size: 1.55rem; }
 @media (max-height: 700px) {
   .brand .sub { display: none; }
   .brand { margin-bottom: 8px; }
   .today { gap: 10px; }
-  .goal b { font-size: 1.7rem; }
+  .goal b { font-size: 1.45rem; }
   .ring { width: 46px; height: 46px; }
 }
