@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200011';
-import * as Q from './quiz.js?v=202612200011';
-import * as S from './store.js?v=202612200011';
-import { renderQuestion, viewFor } from './staff.js?v=202612200011';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200011';
-import * as ST from './stats.js?v=202612200011';
-import { DriveSync } from './sync.js?v=202612200011';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200011';
-import * as G from './gachan.js?v=202612200011';
-import * as QU from './quest.js?v=202612200011';
-import { LINES } from './gachan-lines.js?v=202612200011';
-import * as K from './keyboard.js?v=202612200011';
-import { PianoMic, micSupported } from './mic.js?v=202612200011';
-import { Piano } from './audio.js?v=202612200011';
+import * as T from './theory.js?v=202612200020';
+import * as Q from './quiz.js?v=202612200020';
+import * as S from './store.js?v=202612200020';
+import { renderQuestion, viewFor } from './staff.js?v=202612200020';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200020';
+import * as ST from './stats.js?v=202612200020';
+import { DriveSync } from './sync.js?v=202612200020';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200020';
+import * as G from './gachan.js?v=202612200020';
+import * as QU from './quest.js?v=202612200020';
+import { LINES } from './gachan-lines.js?v=202612200020';
+import * as K from './keyboard.js?v=202612200020';
+import { PianoMic, micSupported } from './mic.js?v=202612200020';
+import { Piano } from './audio.js?v=202612200020';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -30,7 +30,7 @@ const midi = new MidiInput();
 
 /* ---------- Google ドライブ同期 ---------- */
 const SYNC_LABELS = {
-  off: '', need: '☁ 再接続', ok: '☁ 同期済み', dirty: '☁ 未同期', busy: '☁ 同期中…', bad: '☁ 同期エラー',
+  off: '未接続', need: '再接続', ok: '同期済み', dirty: '未同期', busy: '同期中', bad: 'エラー',
 };
 const drive = new DriveSync({
   getData: () => ({ settings, answers }),
@@ -46,14 +46,18 @@ const drive = new DriveSync({
     if (!session || $('#home').classList.contains('on')) renderHome();
   },
   onState: (state, msg) => {
-    const c = $('#syncChip');
-    c.hidden = state === 'off';
-    c.textContent = SYNC_LABELS[state] || '☁';
-    c.className = 'sync-chip' + (state === 'ok' ? ' ok' : state === 'bad' || state === 'need' ? ' bad' : '');
+    renderSyncChip(state);
     if (msg && state === 'bad') toast(msg, 6000);
     renderDriveBox();
   },
 });
+function renderSyncChip(state = drive.state) {
+  const c = $('#syncChip');
+  if (!c) return;
+  $('#syncText').textContent = SYNC_LABELS[state] || '未接続';
+  c.dataset.state = state;
+  c.setAttribute('aria-label', `Google ドライブ：${SYNC_LABELS[state] || '未接続'}`);
+}
 function renderDriveBox() {
   const st = $('#driveStatus');
   if (!st) return;
@@ -556,7 +560,37 @@ $('#btnDrive').addEventListener('click', async () => {
   try { const ok = await drive.sync(true); if (ok) toast('ドライブと同期しました'); } catch (e) { toast(e.message, 5000); }
 });
 $('#btnDriveOff').addEventListener('click', () => { drive.disconnect(); renderDriveBox(); toast('同期をやめました。ドライブのファイルはそのまま残っています'); });
-$('#syncChip').addEventListener('click', () => drive.sync(true).catch(e => toast(e.message, 5000)));
+// 右上の同期状況：つながっていれば今すぐ同期、つながっていなければ設定の同期のところを開く
+$('#syncChip').addEventListener('click', () => {
+  if (drive.linked && ['ok', 'dirty'].includes(drive.state)) { drive.sync(true).then(ok => { if (ok) toast('ドライブと同期しました'); }).catch(e => toast(e.message, 5000)); return; }
+  if (drive.state === 'busy') { toast('同期しています…'); return; }
+  renderSettings(); openSheet('#settingsOverlay');
+  setTimeout(() => { const b = $('#settingsOverlay .drive-box'); if (b && typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+});
+
+/* ---------- ホーム画面に追加 ---------- */
+let installEvt = null;
+const isStandalone = () => (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+function renderInstallBtn() { $('#btnInstall').hidden = isStandalone(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstallBtn(); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('#btnInstall').hidden = true; toast('ホーム画面に追加しました'); });
+$('#btnInstall').addEventListener('click', async () => {
+  if (installEvt) {
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null;
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? ['画面の下（または上）にある<b>共有ボタン</b>（四角から矢印が出ているマーク）を押します。', '出てきたメニューを下にたどって、<b>「ホーム画面に追加」</b>を押します。', '右上の<b>「追加」</b>を押すと、ホーム画面にアイコンができます。']
+    : ['ブラウザの右上の<b>メニュー</b>（︙のマーク）を押します。', '<b>「ホーム画面に追加」</b>か<b>「アプリをインストール」</b>を押します。', '確認が出たら<b>「追加」</b>（または「インストール」）を押します。'];
+  $('#installSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join('');
+  openSheet('#installOverlay');
+});
+renderInstallBtn();
+renderSyncChip();
 $('#rngVolume').addEventListener('input', e => { settings.volume = +e.target.value; piano.setVolume(settings.volume); });
 $('#rngVolume').addEventListener('change', () => persistSettings());
 $('#btnTestSound').addEventListener('click', () => {

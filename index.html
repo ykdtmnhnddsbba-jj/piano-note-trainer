@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612200011">
+<link rel="stylesheet" href="css/style.css?v=202612200020">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612200011"></script>
+<script type="module" src="js/app.js?v=202612200020"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -30,11 +30,14 @@
 <main id="home" class="screen on">
   <header class="brand">
     <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><i>♪</i></div>
-    <div>
+    <div class="brand-title">
       <h1>Piano Note Trainer</h1>
       <p class="sub">まいにち、すこしずつ譜読み。</p>
     </div>
-    <button class="sync-chip" id="syncChip" hidden>☁</button>
+    <div class="head-btns">
+      <button class="head-btn" id="btnInstall" hidden aria-label="ホーム画面に追加"><span class="hb-ico">＋</span><span class="hb-txt">ホームに追加</span></button>
+      <button class="head-btn sync-chip" id="syncChip" aria-label="Google ドライブの同期"><span class="hb-ico"><i class="sync-dot"></i>☁</span><span class="hb-txt" id="syncText">未接続</span></button>
+    </div>
   </header>
 
   <section class="card today">
@@ -279,6 +282,14 @@
 </div>
 
 <!-- ================= はじめる前に：答え方をえらぶ ================= -->
+<div class="sheet-overlay" id="installOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <header class="panel-head"><h2 id="installTitle">ホーム画面に追加</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <ol class="install-steps" id="installSteps"></ol>
+    <p class="hint">ホーム画面のアイコンから開くと、アプリのように全画面で使えます。一度開いたあとは電波がなくても練習できます。</p>
+  </section>
+</div>
+
 <div class="sheet-overlay" id="inputOverlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
     <header class="panel-head"><h2 id="inputTitle">どうやって答える？</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
