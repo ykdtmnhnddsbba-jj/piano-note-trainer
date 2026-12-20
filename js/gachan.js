@@ -1006,7 +1006,7 @@ export function homeLine(lines, ctx, opts = {}) {
   else if (ctx.today > 0 && ctx.goal - ctx.today <= 10) list.push(['goal_near', 16]);
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
-  list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 9], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 11], ['boss', 4], ['tips', 10], ['cheer', 6], ['garden', 5]);
   if (ctx.quest && !ctx.questDone) list.push(['quest_hint', 12]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });

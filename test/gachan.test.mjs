@@ -161,3 +161,9 @@ test('時刻に合わない台詞（夜に「朝」の話など）は、時間�
   assert.ok(LINES.members.some(t => t.includes('椿くん、なにしてるかなぁ')));
   assert.ok(Object.values(LINES).flat().filter(t => t.includes('ガオガオガオ')).length >= 10);
 });
+
+test('ボスの台詞とIMP.カラーの台詞がある', async () => {
+  const { LINES } = await import('../js/gachan-lines.js');
+  assert.ok(LINES.boss.length >= 20);
+  assert.ok(LINES.imp.some(t => t.includes('7色')));
+});

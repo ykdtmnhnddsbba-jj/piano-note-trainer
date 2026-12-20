@@ -10,7 +10,7 @@ const K_SET = 'pnt_settings_v1';
 const K_DEV = 'pnt_device';
 
 export const DEFAULT_SETTINGS = {
-  theme: 'night',          // night | retro | pop
+  theme: 'night',          // night | retro | pop | imp
   nameStyle: 'solfege',    // solfege | letter | jp
   mode: 'see',             // see（楽譜を見て）| hear（音を聴いて）| both（楽譜と音）| voice（楽譜を見て音声）
   input: 'tap',            // tap | voice | midi（モード「楽譜を見て声で答える」は常に voice）

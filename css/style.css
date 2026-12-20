@@ -102,7 +102,7 @@ body {
   overscroll-behavior: none;
 }
 .bg-deco { position: fixed; inset: 0; background: var(--deco); pointer-events: none; z-index: 0; }
-[data-theme="night"] .bg-deco::after {
+[data-theme="night"] .bg-deco::after, [data-theme="imp"] .bg-deco::after {
   /* 夜空の小さな光 */
   content: ""; position: absolute; inset: 0; opacity: .5;
   background:
@@ -236,7 +236,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   position: relative; background: var(--paper); border-radius: 12px; box-shadow: var(--shadow);
   padding: 8px 10px; border: var(--card-border);
 }
-[data-theme="night"] .sheet { border: none; background: linear-gradient(180deg, #f7f0df, #efe5cf); }
+[data-theme="night"] .sheet, [data-theme="imp"] .sheet { border: none; background: linear-gradient(180deg, #f7f0df, #efe5cf); }
 .sheet::after {
   /* 譜面台の縁 */
   content: ""; position: absolute; left: 6%; right: 6%; bottom: -10px; height: 10px; border-radius: 0 0 10px 10px;
@@ -411,6 +411,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .themes .sw { grid-row: span 2; width: 46px; height: 46px; border-radius: 12px; }
 .themes small { color: var(--ink-soft); font-size: .76rem; }
 .sw-night { background: linear-gradient(135deg, #121729 50%, #eea85a 50%); }
+.sw-imp { background: linear-gradient(135deg, #17151f 50%, transparent 50%), linear-gradient(90deg, #e46a6a 0 14.3%, #ef9a5c 0 28.6%, #eccd62 0 42.9%, #69bf8c 0 57.1%, #6c9de6 0 71.4%, #a78ae0 0 85.7%, #ee8fb5 0); }
 .sw-retro { background: linear-gradient(135deg, #efe3c8 50%, #b8473a 50%); }
 .sw-pop { background: linear-gradient(135deg, #ff5c8a 50%, #2fc4b2 50%); border: 2px solid #2b2442; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -641,4 +642,71 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   .brand { gap: 10px; }
   .brand h1 { font-size: 1.08rem; }
   .brand .sub { font-size: .72rem; }
+}
+
+/* ---------- テーマ：IMP.カラー（7人のメンバーカラーを、少しだけ） ----------
+ * 影山拓也＝赤、椿泰我＝オレンジ、松井奏＝黄、基俊介＝緑、鈴木大河＝青、横原悠毅＝紫、佐藤新＝ピンク */
+[data-theme="imp"] {
+  --imp-red: #e46a6a; --imp-orange: #ef9a5c; --imp-yellow: #eccd62; --imp-green: #69bf8c;
+  --imp-blue: #6c9de6; --imp-purple: #a78ae0; --imp-pink: #ee8fb5;
+  --imp-stripe: linear-gradient(90deg, var(--imp-red) 0 14.3%, var(--imp-orange) 0 28.6%, var(--imp-yellow) 0 42.9%, var(--imp-green) 0 57.1%, var(--imp-blue) 0 71.4%, var(--imp-purple) 0 85.7%, var(--imp-pink) 0);
+  --sat: #6c9de6;
+  --sun: #e46a6a;
+  --bg: #15131d;
+  --bg2: #1d1a29;
+  --glow: rgba(238, 143, 181, .14);
+  --ink: #ece7f0;
+  --ink-soft: #a7a1b6;
+  --card: rgba(255, 255, 255, .055);
+  --card-line: rgba(255, 255, 255, .10);
+  --paper: #f6f1ea;
+  --paper-ink: #221f2b;
+  --accent: #ee8fb5;
+  --accent-ink: #2a1020;
+  --accent2: #6c9de6;
+  --ok: #69bf8c;
+  --ng: #e46a6a;
+  --key: #fbf8f3;
+  --key-ink: #2c2a33;
+  --key-edge: #cfc8bd;
+  --black-key: #15141a;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .38);
+  --radius: 18px;
+  --card-border: 1px solid var(--card-line);
+  --chip-bg: rgba(255, 255, 255, .07);
+  --deco: radial-gradient(900px 500px at 10% -10%, rgba(238, 143, 181, .10), transparent 60%),
+          radial-gradient(800px 500px at 110% 20%, rgba(108, 157, 230, .10), transparent 60%),
+          radial-gradient(700px 500px at 50% 120%, rgba(167, 138, 224, .09), transparent 60%);
+}
+/* 画面のいちばん上に細い7色の線 */
+[data-theme="imp"] body::before {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 20; pointer-events: none;
+  background: var(--imp-stripe); opacity: .8;
+}
+/* 下のメニューの上のふちにも7色の線 */
+[data-theme="imp"] .menu { border-top: none; }
+[data-theme="imp"] .menu::before {
+  content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px; border-radius: 2px;
+  background: var(--imp-stripe); opacity: .55;
+}
+/* ロゴの五線を7色に */
+[data-theme="imp"] .logo span:nth-child(1) { background: var(--imp-red); opacity: .9; }
+[data-theme="imp"] .logo span:nth-child(2) { background: var(--imp-yellow); opacity: .9; }
+[data-theme="imp"] .logo span:nth-child(3) { background: var(--imp-green); opacity: .9; }
+[data-theme="imp"] .logo span:nth-child(4) { background: var(--imp-blue); opacity: .9; }
+[data-theme="imp"] .logo span:nth-child(5) { background: var(--imp-purple); opacity: .9; }
+[data-theme="imp"] .logo i { color: var(--imp-pink); }
+/* 1週間の鍵盤：練習した日は、その曜日ごとに7色のどれかで光る */
+[data-theme="imp"] .sk.lit { color: #241d2c; }
+[data-theme="imp"] .sk.lit:nth-child(7n+1) { background: var(--imp-red); }
+[data-theme="imp"] .sk.lit:nth-child(7n+2) { background: var(--imp-orange); }
+[data-theme="imp"] .sk.lit:nth-child(7n+3) { background: var(--imp-yellow); }
+[data-theme="imp"] .sk.lit:nth-child(7n+4) { background: var(--imp-green); }
+[data-theme="imp"] .sk.lit:nth-child(7n+5) { background: var(--imp-blue); }
+[data-theme="imp"] .sk.lit:nth-child(7n+6) { background: var(--imp-purple); }
+[data-theme="imp"] .sk.lit:nth-child(7n+7) { background: var(--imp-pink); }
+/* がちゃんのカードの下のふちに、ごく細い7色 */
+[data-theme="imp"] .gachan { position: relative; }
+[data-theme="imp"] .gachan::after {
+  content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px; background: var(--imp-stripe); opacity: .45;
 }
