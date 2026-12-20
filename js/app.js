@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200340';
-import * as Q from './quiz.js?v=202612200340';
-import * as S from './store.js?v=202612200340';
-import { renderQuestion, viewFor } from './staff.js?v=202612200340';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200340';
-import * as ST from './stats.js?v=202612200340';
-import { DriveSync } from './sync.js?v=202612200340';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200340';
-import * as G from './gachan.js?v=202612200340';
-import * as QU from './quest.js?v=202612200340';
-import { LINES } from './gachan-lines.js?v=202612200340';
-import * as K from './keyboard.js?v=202612200340';
-import { PianoMic, micSupported } from './mic.js?v=202612200340';
-import { Piano } from './audio.js?v=202612200340';
+import * as T from './theory.js?v=202612200342';
+import * as Q from './quiz.js?v=202612200342';
+import * as S from './store.js?v=202612200342';
+import { renderQuestion, viewFor } from './staff.js?v=202612200342';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200342';
+import * as ST from './stats.js?v=202612200342';
+import { DriveSync } from './sync.js?v=202612200342';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200342';
+import * as G from './gachan.js?v=202612200342';
+import * as QU from './quest.js?v=202612200342';
+import { LINES } from './gachan-lines.js?v=202612200342';
+import * as K from './keyboard.js?v=202612200342';
+import { PianoMic, micSupported } from './mic.js?v=202612200342';
+import { Piano } from './audio.js?v=202612200342';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];

@@ -1,7 +1,7 @@
 /* 成績の集計（画面に依存しない。test/stats.test.mjs で検証） */
-import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612200340';
-import { addDays, localDate } from './store.js?v=202612200340';
-import { noteStats } from './quiz.js?v=202612200340';
+import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612200342';
+import { addDays, localDate } from './store.js?v=202612200342';
+import { noteStats } from './quiz.js?v=202612200342';
 
 const valid = list => list.filter(a => a.v !== 'fail');
 
@@ -210,7 +210,7 @@ export function weakMap(answers, clef, { recent = 12 } = {}) {
       confuse: top ? { pc: top[0], count: top[1] } : null,
     });
   }
-  const worst = [...keys.values()].filter(k => k.n >= 2 && k.ng > 0)
+  const worst = [...keys.values()].filter(k => k.ng > 0)
     .sort((a, b) => b.rate - a.rate || b.ng - a.ng || a.midi - b.midi);
   return { clef, keys, worst, count: [...keys.values()].reduce((s, k) => s + k.total, 0) };
 }
