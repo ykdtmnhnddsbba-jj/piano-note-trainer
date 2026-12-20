@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200037';
-import * as Q from './quiz.js?v=202612200037';
-import * as S from './store.js?v=202612200037';
-import { renderQuestion, viewFor } from './staff.js?v=202612200037';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200037';
-import * as ST from './stats.js?v=202612200037';
-import { DriveSync } from './sync.js?v=202612200037';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200037';
-import * as G from './gachan.js?v=202612200037';
-import * as QU from './quest.js?v=202612200037';
-import { LINES } from './gachan-lines.js?v=202612200037';
-import * as K from './keyboard.js?v=202612200037';
-import { PianoMic, micSupported } from './mic.js?v=202612200037';
-import { Piano } from './audio.js?v=202612200037';
+import * as T from './theory.js?v=202612200340';
+import * as Q from './quiz.js?v=202612200340';
+import * as S from './store.js?v=202612200340';
+import { renderQuestion, viewFor } from './staff.js?v=202612200340';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200340';
+import * as ST from './stats.js?v=202612200340';
+import { DriveSync } from './sync.js?v=202612200340';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200340';
+import * as G from './gachan.js?v=202612200340';
+import * as QU from './quest.js?v=202612200340';
+import { LINES } from './gachan-lines.js?v=202612200340';
+import * as K from './keyboard.js?v=202612200340';
+import { PianoMic, micSupported } from './mic.js?v=202612200340';
+import { Piano } from './audio.js?v=202612200340';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -664,6 +664,73 @@ function dailyChartSvg(days) {
   </svg>`;
 }
 
+/* 苦手マップ：鍵盤の上に、まちがえやすい音を色の濃さで出す（成績の画面で後から見返す） */
+const PC_SPELL = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
+const pcName = pc => { const [letter, acc] = PC_SPELL[pc]; return T.spelledName({ letter, acc, octave: 4 }, settings.nameStyle); };
+let weakMapClef = null, weakMapSel = null;
+function weakMapHtml() {
+  const maps = ['treble', 'bass'].map(c => ST.weakMap(answers, c)).filter(m => m.count > 0);
+  if (!maps.length) return '';
+  if (!maps.some(m => m.clef === weakMapClef)) weakMapClef = (maps.find(m => m.worst.length) || maps[0]).clef;
+  const map = maps.find(m => m.clef === weakMapClef);
+  if (!map.keys.has(weakMapSel)) weakMapSel = map.worst.length ? map.worst[0].midi : null;
+  const midis = [...map.keys.keys()];
+  const [lo, hi] = K.keyRange(midis, 0);
+  const { whites, blacks } = K.layoutKeys(lo, hi);
+  const kw = 20, H = 74, bh = 46, bw = 13;
+  const fillOf = (k, black) => {
+    if (!k) return black ? 'var(--black-key)' : 'var(--key)';
+    if (!k.ng) return `color-mix(in srgb, var(--ok) ${black ? 55 : 22}%, ${black ? 'var(--black-key)' : 'var(--key)'})`;
+    const p = Math.round(30 + 70 * k.rate);
+    return `color-mix(in srgb, var(--ng) ${p}%, ${black ? 'var(--black-key)' : 'var(--key)'})`;
+  };
+  let body = '';
+  whites.forEach((m, i) => {
+    const k = map.keys.get(m), sel = m === weakMapSel;
+    body += `<rect class="wm-key" data-m="${m}" x="${i * kw + 0.5}" y="0" width="${kw - 1}" height="${H}" rx="2.5" style="fill:${fillOf(k)}" stroke="${sel ? 'var(--accent)' : 'var(--key-edge)'}" stroke-width="${sel ? 2.2 : 0.8}"/>`;
+    if (m % 12 === 0) body += `<text x="${i * kw + kw / 2}" y="${H - 6}" text-anchor="middle" class="wm-c">${T.spelledName({ letter: 0, acc: 0, octave: 0 }, settings.nameStyle)}${Math.floor(m / 12) - 1}</text>`;
+    if (k && k.ng) body += `<text x="${i * kw + kw / 2}" y="${H - 20}" text-anchor="middle" class="wm-pct${k.rate >= 0.5 ? ' hi' : ''}">${Math.round(k.rate * 100)}</text>`;
+  });
+  for (const b of blacks) {
+    const k = map.keys.get(b.m), sel = b.m === weakMapSel;
+    body += `<rect class="wm-key" data-m="${b.m}" x="${b.after * kw - bw / 2}" y="0" width="${bw}" height="${bh}" rx="2" style="fill:${fillOf(k, true)}" stroke="${sel ? 'var(--accent)' : 'none'}" stroke-width="${sel ? 2.2 : 0}"/>`;
+  }
+  const W = whites.length * kw;
+  const sel = weakMapSel != null ? map.keys.get(weakMapSel) : null;
+  let detail = '';
+  if (sel) {
+    const nm = T.spelledName(T.parseNote(sel.id), settings.nameStyle) + T.parseNote(sel.id).octave;
+    detail = `<b>${map.clef === 'treble' ? 'ト音' : 'ヘ音'}・${nm}</b>：直近${sel.n}回で${sel.ng ? `<b class="ng">${sel.ng}回まちがい（${Math.round(sel.rate * 100)}%）</b>` : 'まちがいなし'}`
+      + (sel.avgMs != null ? `・平均${fmtSec(sel.avgMs)}` : '')
+      + (sel.confuse ? `<br>まちがえたときは「${pcName(sel.confuse.pc)}」と答えがち（${sel.confuse.count}回）` : '')
+      + `<span class="hint">（これまで${sel.total}回出題）</span>`;
+  } else detail = 'まちがえた音はまだありません。';
+  const worst = map.worst.slice(0, 5).map(k => { const n = T.parseNote(k.id); return `<button class="chip wm-pick${k.midi === weakMapSel ? ' on' : ''}" data-m="${k.midi}">${T.spelledName(n, settings.nameStyle)}${n.octave} <span class="num">${Math.round(k.rate * 100)}%</span></button>`; }).join('');
+  return `<div class="field wm" id="weakMap"><div class="label">苦手マップ（直近12回のまちがえやすさ。色が濃いほど苦手）</div>
+    ${maps.length > 1 ? `<div class="seg wm-tabs">${maps.map(m => `<button data-clef="${m.clef}" class="${m.clef === weakMapClef ? 'on' : ''}">${m.clef === 'treble' ? 'ト音記号' : 'ヘ音記号'}</button>`).join('')}</div>` : ''}
+    <div class="wm-scroll"><svg class="wm-svg" viewBox="0 0 ${W} ${H + 1}" style="width:${Math.max(W * 1.15, 280)}px" role="img" aria-label="苦手マップ">${body}</svg></div>
+    <p class="wm-detail">${detail}</p>
+    ${worst ? `<div class="wm-worst"><span class="label">まちがえやすい順</span>${worst}</div>` : ''}
+    <div class="legend"><span><i style="background:color-mix(in srgb, var(--ng) 100%, var(--key))"></i>よくまちがえる</span><span><i style="background:color-mix(in srgb, var(--ng) 35%, var(--key))"></i>ときどき</span><span><i style="background:color-mix(in srgb, var(--ok) 22%, var(--key))"></i>まちがいなし</span></div>
+  </div>`;
+}
+function rerenderWeakMap() {
+  const el = $('#weakMap');
+  if (!el) return;
+  const sl = el.querySelector('.wm-scroll') ? el.querySelector('.wm-scroll').scrollLeft : 0;
+  el.outerHTML = weakMapHtml();
+  const sc = $('#weakMap .wm-scroll');
+  if (sc) sc.scrollLeft = sl;
+}
+document.addEventListener('click', e => {
+  const wm = e.target.closest && e.target.closest('#weakMap');
+  if (!wm) return;
+  const tab = e.target.closest('.wm-tabs button');
+  if (tab) { weakMapClef = tab.dataset.clef; weakMapSel = null; rerenderWeakMap(); return; }
+  const key = e.target.closest('[data-m]');
+  if (key) { weakMapSel = +key.dataset.m; rerenderWeakMap(); }
+});
+
 /* 88鍵の習熟マップ（白鍵52本） */
 function masterySvg(keys) {
   const kw = 6, W = keys.length * kw, H = 46;
@@ -723,6 +790,7 @@ function renderStats() {
       <div><span class="label">練習した日</span><b class="num">${S.countByDay(answers).size}日</b></div>
       <div><span class="label">声の聞き取り</span><b class="num">${pct(ST.voiceRate(answers))}</b></div>
     </div>
+    ${weakMapHtml()}
     <div class="field"><div class="label">この2週間</div>
       ${dailyChartSvg(ST.daily(answers, 14))}
       <div class="legend"><span><i style="background:var(--accent2)"></i>問題数</span><span><i style="background:var(--accent)"></i>正解率</span></div>

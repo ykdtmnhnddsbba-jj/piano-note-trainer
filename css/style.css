@@ -710,3 +710,20 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 [data-theme="imp"] .gachan::after {
   content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px; background: var(--imp-stripe); opacity: .45;
 }
+
+/* 苦手マップ */
+.wm-tabs { margin: 6px 0 8px; }
+.wm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+.wm-svg { display: block; height: auto; max-width: none; min-width: 100%; }
+.wm-key { cursor: pointer; }
+.wm-svg text { pointer-events: none; font-family: "DotGothic16", monospace; }
+.wm-c { font-size: 7px; fill: var(--key-ink); opacity: .7; }
+.wm-pct { font-size: 7px; fill: var(--key-ink); font-weight: 700; }
+.wm-pct.hi { fill: #fff; }
+.wm-detail { font-size: .86rem; line-height: 1.6; margin: 8px 0 4px; }
+.wm-detail .ng { color: var(--ng); }
+.wm-detail .hint { display: inline; margin-left: 4px; }
+.wm-worst { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.wm-worst .label { width: 100%; }
+.wm-pick { padding: 4px 10px; font-size: .8rem; }
+.wm-pick .num { opacity: .7; margin-left: 2px; }

@@ -1,7 +1,7 @@
 /* 成績の集計（画面に依存しない。test/stats.test.mjs で検証） */
-import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612200037';
-import { addDays, localDate } from './store.js?v=202612200037';
-import { noteStats } from './quiz.js?v=202612200037';
+import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612200340';
+import { addDays, localDate } from './store.js?v=202612200340';
+import { noteStats } from './quiz.js?v=202612200340';
 
 const valid = list => list.filter(a => a.v !== 'fail');
 
@@ -180,4 +180,37 @@ export function recommend(answers, s, { need = 40 } = {}) {
     return { id: `weak:${s.level}:${s.mode}`, kind: 'weak', text: `${head}まちがえやすい音を「苦手克服」で集中して練習してみませんか？`, label: '苦手克服をはじめる', apply: null };
   }
   return null;
+}
+
+/* ===================== 苦手マップ =====================
+ * 譜表（ト音・ヘ音）ごとに、鍵盤1本ずつの「まちがえやすさ」を出す。
+ * 同じ鍵盤（F#4 と Gb4 など）はまとめる。直近 12 回で数えるので、克服すると色がうすくなる */
+export function weakMap(answers, clef, { recent = 12 } = {}) {
+  const by = new Map();
+  for (const a of valid(answers)) {
+    if (a.c !== clef || !a.n) continue;
+    let m;
+    try { m = midiOf(parseNote(a.n)); } catch (e) { continue; }
+    let s = by.get(m);
+    if (!s) by.set(m, (s = { midi: m, list: [] }));
+    s.list.push(a);
+  }
+  const keys = new Map();
+  for (const [m, s] of by) {
+    const all = s.list, last = all.slice(-recent);
+    const ng = last.filter(a => !a.ok);
+    const times = last.filter(a => a.ok && a.i !== 'voice' && a.ms > 0).map(a => a.ms);
+    const conf = new Map();
+    for (const a of ng) { const pc = a.ap != null ? a.ap : null; if (pc != null && pc >= 0) conf.set(pc, (conf.get(pc) || 0) + 1); }
+    const top = [...conf].sort((x, y) => y[1] - x[1])[0] || null;
+    keys.set(m, {
+      midi: m, id: all[all.length - 1].n, total: all.length, n: last.length, ng: ng.length,
+      rate: last.length ? ng.length / last.length : 0,
+      avgMs: times.length ? times.reduce((x, y) => x + y, 0) / times.length : null,
+      confuse: top ? { pc: top[0], count: top[1] } : null,
+    });
+  }
+  const worst = [...keys.values()].filter(k => k.n >= 2 && k.ng > 0)
+    .sort((a, b) => b.rate - a.rate || b.ng - a.ng || a.midi - b.midi);
+  return { clef, keys, worst, count: [...keys.values()].reduce((s, k) => s + k.total, 0) };
 }
