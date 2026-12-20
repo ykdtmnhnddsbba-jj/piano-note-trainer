@@ -48,20 +48,24 @@ export const UNLOCKS = [
   { lv: 1, kind: 'tiger', id: 'baby', name: '子どものがちゃん' },
   { lv: 1, kind: 'hut', id: 'box', name: '段ボールのおうち' },
   { lv: 1, kind: 'food', id: 'milk', name: 'ミルクのお皿' },
+  { lv: 2, kind: 'acc', id: 'bowtie', name: '青い蝶ネクタイ' },
   { lv: 3, kind: 'garden', id: 'flowers', name: '小さな花' },
   { lv: 4, kind: 'food', id: 'fish', name: 'お魚のお皿' },
   { lv: 5, kind: 'acc', id: 'bell', name: '鈴の首輪' },
   { lv: 6, kind: 'garden', id: 'fence', name: '白い柵' },
+  { lv: 7, kind: 'acc', id: 'beret', name: '青いベレー帽' },
   { lv: 8, kind: 'hut', id: 'kennel', name: '小さな木のおうち' },
   { lv: 10, kind: 'tiger', id: 'young', name: '少し大きくなったがちゃん' },
   { lv: 10, kind: 'garden', id: 'tree', name: '季節で色が変わる木' },
   { lv: 12, kind: 'food', id: 'bowl', name: '骨つき肉のボウル' },
+  { lv: 13, kind: 'acc', id: 'bluescarf', name: '青いマフラー' },
   { lv: 14, kind: 'garden', id: 'mushroom', name: 'きのこと草むら' },
   { lv: 15, kind: 'acc', id: 'scarf', name: '赤いマフラー' },
   { lv: 16, kind: 'hut', id: 'hut', name: '窓のある木の小屋' },
   { lv: 18, kind: 'garden', id: 'pond', name: 'お魚のいる池' },
   { lv: 20, kind: 'acc', id: 'phones', name: 'ヘッドホン' },
   { lv: 22, kind: 'food', id: 'stand', name: '木の餌台' },
+  { lv: 24, kind: 'acc', id: 'badge', name: '7色のバッジ' },
   { lv: 25, kind: 'tiger', id: 'adult', name: 'おとなのがちゃん' },
   { lv: 26, kind: 'garden', id: 'swing', name: '木のブランコ' },
   { lv: 28, kind: 'hut', id: 'house', name: '赤い屋根の家' },
@@ -81,15 +85,56 @@ export const UNLOCKS = [
 ];
 
 export function stateAt(level) {
-  const st = { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [] };
+  const st = { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [], huts: [], foods: [] };
   for (const u of UNLOCKS) {
     if (u.lv > level) continue;
+    if (u.kind === 'hut') st.huts.push(u.id);
+    if (u.kind === 'food') st.foods.push(u.id);
     if (u.kind === 'acc' || u.kind === 'garden') st[u.kind].push(u.id);
     else if (u.kind === 'tiger' && u.id === 'legend') st.legend = true;
     else st[u.kind] = u.id;
   }
   return st;
 }
+/* ===================== 着せ替え・庭のカスタマイズ =====================
+ * look（設定に保存。ドライブ同期にのる）：
+ *   { equip: { head, ears, neck, chest, back, effect }（'' ははずす）, hut, food, hide: [庭のもの・飾りの id] }
+ * look が無いときは、それぞれの場所でいちばん新しく手に入れたものを身につける */
+export const SLOTS = [
+  { id: 'head', name: 'あたま', items: ['beret', 'crown'] },
+  { id: 'ears', name: 'みみ', items: ['phones'] },
+  { id: 'neck', name: 'くび', items: ['bowtie', 'bell', 'bluescarf', 'scarf'] },
+  { id: 'chest', name: 'むね', items: ['badge'] },
+  { id: 'back', name: 'せなか', items: ['cape'] },
+  { id: 'effect', name: 'まわり', items: ['aura'] },
+];
+export const slotOf = id => (SLOTS.find(s => s.items.includes(id)) || {}).id || null;
+export const nameOf = id => (UNLOCKS.find(u => u.id === id) || {}).name || id;
+export function defaultEquip(owned) {
+  const eq = {};
+  for (const sl of SLOTS) {
+    const have = UNLOCKS.filter(u => u.kind === 'acc' && sl.items.includes(u.id) && owned.includes(u.id)).sort((a, b) => b.lv - a.lv);
+    eq[sl.id] = have.length ? have[0].id : '';
+  }
+  return eq;
+}
+export function ownedOf(level) {
+  return UNLOCKS.filter(u => u.lv <= level);
+}
+/* レベルの状態（stateAt）に、着せ替えと庭の選び方を重ねる。手に入れていないものは使わない */
+export function applyLook(st, look) {
+  const out = { ...st, acc: [...st.acc], garden: [...st.garden] };
+  const eq = { ...defaultEquip(st.acc), ...((look && look.equip) || {}) };
+  out.acc = Object.values(eq).filter(id => id && st.acc.includes(id));
+  if (look && look.hut && st.huts && st.huts.includes(look.hut)) out.hut = look.hut;
+  if (look && look.food && st.foods && st.foods.includes(look.food)) out.food = look.food;
+  const hide = new Set((look && look.hide) || []);
+  out.garden = out.garden.filter(id => !hide.has(id));
+  if (!out.garden.includes('tree')) out.garden = out.garden.filter(id => id !== 'swing');   // ブランコは木につるす
+  out.hide = hide;
+  return out;
+}
+
 export const nextUnlock = level => UNLOCKS.find(u => u.lv > level) || null;
 export const unlocksBetween = (from, to) => UNLOCKS.filter(u => u.lv > from && u.lv <= to);
 
@@ -323,7 +368,7 @@ const C = {
   stone: '#c3cbdb', stone2: '#99a4bb', stonel: '#5d6680', water: '#4fa3e6', water2: '#9fd8ff', waterl: '#2d6aa8',
   navy: '#3a4f96', navy2: '#2c3d7a', navyl: '#141d40', manor: '#eef1fb', manor2: '#c9d1ea', manorl: '#5d6680',
   fish: '#9fb7d6', fish2: '#6f88ad', meat: '#b5652f', meat2: '#8a4520', cake: '#ffb3cf', cloth: '#fbfbff', cloth2: '#d8def0',
-  pole: '#3b3f55', cape: '#7d4bd1', cape2: '#5a30a6', phone: '#2a2f45', mush: '#e2474f', orange: '#ff9f3a', leaf: '#3f9e4f', pot: '#c4673f', path: '#e2d3b3', path2: '#c2b08c',
+  pole: '#3b3f55', ac1: '#1f3a8a', ac2: '#0f1f55', ac3: '#9cc4ff', cape: '#7d4bd1', cape2: '#5a30a6', phone: '#2a2f45', mush: '#e2474f', orange: '#ff9f3a', leaf: '#3f9e4f', pot: '#c4673f', path: '#e2d3b3', path2: '#c2b08c',
 };
 
 /* 空の色：明け方・昼・夕方・夜 */
@@ -762,17 +807,25 @@ function drawTiger(cv, st) {
   cv.group('gc-eyes-open', () => cv.grid(sp, x0, y0, map));
   cv.group('gc-eyes-closed', () => cv.grid(closed, x0, y0, map));
   const cx = 64;
-  if (acc.includes('scarf')) {
-    cv.r(x0 + 3, y0 + a.neck, w - 6, 2, 'r');
-    for (let x = x0 + 4; x < x0 + w - 3; x += 3) cv.px(x, y0 + a.neck + 1, 'R');
-    cv.r(cx + 3, y0 + a.neck + 2, 3, 4, 'r').r(cx + 3, y0 + a.neck + 4, 3, 1, 'R');
-  } else if (acc.includes('bell')) {
-    cv.r(x0 + 4, y0 + a.neck, w - 8, 1, 'r');
+  const ny = y0 + a.neck;
+  for (const [id, c1, c2] of [['scarf', 'r', 'R'], ['bluescarf', 'ac1', 'ac2']]) if (acc.includes(id)) {
+    cv.r(x0 + 3, ny, w - 6, 2, c1);
+    for (let x = x0 + 4; x < x0 + w - 3; x += 3) cv.px(x, ny + 1, c2);
+    cv.r(cx + 3, ny + 2, 3, 4, c1).r(cx + 3, ny + 4, 3, 1, c2);
   }
-  if (acc.includes('bell')) cv.r(cx - 1, y0 + a.neck + 1, 2, 1, 'y').r(cx - 1, y0 + a.neck + 2, 2, 1, 'Y');
+  if (acc.includes('bell')) cv.r(x0 + 4, ny, w - 8, 1, 'r').r(cx - 1, ny + 1, 2, 1, 'y').r(cx - 1, ny + 2, 2, 1, 'Y');
+  if (acc.includes('bowtie')) cv.r(cx - 4, ny, 3, 3, 'ac1').r(cx + 1, ny, 3, 3, 'ac1').r(cx - 1, ny + 1, 2, 1, 'ac2').px(cx - 4, ny + 1, 'ac3').px(cx + 3, ny + 1, 'ac3');
+  if (acc.includes('badge')) {
+    const by = ny + (acc.includes('scarf') || acc.includes('bluescarf') ? 4 : 3), bx = cx - 6;
+    ['#e46a6a', '#ef9a5c', '#eccd62', '#69bf8c', '#6c9de6', '#a78ae0', '#e0479a'].forEach((c, i) => cv.px(bx + (i % 4), by + Math.floor(i / 4), c));
+  }
   if (acc.includes('phones')) {
     cv.r(x0 + 3, y0 - 2, w - 6, 1, 'phone').px(x0 + 2, y0 - 1, 'phone').px(x0 + w - 3, y0 - 1, 'phone');
     for (const x of [x0 - 1, x0 + w - 2]) cv.r(x, y0 + a.eye - 2, 3, 5, 'phone').px(x + 1, y0 + a.eye, 'y');
+  }
+  if (acc.includes('beret')) {
+    const bt = acc.includes('phones') ? y0 - 4 : y0 + ({ baby: 1, young: 2, adult: 2 }[st.tiger] || 1) - 2;
+    cv.r(cx - 5, bt, 10, 2, 'ac1').r(cx - 4, bt - 1, 8, 1, 'ac1').r(cx - 5, bt + 1, 10, 1, 'ac2').px(cx, bt - 2, 'ac2').px(cx - 3, bt - 1, 'ac3');
   }
   if (acc.includes('crown')) {
     const ct = y0 - (acc.includes('phones') ? 7 : 5);
@@ -801,13 +854,19 @@ function drawTigerSide(cv, st) {
   cv.group('gc-walk-a', () => cv.grid(frames[0], x0, y0, map));
   cv.group('gc-walk-b', () => cv.grid(frames[1], x0, y0, map), 'display:none');
   const nx = x0 + meta.neckX, ny = y0 + Math.round(hy);
-  if (acc.includes('scarf') || acc.includes('bell')) cv.r(nx, ny - 1, acc.includes('scarf') ? 2 : 1, Math.round(hry), 'r');
-  if (acc.includes('scarf')) cv.r(nx - 3, ny + 1, 3, 2, 'r').px(nx - 3, ny + 2, 'R');
+  const scarfC = acc.includes('scarf') ? ['r', 'R'] : acc.includes('bluescarf') ? ['ac1', 'ac2'] : null;
+  if (scarfC || acc.includes('bell')) cv.r(nx, ny - 1, scarfC ? 2 : 1, Math.round(hry), scarfC ? scarfC[0] : 'r');
+  if (scarfC) cv.r(nx - 3, ny + 1, 3, 2, scarfC[0]).px(nx - 3, ny + 2, scarfC[1]);
+  if (acc.includes('bowtie')) cv.r(nx + 1, ny + Math.round(hry) - 3, 2, 3, 'ac1').px(nx + 1, ny + Math.round(hry) - 2, 'ac2');
   if (acc.includes('bell')) cv.r(nx + 1, ny + Math.round(hry) - 2, 2, 1, 'y').r(nx + 1, ny + Math.round(hry) - 1, 2, 1, 'Y');
   const top = y0 + Math.round(hy - hry);
   if (acc.includes('phones')) {
     cv.r(x0 + Math.round(hx - hrx) + 2, top - 1, Math.round(hrx * 2) - 4, 1, 'phone');
     cv.r(x0 + Math.round(hx) - 3, y0 + Math.round(hy) - 2, 3, 4, 'phone').px(x0 + Math.round(hx) - 2, y0 + Math.round(hy), 'y');
+  }
+  if (acc.includes('beret')) {
+    const bx = x0 + Math.round(hx), bt = top - (acc.includes('phones') ? 3 : 1);
+    cv.r(bx - 4, bt, 8, 2, 'ac1').r(bx - 3, bt - 1, 6, 1, 'ac1').r(bx - 4, bt + 1, 8, 1, 'ac2').px(bx + 1, bt - 2, 'ac2');
   }
   if (acc.includes('crown')) {
     const cx = x0 + Math.round(hx), ct = top - (acc.includes('phones') ? 6 : 5);
@@ -827,7 +886,7 @@ function drawTigerSide(cv, st) {
  * 時刻で空の色と暗さが変わる。暗い時間は窓・ランプ・月のまわりだけ少し明るい */
 export function sceneItems(level, opts = {}) {
   const { hour = 12, month = 6 } = opts;
-  const st = stateAt(level);
+  const st = applyLook(stateAt(level), opts.look);
   const tod = timeOfDay(hour), season = seasonOf(month);
   const dark = darknessAt(hour);
   const cv = new Canvas();
@@ -838,7 +897,8 @@ export function sceneItems(level, opts = {}) {
   drawHut(cv, st.hut, season, dark);
   drawGarden(cv, st, season, dark);
   drawFood(cv, st.food);
-  if (opts.deco && opts.deco.length) drawDecos(cv, opts.deco);
+  const deco = (opts.deco || []).filter(id => !st.hide.has(id));
+  if (deco.length) drawDecos(cv, deco);
   const ev = opts.date ? eventOf(opts.date) : null;
   if (ev === 'ev_gachan_birthday') drawBalloons(cv);
   if (ev === 'ev_debut') drawPennants(cv);
@@ -883,8 +943,8 @@ export function sceneSvg(level, opts = {}) {
 }
 
 /* 虎だけの小さな絵（結果画面・練習中のひとこと用） */
-export function tigerSvg(level, cls = 'gc-mini') {
-  const st = stateAt(level);
+export function tigerSvg(level, cls = 'gc-mini', look = null) {
+  const st = applyLook(stateAt(level), look);
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
   const sp = SPRITES[st.tiger];

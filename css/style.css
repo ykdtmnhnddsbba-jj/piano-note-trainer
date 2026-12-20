@@ -741,3 +741,28 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 #inputOverlay .input-pick .ip-ico { font-size: 1.25rem; }
 .start-go { width: 100%; margin-top: 14px; }
 #startOpts[hidden] { display: none; }
+
+/* がちゃんのステータス */
+.gc-head-r { display: inline-flex; align-items: center; gap: 8px; }
+.gc-status-btn { padding: 3px 10px; font-size: .74rem; }
+.gs-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
+.gs-top { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
+.gs-top .gc-big { width: 112px; height: auto; background: color-mix(in srgb, var(--accent2) 14%, transparent); border-radius: 14px; }
+.gs-top h3 { margin: 0; font-size: 1.1rem; }
+.gs-title { color: var(--accent); font-weight: 800; font-size: .84rem; }
+.gs-exp { font-size: .76rem; color: var(--ink-soft); margin-top: 4px; }
+.gs-stats { display: grid; gap: 6px; margin-top: 12px; }
+.gs-stat { display: grid; grid-template-columns: 5.6em 1fr 2.6em; gap: 8px; align-items: center; font-size: .84rem; }
+.gs-stat .bar > i { background: var(--accent2); }
+.gs-stat b { text-align: right; }
+.gs-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.gs-list li { background: var(--chip-bg); border: var(--card-border); border-radius: 12px; padding: 8px 10px; font-size: .84rem; line-height: 1.5; }
+.gs-list li small { display: block; color: var(--ink-soft); font-size: .74rem; }
+.gs-list li .gs-k { font-size: .68rem; color: var(--accent); font-weight: 800; margin-right: 6px; }
+.gs-list li.locked { opacity: .5; }
+.gs-slot { margin-top: 12px; }
+.gs-slot .seg { flex-wrap: wrap; }
+.gs-preview { display: flex; justify-content: center; margin-bottom: 6px; }
+.gs-preview svg { width: 100%; max-width: 360px; height: auto; border-radius: 12px; }
+.gs-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.gs-switches label { display: flex; align-items: center; gap: 6px; font-size: .82rem; background: var(--chip-bg); border: var(--card-border); border-radius: 10px; padding: 6px 8px; }

@@ -28,12 +28,12 @@ test('レベル：必要経験値は100から25ずつ増える。最大99', () =
 });
 
 test('ごほうび：レベルごとに見た目・家・ごはん・庭が変わる', () => {
-  assert.deepEqual(G.stateAt(1), { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [] });
+  assert.deepEqual(G.stateAt(1), { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [], huts: ['box'], foods: ['milk'] });
   const s30 = G.stateAt(30);
   assert.equal(s30.tiger, 'adult');
   assert.equal(s30.hut, 'house');
   assert.equal(s30.food, 'stand');
-  assert.deepEqual(s30.acc, ['bell', 'scarf', 'phones']);
+  assert.deepEqual(s30.acc, ['bowtie', 'bell', 'beret', 'bluescarf', 'scarf', 'phones', 'badge']);
   assert.ok(s30.garden.includes('pond') && !s30.garden.includes('lamps'));
   assert.equal(G.stateAt(99).legend, true);
   assert.equal(G.nextUnlock(30).lv, 33);
@@ -166,4 +166,19 @@ test('ボスの台詞とIMP.カラーの台詞がある', async () => {
   const { LINES } = await import('../js/gachan-lines.js');
   assert.ok(LINES.boss.length >= 20);
   assert.ok(LINES.imp.some(t => t.includes('7色')));
+});
+
+test('着せ替え：場所ごとに1つ。手に入れていないものは身につけない。庭のものは隠せる', () => {
+  const st = G.stateAt(30);
+  const d = G.applyLook(st, null);
+  assert.deepEqual(d.acc.sort(), ['badge', 'beret', 'phones', 'scarf'].sort());   // くびは、いちばん新しいマフラー
+  const l = G.applyLook(st, { equip: { neck: 'bowtie', head: '', ears: 'phones', chest: '' } });
+  assert.deepEqual(l.acc.sort(), ['bowtie', 'phones'].sort());
+  const c = G.applyLook(st, { equip: { head: 'crown' } });                       // 王冠はまだ持っていない
+  assert.ok(!c.acc.includes('crown'));
+  const g = G.applyLook(st, { hut: 'kennel', food: 'milk', hide: ['tree', 'pond'] });
+  assert.equal(g.hut, 'kennel'); assert.equal(g.food, 'milk');
+  assert.ok(!g.garden.includes('tree') && !g.garden.includes('swing') && !g.garden.includes('pond'));
+  const bad = G.applyLook(st, { hut: 'manor' });                                // まだ持っていない家
+  assert.equal(bad.hut, 'house');
 });

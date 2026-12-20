@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612200933">
+<link rel="stylesheet" href="css/style.css?v=202612200941">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612200933"></script>
+<script type="module" src="js/app.js?v=202612200941"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -66,7 +66,7 @@
   </section>
 
   <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
-    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-lv num" id="gcLv">Lv 1</span></div>
+    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-lv num" id="gcLv">Lv 1</span><button class="chip gc-status-btn" id="btnGcStatus">ステータス</button></span></div>
     <button class="gc-stage" id="gcStage" aria-label="がちゃんにさわる">
       <span class="gc-scene-wrap" id="gcScene"></span>
       <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
@@ -286,6 +286,14 @@
 </div>
 
 <!-- ================= はじめる前に：答え方をえらぶ ================= -->
+<div class="sheet-overlay" id="gcStatusOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="gcStatusTitle">
+    <header class="panel-head"><h2 id="gcStatusTitle">がちゃんのステータス</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <div class="gs-tabs seg" id="gsTabs"><button data-v="status">ステータス</button><button data-v="equip">そうび</button><button data-v="garden">庭</button><button data-v="items">持ち物</button></div>
+    <div id="gsBody"></div>
+  </section>
+</div>
+
 <div class="sheet-overlay" id="installOverlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <header class="panel-head"><h2 id="installTitle">ホーム画面に追加</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
