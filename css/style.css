@@ -411,7 +411,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .themes .sw { grid-row: span 2; width: 46px; height: 46px; border-radius: 12px; }
 .themes small { color: var(--ink-soft); font-size: .76rem; }
 .sw-night { background: linear-gradient(135deg, #121729 50%, #eea85a 50%); }
-.sw-imp { background: linear-gradient(135deg, #17151f 50%, transparent 50%), linear-gradient(90deg, #e46a6a 0 14.3%, #ef9a5c 0 28.6%, #eccd62 0 42.9%, #69bf8c 0 57.1%, #6c9de6 0 71.4%, #a78ae0 0 85.7%, #ee8fb5 0); }
+.sw-imp { background: linear-gradient(135deg, #17151f 50%, transparent 50%), linear-gradient(90deg, #e46a6a 0 14.3%, #ef9a5c 0 28.6%, #eccd62 0 42.9%, #69bf8c 0 57.1%, #6c9de6 0 71.4%, #a78ae0 0 85.7%, #e0479a 0); }
 .sw-retro { background: linear-gradient(135deg, #efe3c8 50%, #b8473a 50%); }
 .sw-pop { background: linear-gradient(135deg, #ff5c8a 50%, #2fc4b2 50%); border: 2px solid #2b2442; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -648,21 +648,21 @@ button:disabled { cursor: not-allowed; opacity: .45; }
  * 影山拓也＝赤、椿泰我＝オレンジ、松井奏＝黄、基俊介＝緑、鈴木大河＝青、横原悠毅＝紫、佐藤新＝ピンク */
 [data-theme="imp"] {
   --imp-red: #e46a6a; --imp-orange: #ef9a5c; --imp-yellow: #eccd62; --imp-green: #69bf8c;
-  --imp-blue: #6c9de6; --imp-purple: #a78ae0; --imp-pink: #ee8fb5;
+  --imp-blue: #6c9de6; --imp-purple: #a78ae0; --imp-pink: #e0479a;
   --imp-stripe: linear-gradient(90deg, var(--imp-red) 0 14.3%, var(--imp-orange) 0 28.6%, var(--imp-yellow) 0 42.9%, var(--imp-green) 0 57.1%, var(--imp-blue) 0 71.4%, var(--imp-purple) 0 85.7%, var(--imp-pink) 0);
   --sat: #6c9de6;
   --sun: #e46a6a;
   --bg: #15131d;
   --bg2: #1d1a29;
-  --glow: rgba(238, 143, 181, .14);
+  --glow: rgba(224, 71, 154, .16);
   --ink: #ece7f0;
   --ink-soft: #a7a1b6;
   --card: rgba(255, 255, 255, .055);
   --card-line: rgba(255, 255, 255, .10);
   --paper: #f6f1ea;
   --paper-ink: #221f2b;
-  --accent: #ee8fb5;
-  --accent-ink: #2a1020;
+  --accent: #e0479a;
+  --accent-ink: #fff4fa;
   --accent2: #6c9de6;
   --ok: #69bf8c;
   --ng: #e46a6a;
@@ -674,7 +674,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   --radius: 18px;
   --card-border: 1px solid var(--card-line);
   --chip-bg: rgba(255, 255, 255, .07);
-  --deco: radial-gradient(900px 500px at 10% -10%, rgba(238, 143, 181, .10), transparent 60%),
+  --deco: radial-gradient(900px 500px at 10% -10%, rgba(224, 71, 154, .10), transparent 60%),
           radial-gradient(800px 500px at 110% 20%, rgba(108, 157, 230, .10), transparent 60%),
           radial-gradient(700px 500px at 50% 120%, rgba(167, 138, 224, .09), transparent 60%);
 }
