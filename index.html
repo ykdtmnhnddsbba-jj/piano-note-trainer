@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612192359">
+<link rel="stylesheet" href="css/style.css?v=202612200003">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612192359"></script>
+<script type="module" src="js/app.js?v=202612200003"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -58,10 +58,9 @@
       <button class="chip" data-score="bass"><span class="clef-ico">&#xE062;</span>ヘ音記号</button>
       <button class="chip" data-score="grand"><span class="clef-ico">&#xE050;&#xE062;</span>大譜表</button>
     </div>
-    <button class="btn-ta" id="btnTA"><span>⏱ タイムアタック（1分）</span><small id="taBest" class="num"></small></button>
+    <!-- タイムアタックはいったん非表示。戻すときは hidden を外し、app.js の SHOW_TA を true に -->
+    <button class="btn-ta" id="btnTA" hidden><span>⏱ タイムアタック（1分）</span><small id="taBest" class="num"></small></button>
   </section>
-
-  <section class="card reco" id="recoHome" hidden></section>
 
   <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
     <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-lv num" id="gcLv">Lv 1</span></div>
@@ -73,6 +72,8 @@
     <p class="gc-next" id="gcNext"></p>
     <div class="gc-quest" id="gcQuest"><span class="gcq-label">きょうのおつかい</span><b id="gcqText"></b><div class="gcq-bar"><i id="gcqBar"></i></div><span class="num" id="gcqNum"></span><span class="gcq-meta hint" id="gcqMeta" style="grid-column:1/-1"></span></div>
   </section>
+
+  <section class="card reco" id="recoHome" hidden></section>
 
 
   <p class="whisper" id="whisper"></p>

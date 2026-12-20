@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612192359';
-import * as Q from './quiz.js?v=202612192359';
-import * as S from './store.js?v=202612192359';
-import { renderQuestion, viewFor } from './staff.js?v=202612192359';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612192359';
-import * as ST from './stats.js?v=202612192359';
-import { DriveSync } from './sync.js?v=202612192359';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612192359';
-import * as G from './gachan.js?v=202612192359';
-import * as QU from './quest.js?v=202612192359';
-import { LINES } from './gachan-lines.js?v=202612192359';
-import * as K from './keyboard.js?v=202612192359';
-import { PianoMic, micSupported } from './mic.js?v=202612192359';
-import { Piano } from './audio.js?v=202612192359';
+import * as T from './theory.js?v=202612200003';
+import * as Q from './quiz.js?v=202612200003';
+import * as S from './store.js?v=202612200003';
+import { renderQuestion, viewFor } from './staff.js?v=202612200003';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200003';
+import * as ST from './stats.js?v=202612200003';
+import { DriveSync } from './sync.js?v=202612200003';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200003';
+import * as G from './gachan.js?v=202612200003';
+import * as QU from './quest.js?v=202612200003';
+import { LINES } from './gachan-lines.js?v=202612200003';
+import * as K from './keyboard.js?v=202612200003';
+import { PianoMic, micSupported } from './mic.js?v=202612200003';
+import { Piano } from './audio.js?v=202612200003';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -239,6 +239,8 @@ function gcSay(line, ms = 9000) {
   gcBubbleTimer = setTimeout(() => b.classList.remove('show'), ms);
 }
 let gcSceneKey = '';
+/* タイムアタックはいったん隠す（記録は残す）。戻すときは true にして、index.html の #btnTA の hidden を外す */
+const SHOW_TA = false;
 const gcExp = list => G.expOf(list, { questDays: QU.questDays(list).length });
 function gcLevel() { return G.levelOf(gcExp(answers)); }
 function questInfo() {
@@ -652,6 +654,7 @@ function gachanStatsHtml() {
 }
 
 function taStatsHtml() {
+  if (!SHOW_TA) return '';
   const bests = [...ST.taBests(answers).values()].sort((a, b) => b.correct - a.correct);
   if (!bests.length) return '';
   return `<div class="field"><div class="label">タイムアタックの自己ベスト（1分）</div>

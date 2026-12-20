@@ -581,3 +581,33 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-quest .gcq-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s; }
 .gc-quest.done .gcq-bar i { background: var(--ok); }
 .gc-quest.done b::after { content: ' ✓'; color: var(--ok); }
+
+/* ---------- ホームを詰めて、開いてすぐ がちゃん が見えるように ---------- */
+.btn-ta[hidden] { display: none; }
+.brand { margin: 4px 2px 12px; gap: 12px; }
+.brand h1 { font-size: 1.3rem; }
+.brand .sub { font-size: .8rem; }
+.logo { width: 44px; height: 44px; border-radius: 12px; gap: 4px; padding: 0 7px; }
+.logo i { font-size: 22px; right: 8px; top: 5px; }
+.today { gap: 12px; padding: 14px 16px 16px; }
+.goal { margin-top: 0; }
+.goal b { font-size: 2rem; }
+.ring { width: 54px; height: 54px; }
+.ring span { font-size: .74rem; }
+.btn-start { padding: 13px 14px; }
+.chip { padding: 6px 6px; }
+/* 1週間の鍵盤は小さく、控えめに */
+.streak { gap: 10px; }
+.streak-keys { height: 24px; opacity: .72; }
+.sk { width: 15px; height: 24px; font-size: 8px; padding-bottom: 1px; border-radius: 0 0 3px 3px; }
+.sk.lit { box-shadow: none; }
+.sk.is-today { outline-width: 1px; outline-offset: -3px; }
+.streak-text { font-size: .78rem; line-height: 1.45; color: var(--ink-soft); }
+.streak-text b { font-size: .95rem; }
+@media (max-height: 700px) {
+  .brand .sub { display: none; }
+  .brand { margin-bottom: 8px; }
+  .today { gap: 10px; }
+  .goal b { font-size: 1.7rem; }
+  .ring { width: 46px; height: 46px; }
+}
