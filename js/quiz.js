@@ -3,7 +3,7 @@
  * 練習の設定（譜表・難易度・音域）から「出題候補（pool）」を作り、
  * 過去の成績から重みを付けて次の1問を選ぶ。まちがえた音・遅い音ほど出やすい。
  */
-import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange, diatonicIndex } from './theory.js?v=202612200342';
+import { LEVELS, naturalRange, parseNote, staffStep, toId, KEY_SIGS, keyAccidental, soundingNote, inPianoRange, diatonicIndex } from './theory.js?v=202612200346';
 
 /* score: 'treble' | 'bass' | 'grand'。level: LEVELS のキー or 'custom' */
 export function layoutOf(cfg) {
@@ -74,7 +74,15 @@ export function weightOf(item, stats, weak = false) {
 }
 
 /* 次の1問。直前と同じ音は出さない。同じ音名（例：ド）が3回続かないようにする */
-export function pickNext(pool, { stats = new Map(), history = [], weak = false, rng = Math.random } = {}) {
+/* 「離れた音を多めに」：前の問題からの距離（五線の段の差）で重みを変える。5度以上（4段以上）とぶ音が出やすい */
+export function jumpFactor(item, last) {
+  if (!last) return 1;
+  if (item.clef !== last.clef) return 2.5;     // 上の段⇔下の段の行き来も「とぶ」
+  const d = Math.abs(diatonicIndex(item.note) - diatonicIndex(last.note));
+  return d >= 4 ? 3 : d === 3 ? 1.2 : d === 2 ? 0.45 : 0.2;
+}
+
+export function pickNext(pool, { stats = new Map(), history = [], weak = false, wide = false, rng = Math.random } = {}) {
   if (!pool.length) return null;
   const lastKey = history.length ? history[history.length - 1].key : null;
   const l1 = history.length ? history[history.length - 1].note.letter : null;
@@ -85,7 +93,8 @@ export function pickNext(pool, { stats = new Map(), history = [], weak = false, 
     if (c2.length) cand = c2;
   }
   if (!cand.length) cand = pool;
-  const ws = cand.map(p => weightOf(p, stats, weak));
+  const last = history.length ? history[history.length - 1] : null;
+  const ws = cand.map(p => weightOf(p, stats, weak) * (wide ? jumpFactor(p, last) : 1));
   const total = ws.reduce((s, w) => s + w, 0);
   let r = rng() * total;
   for (let i = 0; i < cand.length; i++) {
@@ -239,11 +248,11 @@ export function makeQuestion(pool, cfg, { stats, history = [], weak = false, rng
     const up = pool.filter(p => p.clef === 'treble'), lo = pool.filter(p => p.clef === 'bass');
     if (up.length && lo.length) {
       const hu = history.map(h => h.parts[0]).filter(Boolean), hl = history.map(h => h.parts[1]).filter(Boolean);
-      const a = pickNext(up, { stats, history: hu.map(x => x.src || x), weak, rng });
-      const b = pickNext(lo, { stats, history: hl.map(x => x.src || x), weak, rng });
+      const a = pickNext(up, { stats, history: hu.map(x => x.src || x), weak, wide: !!cfg.wide, rng });
+      const b = pickNext(lo, { stats, history: hl.map(x => x.src || x), weak, wide: !!cfg.wide, rng });
       return { ks, parts: [{ ...decorate(a, cfg, ks, rng), src: a }, { ...decorate(b, cfg, ks, rng), src: b }] };
     }
   }
-  const src = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, rng });
+  const src = pickNext(pool, { stats, history: history.map(h => h.parts[0].src || h.parts[0]), weak, wide: !!cfg.wide, rng });
   return { ks, parts: [{ ...decorate(src, cfg, ks, rng), src }] };
 }

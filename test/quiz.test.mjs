@@ -106,3 +106,21 @@ test('大譜表の上下同時：上段ト音・下段ヘ音から1音ずつ、�
     hist.push(q);
   }
 });
+
+test('離れた音を多めに：前の問題から5度以上とぶ音がふえる', async () => {
+  const Q = await import('../js/quiz.js');
+  const T = await import('../js/theory.js');
+  let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const share = wide => {
+    const cfg = { level: 'beginner', score: 'treble', accidentals: 'none', keySig: 0, wide };
+    const pool = Q.buildPool(cfg); const hist = []; let far = 0, n = 0;
+    for (let i = 0; i < 3000; i++) {
+      const q = Q.makeQuestion(pool, cfg, { history: hist.slice(-3), rng });
+      if (hist.length) { n++; if (Math.abs(T.diatonicIndex(q.parts[0].src.note) - T.diatonicIndex(hist[hist.length - 1].parts[0].src.note)) >= 4) far++; }
+      hist.push(q);
+    }
+    return far / n;
+  };
+  const off = share(false), on = share(true);
+  assert.ok(on > off + 0.2, `${off} -> ${on}`);
+});

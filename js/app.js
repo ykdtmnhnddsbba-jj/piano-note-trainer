@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200342';
-import * as Q from './quiz.js?v=202612200342';
-import * as S from './store.js?v=202612200342';
-import { renderQuestion, viewFor } from './staff.js?v=202612200342';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200342';
-import * as ST from './stats.js?v=202612200342';
-import { DriveSync } from './sync.js?v=202612200342';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200342';
-import * as G from './gachan.js?v=202612200342';
-import * as QU from './quest.js?v=202612200342';
-import { LINES } from './gachan-lines.js?v=202612200342';
-import * as K from './keyboard.js?v=202612200342';
-import { PianoMic, micSupported } from './mic.js?v=202612200342';
-import { Piano } from './audio.js?v=202612200342';
+import * as T from './theory.js?v=202612200346';
+import * as Q from './quiz.js?v=202612200346';
+import * as S from './store.js?v=202612200346';
+import { renderQuestion, viewFor } from './staff.js?v=202612200346';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200346';
+import * as ST from './stats.js?v=202612200346';
+import { DriveSync } from './sync.js?v=202612200346';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200346';
+import * as G from './gachan.js?v=202612200346';
+import * as QU from './quest.js?v=202612200346';
+import { LINES } from './gachan-lines.js?v=202612200346';
+import * as K from './keyboard.js?v=202612200346';
+import { PianoMic, micSupported } from './mic.js?v=202612200346';
+import { Piano } from './audio.js?v=202612200346';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -150,6 +150,7 @@ function presetText() {
   if (settings.keySig && settings.mode !== 'hear') extra += '・調号';
   const qt = settings.qtype || 'single';
   if (qt === 'single' && settings.dual && settings.mode !== 'hear' && (settings.score === 'grand' || settings.level === 'advanced')) extra += '・上下同時';
+  if (qt === 'single' && settings.wide) extra += '・とぶ音多め';
   if (qt === 'melody') mode = 'メロディ・' + mode;
   if (qt === 'chord') mode = '和音・' + mode;
   if (settings.mode === 'hear') return `${mode}${LEVEL_NAMES[settings.level]}${extra}・${cnt}`;
@@ -497,6 +498,7 @@ function afterSetupChange() {
   paintScore(); paintLevel(); paintMode(); paintInput();
   const inp = settings.mode === 'voice' ? 'voice' : settings.input;
   $('#chkDual').checked = !!settings.dual;
+  $('#chkWide').checked = !!settings.wide;
   $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand');
   $('#optMidi').hidden = !SHOW_MIDI || !midiSupported();
   $('#midiStrictRow').hidden = inp !== 'midi' && inp !== 'mic';
@@ -509,6 +511,7 @@ function afterSetupChange() {
     : qt === 'chord' ? 'ドミソのように縦に重なった3つの音を、どの順でも答えます（上級からは転回形も）。'
     : '1つずつ音を読みます。';
   $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand' || qt !== 'single');
+  $('#wideRow').classList.toggle('dim', qt !== 'single');
   paintMicSens();
   $('#chkMidiStrict').checked = settings.midiStrict !== false;
   $('#voiceHint').textContent = inp === 'mic'
@@ -542,6 +545,7 @@ function renderSetup() {
 }
 $('#chkStopMiss').addEventListener('change', e => { settings.stopOnMiss = e.target.checked; persistSettings(); });
 $('#chkMidiStrict').addEventListener('change', e => { settings.midiStrict = e.target.checked; persistSettings(); });
+$('#chkWide').addEventListener('change', e => { settings.wide = e.target.checked; persistSettings(); afterSetupChange(); });
 $('#chkDual').addEventListener('change', e => { settings.dual = e.target.checked; if (e.target.checked && settings.score !== 'grand') settings.score = 'grand'; persistSettings(); afterSetupChange(); });
 $('#btnSetupStart').addEventListener('click', () => { closeSheets(); startSession(); });
 
@@ -978,7 +982,7 @@ function sessionConfig(over = {}) {
   return Object.assign({
     score: settings.score, level: settings.level, custom: settings.custom,
     count: settings.count, mode: settings.mode, stopOnMiss: settings.stopOnMiss,
-    accidentals: settings.accidentals || 'none', keySig: settings.keySig || 0, dual: !!settings.dual,
+    accidentals: settings.accidentals || 'none', keySig: settings.keySig || 0, dual: !!settings.dual, wide: !!settings.wide,
     qtype: settings.qtype || 'single', melodyLen: settings.melodyLen || 6,
   }, over);
 }
@@ -1591,7 +1595,7 @@ $('#btnRetryMiss').addEventListener('click', () => {
   startSession({
     pool, score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
     mode: ear ? 'hear' : (session.mode === 'hear' ? 'see' : session.recMode),
-    count: Math.min(10, Math.max(5, pool.length * 2)), weak: true, keySig: 0, accidentals: 'none', dual: false,
+    count: Math.min(10, Math.max(5, pool.length * 2)), weak: true, keySig: 0, accidentals: 'none', dual: false, wide: false,
   });
 });
 
