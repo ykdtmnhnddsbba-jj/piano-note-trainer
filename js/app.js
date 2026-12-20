@@ -1,23 +1,27 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200010';
-import * as Q from './quiz.js?v=202612200010';
-import * as S from './store.js?v=202612200010';
-import { renderQuestion, viewFor } from './staff.js?v=202612200010';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200010';
-import * as ST from './stats.js?v=202612200010';
-import { DriveSync } from './sync.js?v=202612200010';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200010';
-import * as G from './gachan.js?v=202612200010';
-import * as QU from './quest.js?v=202612200010';
-import { LINES } from './gachan-lines.js?v=202612200010';
-import * as K from './keyboard.js?v=202612200010';
-import { PianoMic, micSupported } from './mic.js?v=202612200010';
-import { Piano } from './audio.js?v=202612200010';
+import * as T from './theory.js?v=202612200011';
+import * as Q from './quiz.js?v=202612200011';
+import * as S from './store.js?v=202612200011';
+import { renderQuestion, viewFor } from './staff.js?v=202612200011';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200011';
+import * as ST from './stats.js?v=202612200011';
+import { DriveSync } from './sync.js?v=202612200011';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200011';
+import * as G from './gachan.js?v=202612200011';
+import * as QU from './quest.js?v=202612200011';
+import { LINES } from './gachan-lines.js?v=202612200011';
+import * as K from './keyboard.js?v=202612200011';
+import { PianoMic, micSupported } from './mic.js?v=202612200011';
+import { Piano } from './audio.js?v=202612200011';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 let settings = S.loadSettings();
+/* 電子ピアノ（USB）で答える機能はいったん選べないようにする（対応した鍵盤がないため）。戻すときは true に */
+const SHOW_MIDI = false;
+const fixInput = () => { if (!SHOW_MIDI && settings.input === 'midi') settings.input = 'tap'; };
+fixInput();
 let answers = S.loadAnswers();
 let session = null;
 const piano = new Piano();
@@ -395,11 +399,11 @@ $$('.quick .chip').forEach(b => b.addEventListener('click', () => {
 }));
 /* はじめる前に答え方をえらぶ（前回の方法に印。押したらそのまま始まる） */
 let pickThen = null;
-function currentInput() { return settings.mode === 'voice' ? 'voice' : settings.input || 'tap'; }
+function currentInput() { fixInput(); return settings.mode === 'voice' ? 'voice' : settings.input || 'tap'; }
 function chooseInput(what, fn) {
   pickThen = fn;
   $('#inputWhat').textContent = what.replace(/^(声で・|鍵盤で・|ピアノの音で・|声で答える・)/, '');
-  $('#pickMidi').hidden = !midiSupported();
+  $('#pickMidi').hidden = !SHOW_MIDI || !midiSupported();
   $('#pickMic').hidden = !micSupported();
   $$('#inputPick button').forEach(b => b.classList.toggle('last', b.dataset.v === currentInput()));
   openSheet('#inputOverlay');
@@ -490,7 +494,7 @@ function afterSetupChange() {
   const inp = settings.mode === 'voice' ? 'voice' : settings.input;
   $('#chkDual').checked = !!settings.dual;
   $('#dualRow').classList.toggle('dim', Q.layoutOf(settings) !== 'grand');
-  $('#optMidi').hidden = !midiSupported();
+  $('#optMidi').hidden = !SHOW_MIDI || !midiSupported();
   $('#midiStrictRow').hidden = inp !== 'midi' && inp !== 'mic';
   $('#optMic').hidden = !micSupported();
   $('#micSensRow').hidden = inp !== 'mic';
@@ -903,6 +907,7 @@ async function startSession(over = {}) {
   let useVoice = cfg.mode === 'voice' || settings.input === 'voice';
   let useMic = cfg.mode !== 'voice' && settings.input === 'mic';
   if (useMic && !micSupported()) { useMic = false; toast('このブラウザはマイクに対応していないので、ボタンで答えてください', 4500); }
+  fixInput();
   let useMidi = cfg.mode !== 'voice' && settings.input === 'midi';
   if (useMidi && !midiSupported()) {
     useMidi = false;
