@@ -566,7 +566,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .input-pick button b { display: block; font-size: 1rem; }
 .input-pick button small { display: block; font-size: .75rem; opacity: .75; margin-top: 2px; }
 .input-pick .ip-ico { font-size: 1.5rem; width: 1.8em; text-align: center; }
-.input-pick button.last { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--chip-bg)); }
+.input-pick button.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--chip-bg)); }
 .input-pick button.last::after { content: '前回'; position: absolute; right: 12px; top: 10px; font-size: .68rem; font-weight: 900; color: var(--accent); }
 .gc-spin-a { animation: gcTailA .5s steps(1) infinite; }
 .gc-spin-b { animation: gcTailB .5s steps(1) infinite; }
@@ -727,3 +727,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .wm-worst .label { width: 100%; }
 .wm-pick { padding: 4px 10px; font-size: .8rem; }
 .wm-pick .num { opacity: .7; margin-left: 2px; }
+
+/* 練習を始める前の画面 */
+.start-row { margin-top: 12px; }
+.start-row .label, .start-label { display: block; margin-bottom: 6px; }
+.start-label { margin-top: 14px; }
+#stLevel, #stQType { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+#stLevel button[hidden] { display: none; }
+.st-sub { margin-top: 6px; }
+.st-sub[hidden] { display: none; }
+#inputOverlay .input-pick { margin-top: 0; }
+#inputOverlay .input-pick button { padding: 9px 12px; }
+#inputOverlay .input-pick .ip-ico { font-size: 1.25rem; }
+.start-go { width: 100%; margin-top: 14px; }
+#startOpts[hidden] { display: none; }

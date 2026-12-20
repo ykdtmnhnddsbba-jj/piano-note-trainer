@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612200811">
+<link rel="stylesheet" href="css/style.css?v=202612200933">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612200811"></script>
+<script type="module" src="js/app.js?v=202612200933"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -296,14 +296,27 @@
 
 <div class="sheet-overlay" id="inputOverlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="inputTitle">
-    <header class="panel-head"><h2 id="inputTitle">どうやって答える？</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <header class="panel-head"><h2 id="inputTitle">この内容で練習する</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
     <p class="hint" id="inputWhat"></p>
+    <div id="startOpts">
+      <div class="start-row">
+        <div class="label">難易度</div>
+        <div class="seg" id="stLevel"><button data-v="beginner">初級</button><button data-v="intermediate">中級</button><button data-v="advanced">上級</button><button data-v="expert">発展</button><button data-v="custom" id="stCustom">音域指定</button></div>
+      </div>
+      <div class="start-row">
+        <div class="label">問題の形</div>
+        <div class="seg" id="stQType"><button data-v="single">1音ずつ</button><button data-v="melody">メロディ</button><button data-v="chord">分散和音</button></div>
+        <div class="seg st-sub" id="stMelodyLen"><button data-v="4">4音</button><button data-v="6">6音</button><button data-v="8">8音</button></div>
+      </div>
+    </div>
+    <div class="label start-label">答え方</div>
     <div class="input-pick" id="inputPick">
       <button data-v="tap"><span class="ip-ico">🎹</span><span><b>画面の鍵盤</b><small>鍵盤のボタンをタップ（PCはキーボードでも）</small></span></button>
       <button data-v="voice"><span class="ip-ico">🗣</span><span><b>声で</b><small>「ド」「レ」と声に出して答える</small></span></button>
       <button data-v="midi" id="pickMidi"><span class="ip-ico">🔌</span><span><b>電子ピアノ（USB）</b><small>USBでつないだ鍵盤を弾く</small></span></button>
       <button data-v="mic" id="pickMic"><span class="ip-ico">🎤</span><span><b>ピアノの音（マイク）</b><small>ピアノの近くで1音ずつ弾く。静かな部屋で</small></span></button>
     </div>
+    <button class="btn-start block start-go" id="btnGo"><span class="btn-start-main">はじめる</span></button>
   </section>
 </div>
 

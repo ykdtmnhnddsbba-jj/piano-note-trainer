@@ -1,18 +1,18 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200811';
-import * as Q from './quiz.js?v=202612200811';
-import * as S from './store.js?v=202612200811';
-import { renderQuestion, viewFor } from './staff.js?v=202612200811';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200811';
-import * as ST from './stats.js?v=202612200811';
-import { DriveSync } from './sync.js?v=202612200811';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200811';
-import * as G from './gachan.js?v=202612200811';
-import * as QU from './quest.js?v=202612200811';
-import { LINES } from './gachan-lines.js?v=202612200811';
-import * as K from './keyboard.js?v=202612200811';
-import { PianoMic, micSupported } from './mic.js?v=202612200811';
-import { Piano } from './audio.js?v=202612200811';
+import * as T from './theory.js?v=202612200933';
+import * as Q from './quiz.js?v=202612200933';
+import * as S from './store.js?v=202612200933';
+import { renderQuestion, viewFor } from './staff.js?v=202612200933';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612200933';
+import * as ST from './stats.js?v=202612200933';
+import { DriveSync } from './sync.js?v=202612200933';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200933';
+import * as G from './gachan.js?v=202612200933';
+import * as QU from './quest.js?v=202612200933';
+import { LINES } from './gachan-lines.js?v=202612200933';
+import * as K from './keyboard.js?v=202612200933';
+import { PianoMic, micSupported } from './mic.js?v=202612200933';
+import { Piano } from './audio.js?v=202612200933';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -405,20 +405,58 @@ $$('.quick .chip').forEach(b => b.addEventListener('click', () => {
 /* はじめる前に答え方をえらぶ（前回の方法に印。押したらそのまま始まる） */
 let pickThen = null;
 function currentInput() { fixInput(); return settings.mode === 'voice' ? 'voice' : settings.input || 'tap'; }
-function chooseInput(what, fn) {
+/* 練習を始める前の画面：難易度・問題の形・答え方を1つの画面で選んでから「はじめる」。
+ * 前回の選び方が最初から選ばれている。full=false（苦手克服など）は答え方だけ */
+let pickSel = null, pickFull = true, pickWhat = '';
+const stripInputPrefix = t => t.replace(/(声で答える・|声で・|鍵盤で・|ピアノの音で・)/, '');
+function paintStartSheet() {
+  const lvl = settings.level, qt = settings.qtype || 'single';
+  $$('#stLevel button').forEach(b => b.classList.toggle('on', b.dataset.v === lvl));
+  $('#stCustom').hidden = lvl !== 'custom';
+  $$('#stQType button').forEach(b => b.classList.toggle('on', b.dataset.v === qt));
+  $('#stMelodyLen').hidden = qt !== 'melody';
+  $$('#stMelodyLen button').forEach(b => b.classList.toggle('on', b.dataset.v === String(settings.melodyLen || 6)));
+  $$('#inputPick button').forEach(b => b.classList.toggle('on', b.dataset.v === pickSel));
+  $('#inputWhat').textContent = pickFull ? stripInputPrefix(presetText()) : pickWhat;
+}
+function chooseInput(what, fn, { full = false } = {}) {
   pickThen = fn;
-  $('#inputWhat').textContent = what.replace(/^(声で・|鍵盤で・|ピアノの音で・|声で答える・)/, '');
+  pickFull = full;
+  pickWhat = stripInputPrefix(what);
+  pickSel = currentInput();
+  $('#startOpts').hidden = !full;
+  $('#inputTitle').textContent = full ? 'この内容で練習する' : 'どうやって答える？';
   $('#pickMidi').hidden = !SHOW_MIDI || !midiSupported();
   $('#pickMic').hidden = !micSupported();
+  const selBtn = $(`#inputPick button[data-v="${pickSel}"]`);
+  if (!selBtn || selBtn.hidden) pickSel = 'tap';
   $$('#inputPick button').forEach(b => b.classList.toggle('last', b.dataset.v === currentInput()));
+  paintStartSheet();
   openSheet('#inputOverlay');
-  const last = $('#inputPick button.last');
-  if (last) last.focus({ preventScroll: true });
+  setTimeout(() => $('#btnGo').focus({ preventScroll: true }), 40);
 }
+function startSheetSeg(sel, apply) {
+  $(sel).addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    apply(b.dataset.v);
+    persistSettings();
+    paintStartSheet();
+    renderHome();
+  });
+}
+startSheetSeg('#stLevel', v => { settings.level = v; if (v === 'advanced') settings.score = 'grand'; });
+startSheetSeg('#stQType', v => { settings.qtype = v; });
+startSheetSeg('#stMelodyLen', v => { settings.melodyLen = +v; });
 $('#inputPick').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
-  if (!b || !pickThen) return;
-  const v = b.dataset.v;
+  if (!b) return;
+  pickSel = b.dataset.v;
+  paintStartSheet();
+});
+$('#btnGo').addEventListener('click', () => {
+  if (!pickThen) return;
+  const v = pickSel || 'tap';
   if (v === 'voice') settings.input = 'voice';
   else { settings.input = v; if (settings.mode === 'voice') settings.mode = 'see'; }
   persistSettings();
@@ -428,7 +466,7 @@ $('#inputPick').addEventListener('click', e => {
   renderHome();
   fn();   // タップの中で始める（音とマイクを使えるように）
 });
-$('#btnStart').addEventListener('click', () => chooseInput(presetText(), () => startSession()));
+$('#btnStart').addEventListener('click', () => chooseInput(presetText(), () => startSession(), { full: true }));
 $('#btnTA').addEventListener('click', () => chooseInput('タイムアタック（1分）・' + presetText().replace(/・\d+問$|・エンドレス$/, ''), () => startTimeAttack()));
 $('#btnSetup').addEventListener('click', () => { renderSetup(); openSheet('#setupOverlay'); });
 $('#btnStats').addEventListener('click', () => { renderStats(); openSheet('#statsOverlay'); });
