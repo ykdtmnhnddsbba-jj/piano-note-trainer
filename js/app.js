@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612212238';
-import * as Q from './quiz.js?v=202612212238';
-import * as S from './store.js?v=202612212238';
-import { renderQuestion, viewFor } from './staff.js?v=202612212238';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612212238';
-import * as ST from './stats.js?v=202612212238';
-import { DriveSync } from './sync.js?v=202612212238';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612212238';
-import * as G from './gachan.js?v=202612212238';
-import * as FX from './sparkle.js?v=202612212238';
-import * as PF from './profile.js?v=202612212238';
-import * as QU from './quest.js?v=202612212238';
-import { LINES } from './gachan-lines.js?v=202612212238';
-import * as K from './keyboard.js?v=202612212238';
-import { PianoMic, micSupported } from './mic.js?v=202612212238';
-import { Piano } from './audio.js?v=202612212238';
+import * as T from './theory.js?v=202612212251';
+import * as Q from './quiz.js?v=202612212251';
+import * as S from './store.js?v=202612212251';
+import { renderQuestion, viewFor } from './staff.js?v=202612212251';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612212251';
+import * as ST from './stats.js?v=202612212251';
+import { DriveSync } from './sync.js?v=202612212251';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612212251';
+import * as G from './gachan.js?v=202612212251';
+import * as FX from './sparkle.js?v=202612212251';
+import * as PF from './profile.js?v=202612212251';
+import * as QU from './quest.js?v=202612212251';
+import { LINES } from './gachan-lines.js?v=202612212251';
+import * as K from './keyboard.js?v=202612212251';
+import { PianoMic, micSupported } from './mic.js?v=202612212251';
+import { Piano } from './audio.js?v=202612212251';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -67,7 +67,7 @@ function renderDriveBox() {
   const when = t ? `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
   const texts = {
     off: 'まだつないでいません。',
-    need: 'つなぎ直しが必要です（Google のログインは1時間ほどで切れます）。',
+    need: 'つなぎ直しが必要です。Google の許可は1時間で切れるので、アプリを開き直すと自動でつなぎ直します（右上の「再接続」を押しても戻せます）。',
     ok: `同期済み${when ? '（' + when + '）' : ''}。`,
     dirty: '同期を待っています…',
     busy: '同期しています…',
@@ -723,6 +723,7 @@ $('#btnDriveOff').addEventListener('click', () => { drive.disconnect(); renderDr
 $('#syncChip').addEventListener('click', () => {
   if (drive.linked && ['ok', 'dirty'].includes(drive.state)) { drive.sync(true).then(ok => { if (ok) toast('ドライブと同期しました'); }).catch(e => toast(e.message, 5000)); return; }
   if (drive.state === 'busy') { toast('同期しています…'); return; }
+  if (drive.linked && (drive.state === 'need' || drive.state === 'bad')) { drive.connect().catch(e => toast(e.message, 5000)); return; }
   renderSettings(); openSheet('#settingsOverlay');
   setTimeout(() => { const b = $('#settingsOverlay .drive-box'); if (b && typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
 });
@@ -1793,6 +1794,14 @@ buildKeys();
 renderHome();
 drive.set(drive.state);
 drive.startup();
+/* アプリに戻ってきたとき：ホームにいて練習中でなければ、切れたGoogleのログインを無言で取り直す */
+function resumeDrive() {
+  if (document.hidden) return;
+  if (!$('#home').classList.contains('on') || !$$('.sheet-overlay').every(o => o.hidden)) return;
+  drive.resumeIfNeeded();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(resumeDrive, 400); });
+window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(resumeDrive, 400); });
 // ホーム画面に追加したとき・電波がないときのための Service Worker
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));

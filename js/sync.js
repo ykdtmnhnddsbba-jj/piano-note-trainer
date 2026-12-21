@@ -7,7 +7,7 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612212238';
+import { mergeAnswers, exportObject } from './store.js?v=202612212251';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -64,6 +64,22 @@ export class DriveSync {
     if (!this.st.linked) return;
     if (!this.GA.silentOk()) { this.set('need'); return; }
     this.GA.redirect('none');
+  }
+
+  /* アプリに戻ってきたとき（スマホで別のアプリから戻った・タブを開き直した）に、
+   * Googleのログインが切れていたら、画面をいったんGoogleへ送って無言で取り直す（5分に1回まで）。
+   * Googleにログインしたままなら、画面は一瞬切りかわるだけで、ボタンを押さなくても同期が続く */
+  resumeIfNeeded() {
+    if (!this.GA || !this.st.linked || this.hasToken() || this.busy) return false;
+    if (!this.GA.silentOk()) return false;
+    this.GA.redirect('none');
+    return true;
+  }
+
+  /* トークンの残り時間（ミリ秒）。ないときは 0 */
+  tokenLeft() {
+    const t = this.GA && this.GA.token();
+    return t ? Math.max(0, t.e - Date.now()) : 0;
   }
 
   justReturned() {

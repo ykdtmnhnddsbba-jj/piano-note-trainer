@@ -67,3 +67,20 @@ test('設定の合わせ方', () => {
   assert.equal(mergeSettings({ theme: 'a', updated_at: '2' }, { theme: 'b', updated_at: '1' }).theme, 'a');
   assert.equal(mergeSettings({ theme: 'a', updated_at: '1', custom: { treble: ['C4', 'C5'] } }, { theme: 'b', updated_at: '2' }).custom.treble[0], 'C4');
 });
+
+test('許可が切れていたら、ホームに戻ったときに一度だけ無言でつなぎ直す', () => {
+  const { s } = device([], {});
+  let calls = [], ok = true;
+  s.GA = { token: () => ({ t: 'old', e: Date.now() - 1000 }), silentOk: () => ok, redirect: p => { calls.push(p); } };
+  s.st.linked = false;
+  assert.equal(s.resumeIfNeeded(), false, '未連携なら何もしない');
+  s.st.linked = true;
+  assert.equal(s.resumeIfNeeded(), true);
+  assert.deepEqual(calls, ['none']);
+  ok = false;
+  assert.equal(s.resumeIfNeeded(), false, '5分以内は繰り返さない');
+  s.GA.token = () => ({ t: 'new', e: Date.now() + 3600e3 });
+  ok = true;
+  assert.equal(s.resumeIfNeeded(), false, '許可が残っていれば何もしない');
+  assert.ok(s.tokenLeft() > 3500e3);
+});
