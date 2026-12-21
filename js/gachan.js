@@ -1,6 +1,8 @@
 /* がちゃん：青い虎のドット絵と、経験値・レベル・庭の成長
- * 絵はすべてこのファイルの点の並びと四角形から作る（画像ファイルは使わない）。
+ * 絵はこのファイルの点の並びと四角形から作る。なめらか版・立体版のがちゃんは gachan-vec.js（立体版だけ画像を使う）。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
+
+import { smoothFront, smoothSide, img3d } from './gachan-vec.js?v=202612212306';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -123,7 +125,7 @@ export function ownedOf(level) {
 }
 /* レベルの状態（stateAt）に、着せ替えと庭の選び方を重ねる。手に入れていないものは使わない */
 export function applyLook(st, look) {
-  const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: (look && look.style) || 'new' };
+  const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: STYLES.includes(look && look.style) ? look.style : 'new' };
   const eq = { ...defaultEquip(st.acc), ...((look && look.equip) || {}) };
   out.acc = Object.values(eq).filter(id => id && st.acc.includes(id));
   if (look && look.hut && st.huts && st.huts.includes(look.hut)) out.hut = look.hut;
@@ -410,6 +412,8 @@ class Canvas {
     return this;
   }
   px(x, y, c) { return this.r(x, y, 1, 1, c); }
+  /* そのままの SVG（なめらか版・立体版のがちゃん） */
+  raw(svg) { if (svg) this.layer.push({ raw: svg }); return this; }
   /* 点の並び（文字の配列）を、横に同じ色が続くところはまとめて描く */
   grid(g, x, y, map = ch => ch) {
     g.forEach((row, j) => {
@@ -863,10 +867,42 @@ export const SPRITES_NEW = {
 };
 const STAGE_NEW = STAGE;
 /* 見た目の種類：'new'（新しいがちゃん）か 'classic'（いままでのがちゃん） */
+export const STYLES = ['new', 'classic', 'smooth', '3d'];
 export const spritesFor = style => (style === 'classic' ? SPRITES : SPRITES_NEW);
+const isVec = style => style === 'smooth' || style === '3d';
+const VEC = s => `<g shape-rendering="geometricPrecision" stroke-linejoin="round">${s}</g>`;
+
+/* なめらか版・立体版（正面） */
+function drawTigerVec(cv, st) {
+  const p = smoothFront(st.tiger, st);
+  cv.raw(p.back && VEC(p.back));
+  if (st.style === '3d') {
+    cv.group('gc-eyes-open', () => cv.raw(img3d(st.tiger, 'front', st.legend)));
+    cv.group('gc-eyes-closed', () => cv.raw(img3d(st.tiger, 'blink', st.legend)));
+  } else {
+    cv.group('gc-tail-a', () => cv.raw(VEC(p.tailA)));
+    cv.group('gc-tail-b', () => cv.raw(VEC(p.tailB)));
+    cv.raw(VEC(p.body));
+    cv.group('gc-eyes-open', () => cv.raw(VEC(p.open)));
+    cv.group('gc-eyes-closed', () => cv.raw(VEC(p.closed)));
+  }
+  cv.raw(p.acc && VEC(p.acc));
+  if (p.aura) cv.group('gc-sparkle', () => cv.raw(VEC(p.aura)));
+}
+/* なめらか版・立体版（横向き・歩く2コマ） */
+function drawTigerSideVec(cv, st) {
+  const p = smoothSide(st.tiger, st);
+  cv.raw(p.back && VEC(p.back));
+  const three = st.style === '3d';
+  cv.group('gc-walk-a', () => cv.raw(three ? img3d(st.tiger, 'walk1', st.legend) : VEC(p.a)));
+  cv.group('gc-walk-b', () => cv.raw(three ? img3d(st.tiger, 'walk2', st.legend) : VEC(p.b)), 'display:none');
+  cv.raw(p.acc && VEC(p.acc));
+  if (p.aura) cv.group('gc-sparkle', () => cv.raw(VEC(p.aura)));
+}
 const stageFor = style => (style === 'classic' ? STAGE : STAGE_NEW);
 
 function drawTiger(cv, st) {
+  if (isVec(st.style)) { drawTigerVec(cv, st); return; }
   const sp = spritesFor(st.style)[st.tiger];
   const w = sp[0].length, h = sp.length;
   const x0 = 64 - w / 2, y0 = 61 - h;
@@ -930,6 +966,7 @@ function drawTiger(cv, st) {
 
 /* 横向きのがちゃん（右向き）。歩く2コマと、小物 */
 function drawTigerSide(cv, st) {
+  if (isVec(st.style)) { drawTigerSideVec(cv, st); return; }
   const frames = SIDE[st.tiger], meta = SIDE_META[st.tiger];
   const w = frames[0][0].length, h = frames[0].length;
   const x0 = 64 - w / 2, y0 = 61 - h;
@@ -1020,7 +1057,7 @@ export function sceneItems(level, opts = {}) {
 }
 
 function toSvgParts(items) {
-  return items.map(it => it.group
+  return items.map(it => it.raw ? it.raw : it.group
     ? `<g class="${it.group}"${it.style ? ` style="${it.style}"` : ''}>${toSvgParts(it.items)}</g>`
     : `<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.c}"${it.o !== undefined ? ` fill-opacity="${it.o}"` : ''}${it.cls ? ` class="${it.cls}"` : ''}/>`).join('');
 }

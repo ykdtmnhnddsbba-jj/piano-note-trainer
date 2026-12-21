@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612212251';
-import * as Q from './quiz.js?v=202612212251';
-import * as S from './store.js?v=202612212251';
-import { renderQuestion, viewFor } from './staff.js?v=202612212251';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612212251';
-import * as ST from './stats.js?v=202612212251';
-import { DriveSync } from './sync.js?v=202612212251';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612212251';
-import * as G from './gachan.js?v=202612212251';
-import * as FX from './sparkle.js?v=202612212251';
-import * as PF from './profile.js?v=202612212251';
-import * as QU from './quest.js?v=202612212251';
-import { LINES } from './gachan-lines.js?v=202612212251';
-import * as K from './keyboard.js?v=202612212251';
-import { PianoMic, micSupported } from './mic.js?v=202612212251';
-import { Piano } from './audio.js?v=202612212251';
+import * as T from './theory.js?v=202612212306';
+import * as Q from './quiz.js?v=202612212306';
+import * as S from './store.js?v=202612212306';
+import { renderQuestion, viewFor } from './staff.js?v=202612212306';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612212306';
+import * as ST from './stats.js?v=202612212306';
+import { DriveSync } from './sync.js?v=202612212306';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612212306';
+import * as G from './gachan.js?v=202612212306';
+import * as FX from './sparkle.js?v=202612212306';
+import * as PF from './profile.js?v=202612212306';
+import * as QU from './quest.js?v=202612212306';
+import { LINES } from './gachan-lines.js?v=202612212306';
+import * as K from './keyboard.js?v=202612212306';
+import { PianoMic, micSupported } from './mic.js?v=202612212306';
+import { Piano } from './audio.js?v=202612212306';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -340,7 +340,7 @@ function gsEquipHtml() {
   const now = lookNow();
   const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => now.acc.includes(id)) || '']));
   const style = gcLook().style || 'new';
-  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg" data-pick="style"><button data-v="new" class="${style === 'new' ? 'on' : ''}">新しいがちゃん</button><button data-v="classic" class="${style === 'classic' ? 'on' : ''}">いままでのがちゃん</button></div></div>
+  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg grid2" data-pick="style">${GC_STYLES.map(([v, t]) => `<button data-v="${v}" class="${style === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
     ${G.SLOTS.map(sl => {
       const have = sl.items.filter(id => st.acc.includes(id));
@@ -389,6 +389,9 @@ function openGcStatus(tab = 'status') {
   openSheet('#gcStatusOverlay');
   renderGcStatus();
 }
+/* がちゃんの見た目：ドット絵2種類と、なめらか（線で描いたシール風）・立体（Blenderで作った画像） */
+const GC_STYLES = [['new', '新しいドット'], ['classic', 'いままでのドット'], ['smooth', 'なめらか'], ['3d', '立体']];
+$('#segGcStyle').innerHTML = GC_STYLES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
 $('#segGcStyle').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
   if (!b) return;

@@ -844,3 +844,6 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 /* ステータスの小さな虎の絵は、背景つきで小さめに */
 .gc-big { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent2) 26%, transparent), color-mix(in srgb, var(--accent2) 10%, transparent)); border-radius: 14px; }
 .gs-preview .gc-big { width: 150px; max-width: 150px; }
+
+/* なめらか版・立体版のがちゃん：画像と線はなめらかに（ドット絵用の設定を打ち消す） */
+.gc-scene image, .gc-mini image, .gc-big image { image-rendering: auto; }

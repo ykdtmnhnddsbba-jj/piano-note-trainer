@@ -196,3 +196,24 @@ test('新しいがちゃん：大きさは今までと同じ。いままでの�
   const a = G.tigerSvg(30, 'x', { style: 'classic' }), b = G.tigerSvg(30, 'x', { style: 'new' });
   assert.notEqual(a, b);
 });
+
+test('がちゃんの見た目：なめらか版と立体版も、どのレベル・装備でも組み立てられ、立体版の画像がそろっている', async () => {
+  const fs = await import('node:fs');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, 'smooth');
+  assert.equal(G.applyLook(G.stateAt(5), { style: '3d' }).style, '3d');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'へんな値' }).style, 'new');
+  const all = { equip: { head: 'crown', ears: 'phones', neck: 'scarf', chest: 'badge', back: 'cape', effect: 'aura' } };
+  for (const style of ['smooth', '3d']) {
+    for (const lv of [1, 10, 30, 60, 99]) {
+      for (const look of [{}, all]) {
+        const svg = G.sceneSvg(lv, { hour: 12, month: 6, look: { style, ...look } });
+        assert.ok(svg.includes('gc-eyes-closed') && svg.includes('gc-walk-b') && svg.includes('gc-side'), `${style} Lv${lv}`);
+        assert.ok(!/NaN|undefined/.test(svg), `${style} Lv${lv}`);
+        const mini = G.tigerSvg(lv, 'x', { style, ...look });
+        assert.ok(!/NaN|undefined/.test(mini));
+        for (const m of svg.matchAll(/href="([^"]+)"/g)) assert.ok(fs.existsSync(new URL('../' + m[1], import.meta.url)), m[1]);
+      }
+    }
+  }
+  assert.ok(G.sceneSvg(99, { hour: 12, month: 6, look: { style: '3d' } }).includes('-gold.webp'));
+});
