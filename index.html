@@ -16,12 +16,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612200941">
+<link rel="stylesheet" href="css/style.css?v=202612212236">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js"></script>
-<script type="module" src="js/app.js?v=202612200941"></script>
+<script type="module" src="js/app.js?v=202612212236"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -247,6 +247,11 @@
         <button data-v="pop"><span class="sw sw-pop"></span><b>ポップ鍵盤</b><small>ミントとピンク</small></button>
         <button data-v="imp"><span class="sw sw-imp"></span><b>IMP.カラー</b><small>7人のメンバーカラーを少しだけ</small></button>
       </div>
+    </div>
+    <div class="field">
+      <div class="label">がちゃんの見た目</div>
+      <div class="seg" id="segGcStyle"><button data-v="new">新しいがちゃん</button><button data-v="classic">いままでのがちゃん</button></div>
+      <p class="hint">新しいがちゃんは、瞳が大きくてほっぺが赤いがちゃんです。がちゃんのステータスの「そうび」からも切り替えられます。</p>
     </div>
     <div class="field">
       <div class="label">音名の表示</div>

@@ -182,3 +182,17 @@ test('着せ替え：場所ごとに1つ。手に入れていないものは身�
   const bad = G.applyLook(st, { hut: 'manor' });                                // まだ持っていない家
   assert.equal(bad.hut, 'house');
 });
+
+test('新しいがちゃん：大きさは今までと同じ。いままでのがちゃんに切り替えると今までの絵そのまま', () => {
+  for (const k of ['baby', 'young', 'adult']) {
+    const n = G.SPRITES_NEW[k], c = G.SPRITES[k];
+    assert.equal(n.length, c.length, k);
+    for (const row of n) assert.equal(row.length, c[0].length, k);
+  }
+  assert.equal(G.spritesFor('classic'), G.SPRITES);
+  assert.equal(G.spritesFor('new'), G.SPRITES_NEW);
+  assert.equal(G.applyLook(G.stateAt(5), null).style, 'new');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'classic' }).style, 'classic');
+  const a = G.tigerSvg(30, 'x', { style: 'classic' }), b = G.tigerSvg(30, 'x', { style: 'new' });
+  assert.notEqual(a, b);
+});

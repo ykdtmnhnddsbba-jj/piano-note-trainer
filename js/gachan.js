@@ -123,7 +123,7 @@ export function ownedOf(level) {
 }
 /* レベルの状態（stateAt）に、着せ替えと庭の選び方を重ねる。手に入れていないものは使わない */
 export function applyLook(st, look) {
-  const out = { ...st, acc: [...st.acc], garden: [...st.garden] };
+  const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: (look && look.style) || 'new' };
   const eq = { ...defaultEquip(st.acc), ...((look && look.equip) || {}) };
   out.acc = Object.values(eq).filter(id => id && st.acc.includes(id));
   if (look && look.hut && st.huts && st.huts.includes(look.hut)) out.hut = look.hut;
@@ -785,11 +785,92 @@ const STAGE = {
   young: { neck: 14, eye: 8 },
   adult: { neck: 16, eye: 9 },
 };
+
+/* ===== 新しいがちゃん（まんまるの大きな瞳・ほっぺ・丸いからだ）=====
+ * 左半分だけ描いて左右反転する。瞳のハイライト（s）は両目とも左上にそろえるため、右目は左目をそのまま写す */
+function M2(half, eyeFrom, eyeTo) {
+  return half.map(r => {
+    const W = r.length * 2;
+    let full = r + [...r].reverse().join('');
+    const seg = r.slice(eyeFrom, eyeTo + 1);
+    if (/[es]/.test(seg)) { const st = W - 1 - eyeTo; full = full.slice(0, st) + seg + full.slice(st + seg.length); }
+    return full;
+  });
+}
+export const SPRITES_NEW = {
+  baby: M2([
+'.kk.....',
+'kbpk.kkk',
+'kppbkbdb',
+'kbbbbbbd',
+'kdeeebbb',
+'kbseebbb',
+'kdeeebbb',
+'kbeeebbb',
+'kppbbbww',
+'.kbbbwwn',
+'..kkwkwk',
+'..kbkwww',
+'.kbdbkww',
+'.kwwbkww',
+'..kkkkkk',
+], 2, 4),
+  young: M2([
+'..kk......',
+'.kbbk.....',
+'kbppbk.kkk',
+'kbppbbkbdb',
+'kbbbbbbbbd',
+'kdbbbbbbbb',
+'kbdbeebbbb',
+'kbbessebbb',
+'kdbeseebbb',
+'kbbeeeebbb',
+'kppbeebbww',
+'kdbbbbwwwn',
+'.kBbbwwkwk',
+'..kkwwwwkw',
+'..kbbkwwww',
+'.kbdbbwwww',
+'.kbbdbkwww',
+'.kwwbbkwww',
+'..kkkkkkkk',
+], 3, 6),
+  adult: M2([
+'...kk.......',
+'..kbbk......',
+'.kbppbk.kkkk',
+'.kbppbbkbbdb',
+'.kbbbbbbbbdb',
+'kbdbbbbbbbbb',
+'kbbdbbbbbbbb',
+'kdbbeebbbbbb',
+'kbbessebbbbb',
+'kdbeseebbbbb',
+'kbbeeeebbbbb',
+'kbbbeebbbbww',
+'kdppbbbwwwwn',
+'kBbbbwwwwkwk',
+'.kBbwwwwwwkw',
+'..kkwwwwwwww',
+'..kbbkkwwwww',
+'.kbdbbbwwwww',
+'.kbbdbbwwwww',
+'.kbbbbbkwwww',
+'.kwwwbbkwwww',
+'..kkkkkkkkkk',
+], 3, 6),
+};
+const STAGE_NEW = STAGE;
+/* 見た目の種類：'new'（新しいがちゃん）か 'classic'（いままでのがちゃん） */
+export const spritesFor = style => (style === 'classic' ? SPRITES : SPRITES_NEW);
+const stageFor = style => (style === 'classic' ? STAGE : STAGE_NEW);
+
 function drawTiger(cv, st) {
-  const sp = SPRITES[st.tiger];
+  const sp = spritesFor(st.style)[st.tiger];
   const w = sp[0].length, h = sp.length;
   const x0 = 64 - w / 2, y0 = 61 - h;
-  const a = STAGE[st.tiger];
+  const a = stageFor(st.style)[st.tiger];
   const acc = st.acc;
   const stripe = st.legend ? 'y' : 'd';
   const map = ch => (ch === 'd' ? stripe : ch);
@@ -804,7 +885,13 @@ function drawTiger(cv, st) {
     const below = sp[j + 1] && /[es]/.test(sp[j + 1]);
     return below ? 'b' : 'k';
   }).join(''));
-  cv.group('gc-eyes-open', () => cv.grid(sp, x0, y0, map));
+  cv.group('gc-eyes-open', () => {
+    cv.grid(sp, x0, y0, map);
+    if (st.style !== 'classic') {
+      // 瞳の右下に小さな光（きらっと）
+      sp.forEach((row, j) => { if (sp[j + 1] && !/[es]/.test(sp[j + 1]) && /e/.test(row)) for (let i = 0; i < row.length; i++) if (row[i] === 'e' && row[i + 1] !== 'e' && row[i - 1] === 'e') cv.px(x0 + i, y0 + j, 'l'); });
+    }
+  });
   cv.group('gc-eyes-closed', () => cv.grid(closed, x0, y0, map));
   const cx = 64;
   const ny = y0 + a.neck;
@@ -920,7 +1007,7 @@ export function sceneItems(level, opts = {}) {
   // がちゃんは夜も少しだけ明るめに（明かりに照らされている感じ）
   const style = dark > 0.05 ? `filter:brightness(${(1 - dark * 0.55).toFixed(2)})` : null;
   // がちゃん：正面（立ちどまっているとき）と横向き（歩くとき）。gc-mover ごと左右に動かす
-  const sp = SPRITES[st.tiger];
+  const sp = spritesFor(st.style)[st.tiger];
   cv.group('gc-mover', () => {
     cv.oval(64, 61, sp[0].length / 2 + 1, 1, '#000000', 0.18);   // 足もとの影
     cv.group('gc-tiger', () => {
@@ -947,7 +1034,7 @@ export function tigerSvg(level, cls = 'gc-mini', look = null) {
   const st = applyLook(stateAt(level), look);
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
-  const sp = SPRITES[st.tiger];
+  const sp = spritesFor(st.style)[st.tiger];
   const w = sp[0].length, h = sp.length;
   const top = 61 - h - 8;
   return `<svg class="${cls}" viewBox="${64 - w / 2 - 4} ${top} ${w + 10} ${h + 9}" shape-rendering="crispEdges" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;

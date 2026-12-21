@@ -766,3 +766,78 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gs-preview svg { width: 100%; max-width: 360px; height: auto; border-radius: 12px; }
 .gs-switches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .gs-switches label { display: flex; align-items: center; gap: 6px; font-size: .82rem; background: var(--chip-bg); border: var(--card-border); border-radius: 10px; padding: 6px 8px; }
+
+/* ===================== きらきら（軽い演出） ===================== */
+.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.fx-star {
+  position: absolute; width: var(--sz, 9px); height: var(--sz, 9px); margin: calc(var(--sz, 9px) / -2) 0 0 calc(var(--sz, 9px) / -2);
+  background: var(--c); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: fxStar .62s cubic-bezier(.2, .7, .3, 1) forwards; will-change: transform, opacity;
+}
+@keyframes fxStar {
+  0% { transform: translate(0, 0) scale(.4) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg); opacity: 0; }
+}
+.fx-confetti {
+  position: absolute; top: -14px; width: 7px; height: 11px; border-radius: 2px; background: var(--c);
+  animation: fxFall 2s cubic-bezier(.3, .6, .5, 1) forwards; will-change: transform, opacity;
+}
+@keyframes fxFall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: 0; }
+}
+
+/* 練習をはじめるボタンに、ときどき光がすっと走る */
+.btn-start { position: relative; overflow: hidden; isolation: isolate; }
+.btn-start::after {
+  content: ""; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 30%; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
+  transform: translateX(-120%) skewX(-18deg); animation: btnSheen 5.5s ease-in-out 1.2s infinite;
+}
+.btn-start > * { position: relative; }
+@keyframes btnSheen { 0%, 70% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(520%) skewX(-18deg); } }
+
+/* 夜空の星が、ゆっくりまたたく */
+[data-theme="night"] .bg-deco::after, [data-theme="imp"] .bg-deco::after { animation: twinkle 6s ease-in-out infinite alternate; }
+[data-theme="night"] .bg-deco::before, [data-theme="imp"] .bg-deco::before {
+  content: ""; position: absolute; inset: 0; opacity: .35;
+  background:
+    radial-gradient(1.5px 1.5px at 22% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 46% 8%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 70% 52%, #cfe3ff, transparent),
+    radial-gradient(1px 1px at 8% 48%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 94% 30%, #ffe7b3, transparent),
+    radial-gradient(1px 1px at 54% 88%, #fff, transparent);
+  animation: twinkle 4.4s ease-in-out .8s infinite alternate-reverse;
+}
+@keyframes twinkle { from { opacity: .15; } to { opacity: .65; } }
+
+/* カードの上のふちに、ほんのり光 */
+.card { position: relative; }
+.card::before {
+  content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+}
+[data-theme="retro"] .card::before, [data-theme="pop"] .card::before { display: none; }
+
+/* 今日の練習の数字とリングに、ほんのり光 */
+.goal b { text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ring-fg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 70%, transparent)); }
+
+/* 正解したときの鍵盤が、やさしく光る */
+.key.ok, .wkey.ok, .bkey.ok { box-shadow: 0 0 0 2px var(--ok), 0 0 16px color-mix(in srgb, var(--ok) 60%, transparent); }
+
+/* がちゃんのレベル表示と、ステータスボタン */
+.gc-lv { text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+.gc-status-btn { background: color-mix(in srgb, var(--accent) 14%, var(--chip-bg)); }
+
+/* 結果の数字がぽんと出る */
+#result.on #resRate, #result.on #resCorrect { display: inline-block; animation: popIn .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes popIn { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-start::after, .bg-deco::before, .bg-deco::after { animation: none !important; }
+  .fx-layer { display: none; }
+}

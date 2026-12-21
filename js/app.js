@@ -1,19 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612200941';
-import * as Q from './quiz.js?v=202612200941';
-import * as S from './store.js?v=202612200941';
-import { renderQuestion, viewFor } from './staff.js?v=202612200941';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612200941';
-import * as ST from './stats.js?v=202612200941';
-import { DriveSync } from './sync.js?v=202612200941';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612200941';
-import * as G from './gachan.js?v=202612200941';
-import * as PF from './profile.js?v=202612200941';
-import * as QU from './quest.js?v=202612200941';
-import { LINES } from './gachan-lines.js?v=202612200941';
-import * as K from './keyboard.js?v=202612200941';
-import { PianoMic, micSupported } from './mic.js?v=202612200941';
-import { Piano } from './audio.js?v=202612200941';
+import * as T from './theory.js?v=202612212236';
+import * as Q from './quiz.js?v=202612212236';
+import * as S from './store.js?v=202612212236';
+import { renderQuestion, viewFor } from './staff.js?v=202612212236';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612212236';
+import * as ST from './stats.js?v=202612212236';
+import { DriveSync } from './sync.js?v=202612212236';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612212236';
+import * as G from './gachan.js?v=202612212236';
+import * as FX from './sparkle.js?v=202612212236';
+import * as PF from './profile.js?v=202612212236';
+import * as QU from './quest.js?v=202612212236';
+import { LINES } from './gachan-lines.js?v=202612212236';
+import * as K from './keyboard.js?v=202612212236';
+import { PianoMic, micSupported } from './mic.js?v=202612212236';
+import { Piano } from './audio.js?v=202612212236';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -338,7 +339,9 @@ function gsEquipHtml() {
   const st = G.stateAt(lv);
   const now = lookNow();
   const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => now.acc.includes(id)) || '']));
-  return `<div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
+  const style = gcLook().style || 'new';
+  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg" data-pick="style"><button data-v="new" class="${style === 'new' ? 'on' : ''}">新しいがちゃん</button><button data-v="classic" class="${style === 'classic' ? 'on' : ''}">いままでのがちゃん</button></div></div>
+    <div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
     ${G.SLOTS.map(sl => {
       const have = sl.items.filter(id => st.acc.includes(id));
       const lock = sl.items.filter(id => !st.acc.includes(id)).map(id => G.UNLOCKS.find(u => u.id === id)).filter(Boolean);
@@ -386,6 +389,12 @@ function openGcStatus(tab = 'status') {
   openSheet('#gcStatusOverlay');
   renderGcStatus();
 }
+$('#segGcStyle').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  saveLook({ style: b.dataset.v });
+  $$('#segGcStyle button').forEach(x => x.classList.toggle('on', x === b));
+});
 $('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus(); });
 $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { gsTab = b.dataset.v; renderGcStatus(); $('#gsBody').scrollTop = 0; } });
 $('#gsBody').addEventListener('click', e => {
@@ -703,6 +712,7 @@ function renderSettings() {
   $('#chkAutoPlay').checked = !!settings.autoPlay;
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
+  $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === ((settings.gachanLook || {}).style || 'new')));
   renderDriveBox();
 }
 $('#btnDrive').addEventListener('click', async () => {
@@ -1561,6 +1571,7 @@ function answer(pc, input, extra = {}) {
     if (session.keyRange) keyMidiEls(extra.pressed != null ? extra.pressed : T.midiOf(part.note)).forEach(k => k.classList.add('ok'));
     else if (pc >= 0) keyEls(pc).forEach(k => k.classList.add('ok'));
     $('#sheet').classList.add('ok');
+    if (!session.ta) FX.starBurst($('#sheet'), { n: (session.combo || 0) >= 5 ? 10 : 6 });
     $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${info}${pressedText(input, extra)}</small>`;
     session.misses = 0;
     if (G.COMBO_STEPS.includes(session.combo)) {
@@ -1672,6 +1683,7 @@ function gcResult(s, taInfo) {
     + (questNow ? `<br>きょうのおつかい達成（+30 EXP）` : '')
     + (newDecos.length ? `<br>庭の飾り：${newDecos.map(x => x.name).join('、')}` : '');
   if (r.levelUp) { settings.gachanSeen = after.level; persistSettings(); }
+  if (r.levelUp || questNow || newDecos.length || (s.rate >= 0.9 && s.answered >= 5)) setTimeout(() => FX.confetti({ n: r.levelUp ? 36 : 24 }), 250);
 }
 
 function finishSession() {
