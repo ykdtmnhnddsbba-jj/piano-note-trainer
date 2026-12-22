@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220606';
-import * as Q from './quiz.js?v=202612220606';
-import * as S from './store.js?v=202612220606';
-import { renderQuestion, viewFor } from './staff.js?v=202612220606';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220606';
-import * as ST from './stats.js?v=202612220606';
-import { DriveSync } from './sync.js?v=202612220606';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220606';
-import * as G from './gachan.js?v=202612220606';
-import * as FX from './sparkle.js?v=202612220606';
-import * as PF from './profile.js?v=202612220606';
-import * as LT from './letter.js?v=202612220606';
-import * as QU from './quest.js?v=202612220606';
-import { LINES } from './gachan-lines.js?v=202612220606';
-import * as K from './keyboard.js?v=202612220606';
-import { PianoMic, micSupported } from './mic.js?v=202612220606';
-import { Piano } from './audio.js?v=202612220606';
+import * as T from './theory.js?v=202612220608';
+import * as Q from './quiz.js?v=202612220608';
+import * as S from './store.js?v=202612220608';
+import { renderQuestion, viewFor } from './staff.js?v=202612220608';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220608';
+import * as ST from './stats.js?v=202612220608';
+import { DriveSync } from './sync.js?v=202612220608';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220608';
+import * as G from './gachan.js?v=202612220608';
+import * as FX from './sparkle.js?v=202612220608';
+import * as PF from './profile.js?v=202612220608';
+import * as LT from './letter.js?v=202612220608';
+import * as QU from './quest.js?v=202612220608';
+import { LINES } from './gachan-lines.js?v=202612220608';
+import * as K from './keyboard.js?v=202612220608';
+import { PianoMic, micSupported } from './mic.js?v=202612220608';
+import { Piano } from './audio.js?v=202612220608';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
