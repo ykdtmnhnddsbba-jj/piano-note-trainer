@@ -74,3 +74,10 @@ test('読んだおたよりは、どちらの端末で読んだものも残る',
   const m = mergeSettings({ updated_at: '1', letterRead: ['2026-12-07'] }, { updated_at: '2', letterRead: ['2026-12-14'] });
   assert.deepEqual(m.letterRead, ['2026-12-14', '2026-12-07']);
 });
+
+test('おたよりの宛名', () => {
+  assert.equal(L.toLine(''), 'きみへ');
+  assert.equal(L.toLine('  たろう \n'), 'たろうへ');
+  assert.equal(L.toLine('<b>たろう</b>'), '<b>たろう</b>へ');   // 文字のまま（画面には textContent で入れる）
+  assert.equal([...L.cleanName('あ'.repeat(40))].length, 20);
+});

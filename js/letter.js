@@ -4,7 +4,7 @@
  * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
  * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
  * - 練習が少ない週・なかった週も、責めない文面にする */
-import { parseNote, fullName } from './theory.js?v=202612220528';
+import { parseNote, fullName } from './theory.js?v=202612220606';
 
 export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
 export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」
@@ -12,6 +12,13 @@ export const MIN_WEAK = 4;    // 苦手と言うには、この週にこの回�
 export const WEAK_RATE = 75;  // 正解率がこれより下なら「苦手」
 export const FEW = 20;        // この週の回答がこれより少ないと「すこしの週」
 export const MAX_LETTERS = 12;
+export const NAME_MAX = 20;
+
+/* 宛名：前後の空白・改行・制御文字を取りのぞき、20文字まで */
+export function cleanName(s) {
+  return [...String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()].slice(0, NAME_MAX).join('');
+}
+export const toLine = name => `${cleanName(name) || 'きみ'}へ`;
 
 const p2 = x => String(x).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;

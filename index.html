@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220528">
+<link rel="stylesheet" href="css/style.css?v=202612220606">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220528"></script>
+<script type="module" src="js/app.js?v=202612220606"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -271,6 +271,11 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
       <label class="switch"><input type="checkbox" id="chkAutoPlay"><span>音のあるモードで、問題と同時に鳴らす</span></label>
       <label class="switch"><input type="checkbox" id="chkPlayAfter"><span>答えたあとに正解の音を鳴らす（楽譜を見て答えるモード）</span></label>
       <p class="hint">iPhone でマナーモードだと音が出ない場合があります。そのときは音量ボタンで音を上げてみてください。</p>
+    </div>
+    <div class="field">
+      <label class="label" for="inpLetterName">おたよりの宛名（あなたの名前）</label>
+      <input type="text" class="text-input" id="inpLetterName" maxlength="20" autocomplete="nickname" placeholder="空なら「きみへ」">
+      <p class="hint">がちゃんの週刊おたよりが「○○へ」と、この名前あてに届きます。「さん」などは付けないので、呼ばれたい形で入れてください。</p>
     </div>
     <div class="field">
       <div class="label">1日の目標</div>

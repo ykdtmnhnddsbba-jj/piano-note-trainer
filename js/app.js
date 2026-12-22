@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220528';
-import * as Q from './quiz.js?v=202612220528';
-import * as S from './store.js?v=202612220528';
-import { renderQuestion, viewFor } from './staff.js?v=202612220528';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220528';
-import * as ST from './stats.js?v=202612220528';
-import { DriveSync } from './sync.js?v=202612220528';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220528';
-import * as G from './gachan.js?v=202612220528';
-import * as FX from './sparkle.js?v=202612220528';
-import * as PF from './profile.js?v=202612220528';
-import * as LT from './letter.js?v=202612220528';
-import * as QU from './quest.js?v=202612220528';
-import { LINES } from './gachan-lines.js?v=202612220528';
-import * as K from './keyboard.js?v=202612220528';
-import { PianoMic, micSupported } from './mic.js?v=202612220528';
-import { Piano } from './audio.js?v=202612220528';
+import * as T from './theory.js?v=202612220606';
+import * as Q from './quiz.js?v=202612220606';
+import * as S from './store.js?v=202612220606';
+import { renderQuestion, viewFor } from './staff.js?v=202612220606';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220606';
+import * as ST from './stats.js?v=202612220606';
+import { DriveSync } from './sync.js?v=202612220606';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220606';
+import * as G from './gachan.js?v=202612220606';
+import * as FX from './sparkle.js?v=202612220606';
+import * as PF from './profile.js?v=202612220606';
+import * as LT from './letter.js?v=202612220606';
+import * as QU from './quest.js?v=202612220606';
+import { LINES } from './gachan-lines.js?v=202612220606';
+import * as K from './keyboard.js?v=202612220606';
+import { PianoMic, micSupported } from './mic.js?v=202612220606';
+import { Piano } from './audio.js?v=202612220606';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -385,10 +385,11 @@ function openLetter(week) {
   const d = LT.letterData(src, w);
   const body = $('#letterBody');
   body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook)}</span>
-    <div><div class="lt-week"></div><div class="lt-to">きみへ</div></div></header>
+    <div class="lt-head-txt"><div class="lt-week"></div><div class="lt-to"></div></div></header>
     <div class="lt-nums"><div><b class="num">${d.days}</b><span>日</span><small>練習した日</small></div><div><b class="num">${d.total}</b><span>問</span><small>読んだ問題</small></div><div><b class="num">${d.total ? d.rate : '-'}</b><span>${d.total ? '％' : ''}</span><small>正解率</small></div></div>
     <div class="lt-text"></div><p class="lt-sign">がちゃんより</p>`;
   body.querySelector('.lt-week').textContent = `${LT.weekLabel(w)}のおたより` + (devMode() ? '（見本）' : '');
+  body.querySelector('.lt-to').textContent = LT.toLine(settings.letterName);   // 名前は文字として入れる
   const tx = body.querySelector('.lt-text');
   for (const blk of LT.letterText(d, settings.nameStyle)) tx.appendChild(letterBlock(blk));
   if (!devMode() && !letterRead().has(w)) {
@@ -849,8 +850,16 @@ $('#btnSetupStart').addEventListener('click', () => { closeSheets(); startSessio
 /* ---------------- 設定 ---------------- */
 const paintName = bindSeg('#segName', () => settings.nameStyle, v => { settings.nameStyle = v; buildKeys(); });
 const paintGoal = bindSeg('#segGoal', () => settings.dailyGoal, v => (settings.dailyGoal = +v));
+// おたよりの宛名：入力を止めたら保存（同期もほかの設定と同じ）。前後の空白と改行は取りのぞく
+let nameTimer = 0;
+$('#inpLetterName').addEventListener('input', e => {
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(() => { settings.letterName = LT.cleanName(e.target.value); persistSettings(); }, 400);
+});
+$('#inpLetterName').addEventListener('change', e => { clearTimeout(nameTimer); settings.letterName = LT.cleanName(e.target.value); e.target.value = settings.letterName; persistSettings(); });
 function renderSettings() {
   paintName(); paintGoal();
+  $('#inpLetterName').value = settings.letterName || '';
   $('#rngVolume').value = settings.volume;
   $('#chkAutoPlay').checked = !!settings.autoPlay;
   $('#chkPlayAfter').checked = !!settings.playAfter;

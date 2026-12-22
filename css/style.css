@@ -976,3 +976,7 @@ html:not([data-theme="pop"]) .bkey {
 .lt-box li { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; line-height: 1.7; border-bottom: 1px dashed color-mix(in srgb, var(--paper-ink) 15%, transparent); }
 .lt-box li b { font-family: "DotGothic16", ui-monospace, monospace; font-weight: 400; white-space: nowrap; }
 .lt-box p { margin: 4px 0 0; font-size: .84rem; line-height: 1.6; }
+
+.lt-head-txt { min-width: 0; flex: 1; }
+.lt-to { overflow-wrap: anywhere; line-height: 1.35; }
+.text-input { width: 100%; padding: 10px 12px; border-radius: 12px; border: var(--card-border); background: var(--chip-bg); color: var(--ink); font: inherit; }
