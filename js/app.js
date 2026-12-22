@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220224';
-import * as Q from './quiz.js?v=202612220224';
-import * as S from './store.js?v=202612220224';
-import { renderQuestion, viewFor } from './staff.js?v=202612220224';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220224';
-import * as ST from './stats.js?v=202612220224';
-import { DriveSync } from './sync.js?v=202612220224';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220224';
-import * as G from './gachan.js?v=202612220224';
-import * as FX from './sparkle.js?v=202612220224';
-import * as PF from './profile.js?v=202612220224';
-import * as QU from './quest.js?v=202612220224';
-import { LINES } from './gachan-lines.js?v=202612220224';
-import * as K from './keyboard.js?v=202612220224';
-import { PianoMic, micSupported } from './mic.js?v=202612220224';
-import { Piano } from './audio.js?v=202612220224';
+import * as T from './theory.js?v=202612220228';
+import * as Q from './quiz.js?v=202612220228';
+import * as S from './store.js?v=202612220228';
+import { renderQuestion, viewFor } from './staff.js?v=202612220228';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220228';
+import * as ST from './stats.js?v=202612220228';
+import { DriveSync } from './sync.js?v=202612220228';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220228';
+import * as G from './gachan.js?v=202612220228';
+import * as FX from './sparkle.js?v=202612220228';
+import * as PF from './profile.js?v=202612220228';
+import * as QU from './quest.js?v=202612220228';
+import { LINES } from './gachan-lines.js?v=202612220228';
+import * as K from './keyboard.js?v=202612220228';
+import { PianoMic, micSupported } from './mic.js?v=202612220228';
+import { Piano } from './audio.js?v=202612220228';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -254,9 +254,41 @@ let gcSceneKey = '';
 const SHOW_TA = false;
 const gcExp = list => G.expOf(list, { questDays: QU.questDays(list).length });
 /* 開発者モード：レベル・そうび・庭・飾り・特徴・スキルを全部解放して「見るだけ」。
- * 練習の記録・本当のレベル・ドライブのデータは変えない。この端末だけの設定（ドライブには同期しない） */
-const DEV_KEY = 'pnt-dev-all';
-function devMode() { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } }
+ * 練習の記録・本当のレベル・ドライブのデータは変えない。この端末だけの設定（ドライブには同期しない）。
+ * 入口（設定の「開発者モード」）は、合言葉つきのリンクを開いた端末にだけ出る。
+ * コードに書いてあるのは合言葉の SHA-256 だけで、合言葉そのものは書かない。 */
+const DEV_KEY = 'pnt-dev-all', DEV_UNLOCK = 'pnt-dev-unlocked';
+const DEV_HASH = 'ec6272f740ccf9f8a16b10e2aa4095f523c820f4ab1f6ba18fa5249fc8ad4c8a';
+function devUnlocked() { try { return localStorage.getItem(DEV_UNLOCK) === DEV_HASH; } catch { return false; } }
+function devMode() { try { return devUnlocked() && localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } }
+/* リンクの #dev=合言葉 を確かめて、この端末で開発者モードを使えるようにする。#dev=lock で消す。どちらもアドレスから合言葉を消す */
+async function devFromLink() {
+  const m = /(?:^#|&)dev=([^&]+)/.exec(location.hash || '');
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* 古い環境 */ }
+  if (m[1] === 'lock') { devForget(); toast('この端末から開発者モードを消しました'); return; }
+  let hex = '';
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(decodeURIComponent(m[1])));
+    hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch { return; }
+  if (hex !== DEV_HASH) return;
+  try { localStorage.setItem(DEV_UNLOCK, DEV_HASH); } catch { return; }
+  renderSettingsDev();
+  toast('この端末で開発者モードを使えるようにしました（設定のいちばん下）');
+}
+function devForget() {
+  try { localStorage.setItem(DEV_UNLOCK, ''); localStorage.setItem(DEV_KEY, '0'); } catch { /* 保存できない環境 */ }
+  renderSettingsDev();
+  gcSceneKey = '';
+  renderGachan();
+}
+function renderSettingsDev() {
+  const f = $('#devField');
+  if (!f) return;
+  f.hidden = !devUnlocked();
+  $('#chkDev').checked = devMode();
+}
 function setDevMode(on) {
   try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch { /* 保存できない環境 */ }
   gcSceneKey = '';
@@ -416,6 +448,7 @@ $('#segGcStyle').addEventListener('click', e => {
   saveLook({ style: b.dataset.v });
   $$('#segGcStyle button').forEach(x => x.classList.toggle('on', x === b));
 });
+$('#btnDevForget').addEventListener('click', () => { devForget(); toast('この端末から開発者モードを消しました'); });
 $('#chkDev').addEventListener('change', e => { setDevMode(e.target.checked); toast(e.target.checked ? '開発者モード：全部解放して表示します（記録は変わりません）' : '開発者モードを切りました'); });
 $('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus(); });
 $('#btnGcLook').addEventListener('click', e => { e.stopPropagation(); openGcStatus('look'); });
@@ -736,7 +769,7 @@ function renderSettings() {
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
   $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === G.styleOf((settings.gachanLook || {}).style)));
-  $('#chkDev').checked = devMode();
+  renderSettingsDev();
   renderDriveBox();
 }
 $('#btnDrive').addEventListener('click', async () => {
@@ -1818,6 +1851,9 @@ buildKeys();
 renderHome();
 drive.set(drive.state);
 drive.startup();
+renderSettingsDev();
+devFromLink();
+window.addEventListener('hashchange', devFromLink);
 window.addEventListener('pageshow', e => { if (e.persisted) drive.restored(); });
 // ホーム画面に追加したとき・電波がないときのための Service Worker
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

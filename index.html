@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220224">
+<link rel="stylesheet" href="css/style.css?v=202612220228">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220224"></script>
+<script type="module" src="js/app.js?v=202612220228"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -291,10 +291,11 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
       </div>
       <p class="hint">書き出した JSON は、ほかの端末で読み込んだり、AI に渡して分析してもらったりできます。</p>
     </div>
-    <div class="field">
+    <div class="field" id="devField" hidden>
       <div class="label">開発者モード</div>
       <label class="switch"><input type="checkbox" id="chkDev"><span>レベル・そうび・庭・飾り・特徴・スキルを全部解放して見る</span></label>
-      <p class="hint">見た目だけが変わります。練習の記録・本当のレベル・ドライブのデータは変わりません。チェックを外すと元に戻ります。この端末だけの設定です。</p>
+      <p class="hint">見た目だけが変わります。練習の記録・本当のレベル・ドライブのデータは変わりません。チェックを外すと元に戻ります。この欄は、合言葉のリンクを開いたこの端末にだけ出ています。</p>
+      <div class="row-btns"><button class="btn-ghost" id="btnDevForget">この端末から開発者モードを消す</button></div>
     </div>
   </section>
 </div>
