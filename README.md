@@ -31,7 +31,7 @@
 | `tools/measure_pitch.py` | サンプルの実際の高さを測る（補正値の出どころ） |
 | `js/speech.js` | 音声回答。聞き取った文字 → 音名の言い換え表 |
 | `js/stats.js` | 成績の集計（日別・鍵盤マップ・苦手） |
-| `js/sync.js` | Google ドライブ同期（`../portal/lib/techo-google.js` を共用、リダイレクト方式） |
+| `js/sync.js` | Google ドライブ同期（`../portal/lib/techo-google.js` を共用、リダイレクト方式。1時間で切れるログインは、共通ファイルが見えない枠で自動更新する） |
 | `js/midi.js` | 電子ピアノ（Web MIDI）。メッセージの読み取りと判定 |
 | `js/store.js` | 端末への保存（キーは `pnt_` 始まり）・書き出し/読み込み |
 | `js/app.js` | 画面の流れ |

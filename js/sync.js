@@ -7,7 +7,7 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612212306';
+import { mergeAnswers, exportObject } from './store.js?v=202612220043';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -46,6 +46,7 @@ export class DriveSync {
   get lastSync() { return this.st.lastSync; }
 
   set(state, msg) {
+    if (this.GA) this.GA.note(state);
     this.state = state;
     this.onState(state, msg);
   }
@@ -55,25 +56,20 @@ export class DriveSync {
     return !!(t && t.e > Date.now() + 60000);
   }
 
-  /* 起動時：Google から戻ってきた直後のエラー表示、トークンがあれば同期、なければ1回だけ無言で再認証 */
+  /* 起動時：Google から戻ってきた直後のエラー表示と同期。
+   * Google のログイン（トークン）は1時間で切れるので、切れる前・開いたとき・画面に戻ったときに、
+   * 共通ファイルが見えない枠で取り直す（画面は動かない）。残っている変更も、開いている間の見回りで送る */
   startup() {
     if (!this.GA) return;
     const m = this.GA.message();
     if (m) this.set('bad', m);
-    if (this.hasToken()) { if (this.st.linked || /access_token/.test(location.hash) || this.justReturned()) this.sync(false); return; }
-    if (!this.st.linked) return;
-    if (!this.GA.silentOk()) { this.set('need'); return; }
-    this.GA.redirect('none');
+    this.GA.boot(() => this.st.linked, () => (this.st.linked || this.justReturned() ? this.sync(false) : Promise.resolve(false)));
   }
 
-  /* アプリに戻ってきたとき（スマホで別のアプリから戻った・タブを開き直した）に、
-   * Googleのログインが切れていたら、画面をいったんGoogleへ送って無言で取り直す（5分に1回まで）。
-   * Googleにログインしたままなら、画面は一瞬切りかわるだけで、ボタンを押さなくても同期が続く */
-  resumeIfNeeded() {
-    if (!this.GA || !this.st.linked || this.hasToken() || this.busy) return false;
-    if (!this.GA.silentOk()) return false;
-    this.GA.redirect('none');
-    return true;
+  /* 「戻る」などで、止まっていたページがそのまま復元されたとき */
+  restored() {
+    this.busy = false;
+    if (this.st.linked) this.sync(false);
   }
 
   /* トークンの残り時間（ミリ秒）。ないときは 0 */
@@ -89,7 +85,9 @@ export class DriveSync {
   /* 「Googleドライブと同期」ボタン */
   async connect() {
     if (!this.GA) throw new Error('ログイン用の共通ファイルを読み込めませんでした。通信を確認して再読み込みしてください');
-    if (this.hasToken()) return this.sync(true);
+    if (this.busy) return false;
+    if (await this.GA.ensure(true)) return this.sync(true);   // 画面を動かさずに取り直せたら、そのまま同期
+    if (navigator.onLine === false) throw new Error('いまは通信できません。記録はこの端末に残り、つながったら自動で同期します');
     try { sessionStorage.setItem('pnt_drive_connecting', '1'); } catch (e) {}
     this.st.linked = true; saveState(this.st);
     return this.GA.redirect('');
@@ -103,13 +101,13 @@ export class DriveSync {
 
   async sync(interactive) {
     if (!this.GA || this.busy) return false;
-    if (!this.hasToken()) {
-      if (interactive) return this.connect();
-      this.set('need');
-      return false;
-    }
     this.busy = true;
     this.set('busy');
+    if (!(await this.GA.ensure(interactive))) {
+      this.busy = false;
+      this.set(this.GA.failState());
+      return interactive ? this.connect() : false;
+    }
     try {
       const id = await this.GA.syncFile(FILE_NAME, this.st.fileId, async remote => {
         const cur = this.getData();
@@ -129,7 +127,7 @@ export class DriveSync {
       return true;
     } catch (e) {
       if (e && e.forget) { this.st.fileId = null; saveState(this.st); }
-      this.set(interactive ? 'bad' : 'need', e && e.message);
+      this.set(interactive ? 'bad' : this.GA.failState(e), e && e.message);
       console.warn(e);
       return false;
     } finally {
@@ -142,6 +140,7 @@ export class DriveSync {
     if (!this.st.linked) return;
     this.set('dirty');
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { if (this.hasToken()) this.sync(false); else this.set('need'); }, 2500);
+    const go = () => { if (this.busy) { this.timer = setTimeout(go, 1000); return; } this.sync(false); };   // 送っている間の記録は、終わってから送る
+    this.timer = setTimeout(go, 2500);
   }
 }

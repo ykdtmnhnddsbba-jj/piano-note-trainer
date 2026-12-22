@@ -2,7 +2,7 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版・立体版のがちゃんは gachan-vec.js（立体版だけ画像を使う）。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, img3d } from './gachan-vec.js?v=202612212306';
+import { smoothFront, smoothSide, img3d } from './gachan-vec.js?v=202612220043';
 
 /* ===================== 経験値とレベル ===================== */
 

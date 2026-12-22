@@ -12,6 +12,7 @@ globalThis.window = {
     create: () => ({
       token: () => ({ t: 'tok', e: Date.now() + 3600e3 }),
       message: () => '', silentOk: () => true, redirect: () => new Promise(() => {}),
+      ensure: async () => true, note() {}, boot() {}, failState: e => (e && e.status >= 500 ? 'dirty' : 'need'),
       // portal/lib/techo-google.js の syncFile と同じ流れ（読めなければ例外 → 書かない）
       async syncFile(name, id, onRemote, getBody) {
         if (driveFile) {
@@ -68,19 +69,32 @@ test('設定の合わせ方', () => {
   assert.equal(mergeSettings({ theme: 'a', updated_at: '1', custom: { treble: ['C4', 'C5'] } }, { theme: 'b', updated_at: '2' }).custom.treble[0], 'C4');
 });
 
-test('許可が切れていたら、ホームに戻ったときに一度だけ無言でつなぎ直す', () => {
-  const { s } = device([], {});
-  let calls = [], ok = true;
-  s.GA = { token: () => ({ t: 'old', e: Date.now() - 1000 }), silentOk: () => ok, redirect: p => { calls.push(p); } };
-  s.st.linked = false;
-  assert.equal(s.resumeIfNeeded(), false, '未連携なら何もしない');
+test('ログインが切れていたら取り直してから同期し、だめなら記録を残して「再接続」', async () => {
+  const { s, d } = device([{ id: 'q', t: 5 }], { updated_at: '' });
   s.st.linked = true;
-  assert.equal(s.resumeIfNeeded(), true);
-  assert.deepEqual(calls, ['none']);
-  ok = false;
-  assert.equal(s.resumeIfNeeded(), false, '5分以内は繰り返さない');
-  s.GA.token = () => ({ t: 'new', e: Date.now() + 3600e3 });
-  ok = true;
-  assert.equal(s.resumeIfNeeded(), false, '許可が残っていれば何もしない');
-  assert.ok(s.tokenLeft() > 3500e3);
+  const real = s.GA, calls = [];
+  let renewed = false;
+  s.GA = Object.assign({}, real, { token: () => null, ensure: async () => renewed, redirect: p => { calls.push(p); return Promise.resolve(); } });
+  const w = writes;
+  assert.equal(await s.sync(false), false);
+  assert.equal(s.state, 'need');
+  assert.equal(writes, w, '取り直せないときは書かない');
+  assert.deepEqual(calls, [], '勝手に画面を移動しない');
+  await s.connect();
+  assert.deepEqual(calls, [''], '押したときだけ Google の画面へ');
+  renewed = true;
+  assert.equal(await s.connect(), true);
+  assert.equal(s.state, 'ok');
+  assert.ok(d.answers.some(x => x.id === 'q') && JSON.parse(driveFile).answers.some(x => x.id === 'q'));
+});
+
+test('ほかのサイトでログインずみでも、つないでいない端末では自動で同期しない', async () => {
+  const { s } = device([], {});
+  let sync = null;
+  s.st.linked = false;
+  s.GA = Object.assign({}, s.GA, { boot: (linked, fn) => { sync = fn; } });
+  s.startup();
+  const w = writes;
+  assert.equal(await sync(), false);
+  assert.equal(writes, w);
 });
