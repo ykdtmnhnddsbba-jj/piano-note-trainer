@@ -523,9 +523,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-say { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--chip-bg); border: var(--card-border); font-size: .88rem; line-height: 1.5; }
 .gc-gain { margin: 4px 2px 0; font-size: .75rem; opacity: .8; }
 .gc-gain b { color: var(--accent); }
-/* 練習中のがちゃん（✕ の横）。ひとことは進み具合の帯の上に重ねるので、楽譜・鍵盤・ボタンにはかからない */
-.play-top { position: relative; }
-.gc-buddy { flex: none; width: 54px; height: 48px; display: flex; align-items: flex-end; justify-content: center; }
+/* 練習中のがちゃん（楽譜と鍵盤のあいだ、答えの左）。ひとことはがちゃんの上に出す。楽譜・鍵盤・答えには重ねない */
+.buddy-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: end; gap: 4px; }
+.gc-buddy { position: relative; width: 48px; height: 44px; }
 .gc-buddy-fig { width: 100%; height: 100%; }
 .gc-buddy-svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .gc-buddy-svg image { image-rendering: auto; }
@@ -533,17 +533,18 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-buddy.is-happy .gc-face-happy, .gc-buddy.is-sad .gc-face-sad { display: inline; }
 .gc-buddy.is-happy :is(.gc-eyes-open, .gc-eyes-closed), .gc-buddy.is-sad :is(.gc-eyes-open, .gc-eyes-closed) { display: none; }
 .gc-buddy.is-happy .gc-buddy-fig { animation: gcHop .5s ease-out 2; }
-.gc-buddy.is-sad .gc-buddy-fig { animation: gcDroop .9s ease-in-out 1; }
-@keyframes gcHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px) scale(1.04, .97); } 70% { transform: translateY(0) scale(1.05, .94); } }
+.gc-buddy.is-sad .gc-buddy-fig { animation: gcDroop .9s ease-in-out 1; transform-origin: 50% 100%; }
+@keyframes gcHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px) scale(1.04, .97); } 70% { transform: translateY(0) scale(1.05, .94); } }
 @keyframes gcDroop { 0% { transform: translateY(0) rotate(0); } 30% { transform: translateY(2px) rotate(-5deg); } 60% { transform: translateY(2px) rotate(4deg); } 100% { transform: translateY(0) rotate(0); } }
-.gc-pbubble { position: absolute; left: 116px; right: 74px; top: 50%; transform: translateY(-50%); z-index: 3; pointer-events: none;
-  padding: 4px 10px; border-radius: 12px; background: var(--paper); border: 1px solid var(--key-edge); box-shadow: 0 2px 6px rgba(0,0,0,.18);
-  font-size: .74rem; line-height: 1.3; text-align: center; color: var(--paper-ink); }
+.gc-pbubble { position: absolute; left: 2px; bottom: calc(100% + 7px); z-index: 3; pointer-events: none;
+  width: max-content; max-width: clamp(112px, calc(50vw - 90px), 220px);
+  padding: 4px 9px; border-radius: 11px; background: var(--paper); border: 1px solid var(--key-edge); box-shadow: 0 2px 6px rgba(0,0,0,.18);
+  font-size: .72rem; line-height: 1.3; text-align: left; color: var(--paper-ink); transform-origin: 14px 100%; }
 .gc-pbubble > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.gc-pbubble::before { content: ''; position: absolute; left: -6px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-right-color: var(--paper); border-left: 0; }
+.gc-pbubble::after { content: ''; position: absolute; left: 14px; bottom: -6px; border: 6px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
 .gc-pbubble[hidden] { display: none; }
 .gc-pbubble.pop { animation: gcPop .22s ease-out; }
-@keyframes gcPop { 0% { opacity: 0; transform: translateY(-50%) scale(.85); } 100% { opacity: 1; transform: translateY(-50%) scale(1); } }
+@keyframes gcPop { 0% { opacity: 0; transform: scale(.8); } 100% { opacity: 1; transform: scale(1); } }
 .combo .gc-icon { width: 18px; height: auto; vertical-align: -4px; margin-right: 4px; image-rendering: pixelated; }
 
 /* 動き（すべて点単位でカクッと動く） */

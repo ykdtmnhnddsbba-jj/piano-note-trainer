@@ -1,7 +1,7 @@
 /* がちゃんの庭（立体版）：Blender で作った画像を、庭の座標（横128×縦64）に重ねて並べる。
  * 画像と置き場所は tools/gachan3d/ で作る（garden3d-data.js は自動で書き出したもの）。
  * 空・雲・月・星・虹・煙は、画像ではなく線と色のグラデーションで描く（時間で変わるため）。 */
-import { G3D } from './garden3d-data.js?v=202612220246';
+import { G3D } from './garden3d-data.js?v=202612220249';
 
 const DIR = 'img/g3d/';
 const f = n => +(+n).toFixed(3);
