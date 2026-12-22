@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220622';
-import * as Q from './quiz.js?v=202612220622';
-import * as S from './store.js?v=202612220622';
-import { renderQuestion, viewFor } from './staff.js?v=202612220622';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220622';
-import * as ST from './stats.js?v=202612220622';
-import { DriveSync } from './sync.js?v=202612220622';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220622';
-import * as G from './gachan.js?v=202612220622';
-import * as FX from './sparkle.js?v=202612220622';
-import * as PF from './profile.js?v=202612220622';
-import * as LT from './letter.js?v=202612220622';
-import * as QU from './quest.js?v=202612220622';
-import { LINES } from './gachan-lines.js?v=202612220622';
-import * as K from './keyboard.js?v=202612220622';
-import { PianoMic, micSupported } from './mic.js?v=202612220622';
-import { Piano } from './audio.js?v=202612220622';
+import * as T from './theory.js?v=202612220625';
+import * as Q from './quiz.js?v=202612220625';
+import * as S from './store.js?v=202612220625';
+import { renderQuestion, viewFor } from './staff.js?v=202612220625';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220625';
+import * as ST from './stats.js?v=202612220625';
+import { DriveSync } from './sync.js?v=202612220625';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220625';
+import * as G from './gachan.js?v=202612220625';
+import * as FX from './sparkle.js?v=202612220625';
+import * as PF from './profile.js?v=202612220625';
+import * as LT from './letter.js?v=202612220625';
+import * as QU from './quest.js?v=202612220625';
+import { LINES } from './gachan-lines.js?v=202612220625';
+import * as K from './keyboard.js?v=202612220625';
+import { PianoMic, micSupported } from './mic.js?v=202612220625';
+import { Piano } from './audio.js?v=202612220625';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -456,7 +456,7 @@ function openLetter(key) {
   body.querySelector('.lt-week').textContent = title + (devMode() ? '（開発者モードの見本）' : '');
   markRead(read);
   const rd = letterRead();
-  $('#letterList').innerHTML = items.map(x => `<button class="chip${x.key === it.key ? ' on' : ''}${!devMode() && !rd.has(x.key) ? ' unread' : ''}" data-key="${x.key}">${x.label}</button>`).join('');
+  $('#letterList').innerHTML = items.map(x => `<button class="chip${x.key === it.key ? ' on' : ''}${!devMode() && !rd.has(x.key) && (x.kind !== 'day' || x.key === dayKey(S.localDate())) ? ' unread' : ''}" data-key="${x.key}">${x.label}</button>`).join('');
   $('#letterOverlay').hidden = false;
   hideArrive();
   body.scrollIntoView({ block: 'start' });
