@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220504">
+<link rel="stylesheet" href="css/style.css?v=202612220526">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220504"></script>
+<script type="module" src="js/app.js?v=202612220526"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -70,7 +70,7 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
   </section>
 
   <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
-    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-lv num" id="gcLv">Lv 1</span><button class="chip gc-status-btn" id="btnGcStatus">ステータス</button><button class="chip gc-status-btn" id="btnGcLook">見た目</button></span></div>
+    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-lv num" id="gcLv">Lv 1</span><button class="chip gc-status-btn" id="btnGcStatus">ステータス</button><button class="chip gc-status-btn" id="btnGcLook">見た目</button><button class="chip gc-status-btn gc-letter-btn" id="btnGcLetter" aria-label="がちゃんからのおたより" hidden><span aria-hidden="true">✉</span><span class="gl-txt">おたより</span></button></span></div>
     <button class="gc-stage" id="gcStage" aria-label="がちゃんにさわる">
       <span class="gc-scene-wrap" id="gcScene"></span>
       <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
@@ -305,6 +305,15 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 </div>
 
 <!-- ================= はじめる前に：答え方をえらぶ ================= -->
+<div class="sheet-overlay" id="letterOverlay" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+    <header class="panel-head"><h2 id="letterTitle">がちゃんからのおたより</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+    <article class="letter" id="letterBody"></article>
+    <div class="label letter-list-head">これまでのおたより</div>
+    <div class="letter-list" id="letterList"></div>
+  </section>
+</div>
+
 <div class="sheet-overlay" id="gcStatusOverlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="gcStatusTitle">
     <header class="panel-head"><h2 id="gcStatusTitle">がちゃんのステータス</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>

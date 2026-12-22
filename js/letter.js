@@ -1,0 +1,157 @@
+/* がちゃんの週刊おたより
+ * - 1週間は月曜〜日曜。月曜になると、前の週の手紙が1通とどく
+ * - 中身は練習の記録（回答）から、その場で計算する（だから保存はいらない。読んだかどうかだけ覚えておく）
+ * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
+ * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
+ * - 練習が少ない週・なかった週も、責めない文面にする */
+import { parseNote, fullName } from './theory.js?v=202612220526';
+
+export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
+export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」
+export const MIN_WEAK = 4;    // 苦手と言うには、この週にこの回数以上
+export const WEAK_RATE = 75;  // 正解率がこれより下なら「苦手」
+export const FEW = 20;        // この週の回答がこれより少ないと「すこしの週」
+export const MAX_LETTERS = 12;
+
+const p2 = x => String(x).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+/* その日をふくむ週の月曜日 */
+export function weekStart(s) { const d = parse(s); return addDays(s, -((d.getDay() + 6) % 7)); }
+export function weekLabel(ws) {
+  const a = parse(ws), b = parse(addDays(ws, 6));
+  return `${a.getMonth() + 1}月${a.getDate()}日〜${b.getMonth() + 1}月${b.getDate()}日`;
+}
+
+/* とどいている手紙の週（新しい順）。最初に練習した週から、きのうまでに終わった週まで */
+export function letterWeeks(answers, today) {
+  if (!answers.length) return [];
+  let first = answers[0].d;
+  for (const a of answers) if (a.d && a.d < first) first = a.d;
+  const last = addDays(weekStart(today), -7);
+  const out = [];
+  for (let w = last; w >= weekStart(first) && out.length < MAX_LETTERS; w = addDays(w, -7)) out.push(w);
+  return out;
+}
+
+const CLEF_JP = { treble: 'ト音', bass: 'ヘ音', ear: '聴いて' };
+export function noteLabel(key, style = 'solfege') {
+  const [c, n] = key.split(':');
+  let name = n;
+  try { name = fullName(parseNote(n), style); } catch { /* そのまま */ }
+  return `${CLEF_JP[c] || ''}の${name}`;
+}
+
+function inWeek(answers, ws) {
+  const we = addDays(ws, 6);
+  return answers.filter(a => a.d >= ws && a.d <= we);
+}
+function perNote(list) {
+  const m = new Map();
+  for (const a of list) {
+    if (!a.n) continue;
+    const k = `${a.c || 'treble'}:${a.n}`;
+    const s = m.get(k) || { n: 0, ok: 0 };
+    s.n++; if (a.ok) s.ok++;
+    m.set(k, s);
+  }
+  return m;
+}
+const pct = s => Math.round((s.ok / s.n) * 100);
+
+/* 1週間ぶんの手紙の数字 */
+export function letterData(answers, ws) {
+  const cur = inWeek(answers, ws), prev = inWeek(answers, addDays(ws, -7));
+  const total = cur.length, ok = cur.filter(a => a.ok).length;
+  const days = new Set(cur.map(a => a.d)).size;
+  const cm = perNote(cur), pm = perNote(prev);
+  const grew = [];
+  for (const [k, s] of cm) {
+    const b = pm.get(k);
+    if (!b || s.n < MIN_CMP || b.n < MIN_CMP) continue;
+    const before = pct(b), after = pct(s);
+    if (after - before >= GROW_PT && after >= 60) grew.push({ key: k, before, after, n: s.n });
+  }
+  grew.sort((x, y) => (y.after - y.before) - (x.after - x.before) || y.n - x.n);
+  const weak = [];
+  for (const [k, s] of cm) if (s.n >= MIN_WEAK && pct(s) < WEAK_RATE) weak.push({ key: k, rate: pct(s), n: s.n, miss: s.n - s.ok });
+  weak.sort((x, y) => x.rate - y.rate || y.n - x.n);
+  let best = null;
+  for (const [k, s] of cm) if (s.n >= MIN_CMP && pct(s) === 100 && (!best || s.n > best.n)) best = { key: k, n: s.n };
+  return {
+    week: ws, total, ok, rate: total ? Math.round((ok / total) * 100) : 0, days,
+    prevTotal: prev.length, prevRate: prev.length ? Math.round((prev.filter(a => a.ok).length / prev.length) * 100) : null,
+    grew: grew.slice(0, 3), weak: weak.slice(0, 3), best,
+    kind: total === 0 ? 'none' : total < FEW ? 'few' : 'normal',
+  };
+}
+
+/* 週ごとに文面が少し変わるように（同じ週ならいつ開いても同じ文） */
+function pickBy(list, seed) {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return list[h % list.length];
+}
+
+/* 手紙の本文（段落の配列）。名前などの個人の情報は入れない */
+export function letterText(d, style = 'solfege') {
+  const L = k => noteLabel(k, style);
+  const out = [];
+  if (d.kind === 'none') {
+    out.push(pickBy([
+      '先週はお休みの週だったね。オレは庭でひなたぼっこしながら、のんびり待ってたよ。',
+      '先週はピアノをひと休みした週。そういう週があるから、また楽しく続けられるんだと思う。',
+      '先週はお休みだったね。オレはしっぽの手入れをしてたよ。',
+    ], d.week));
+    out.push('今週、1問だけでも顔を見せてくれたら、オレはすごくうれしい。ガオ。');
+    return out;
+  }
+  const head = `先週は${d.days}日、${d.total}問いっしょに読んだね。正解率は${d.rate}％。`;
+  if (d.kind === 'few') {
+    out.push(head + pickBy([
+      'すこしでもピアノにさわった週は、ちゃんと前に進んでる。',
+      'いそがしい中で時間をつくってくれて、ありがとう。',
+      '少しの練習でも、目はちゃんと楽譜に慣れていくよ。',
+    ], d.week));
+  } else {
+    let cmp = '';
+    if (d.prevTotal > 0 && d.total > d.prevTotal) cmp = `その前の週より${d.total - d.prevTotal}問多いよ。`;
+    else if (d.prevRate !== null && d.rate > d.prevRate) cmp = `正解率がその前の週より${d.rate - d.prevRate}ポイント上がったよ。`;
+    out.push(head + (cmp || pickBy(['こつこつ続いてるの、オレは知ってる。', 'いいペースだね。', '毎回ちゃんと向き合ってるのが伝わってくる。'], d.week)));
+  }
+  if (d.grew.length) {
+    out.push('のびた音：' + d.grew.map(g => `${L(g.key)}（${g.before}％→${g.after}％）`).join('、') + '。前の週よりずっと読めるようになってる！');
+  } else if (d.best) {
+    out.push(`${L(d.best.key)}は、${d.best.n}回ぜんぶ正解。もう得意な音だね。`);
+  }
+  if (d.weak.length) {
+    out.push('苦手な音：' + d.weak.map(w => `${L(w.key)}（${w.n}回で${w.rate}％）`).join('、') + '。「苦手克服」で、オレといっしょにもう一度見てみよう。');
+  } else if (d.kind === 'normal') {
+    out.push('先週は、目立って苦手な音はなかったよ。すごい。');
+  }
+  out.push(pickBy([
+    '今週もゆっくり、いっしょにいこう。',
+    '今週もピアノの前で待ってるね。',
+    'また今週も、楽譜の上で会おう。',
+  ], d.week + 'end'));
+  return out;
+}
+
+/* 開発者モード用の見本の記録（本物の記録には入れない）。2週間ぶん、のびた音と苦手な音が出るように作る */
+export function sampleAnswers(today) {
+  const ws = addDays(weekStart(today), -7), pw = addDays(ws, -7);
+  const out = [];
+  let t = 1;
+  const add = (week, day, clef, n, okCount, total) => {
+    for (let i = 0; i < total; i++) out.push({ id: 's' + t, t: t++, d: addDays(week, day), c: clef, n, ok: i < okCount, sample: true });
+  };
+  // 前の週
+  add(pw, 1, 'treble', 'F5', 3, 7); add(pw, 1, 'treble', 'E4', 6, 6); add(pw, 3, 'bass', 'A2', 2, 6);
+  add(pw, 3, 'treble', 'G4', 5, 6); add(pw, 5, 'bass', 'C3', 3, 5);
+  // 先週
+  add(ws, 0, 'treble', 'F5', 8, 9); add(ws, 0, 'treble', 'E4', 7, 7); add(ws, 2, 'bass', 'A2', 6, 7);
+  add(ws, 2, 'bass', 'E2', 2, 6); add(ws, 4, 'treble', 'A5', 3, 5); add(ws, 4, 'treble', 'G4', 6, 6);
+  add(ws, 6, 'bass', 'C3', 4, 5);
+  return out;
+}

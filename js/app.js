@@ -1,20 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220504';
-import * as Q from './quiz.js?v=202612220504';
-import * as S from './store.js?v=202612220504';
-import { renderQuestion, viewFor } from './staff.js?v=202612220504';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220504';
-import * as ST from './stats.js?v=202612220504';
-import { DriveSync } from './sync.js?v=202612220504';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220504';
-import * as G from './gachan.js?v=202612220504';
-import * as FX from './sparkle.js?v=202612220504';
-import * as PF from './profile.js?v=202612220504';
-import * as QU from './quest.js?v=202612220504';
-import { LINES } from './gachan-lines.js?v=202612220504';
-import * as K from './keyboard.js?v=202612220504';
-import { PianoMic, micSupported } from './mic.js?v=202612220504';
-import { Piano } from './audio.js?v=202612220504';
+import * as T from './theory.js?v=202612220526';
+import * as Q from './quiz.js?v=202612220526';
+import * as S from './store.js?v=202612220526';
+import { renderQuestion, viewFor } from './staff.js?v=202612220526';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220526';
+import * as ST from './stats.js?v=202612220526';
+import { DriveSync } from './sync.js?v=202612220526';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220526';
+import * as G from './gachan.js?v=202612220526';
+import * as FX from './sparkle.js?v=202612220526';
+import * as PF from './profile.js?v=202612220526';
+import * as LT from './letter.js?v=202612220526';
+import * as QU from './quest.js?v=202612220526';
+import { LINES } from './gachan-lines.js?v=202612220526';
+import * as K from './keyboard.js?v=202612220526';
+import { PianoMic, micSupported } from './mic.js?v=202612220526';
+import { Piano } from './audio.js?v=202612220526';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -345,7 +346,48 @@ function renderGachan() {
   gcSay(line, line && line.levelUp ? 14000 : 9000);
   if (line && line.levelUp) gcJump();
   if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
+  renderLetterBtn();
 }
+/* ---------- がちゃんの週刊おたより ----------
+ * 月曜になると、前の週（月〜日）の手紙が1通とどく。中身は練習の記録からその場で計算する。
+ * 読んだ週だけを settings.letterRead に覚える。開発者モードでは見本の記録で手紙を作り、読んだ印もつけない */
+function letterSource() { return devMode() ? LT.sampleAnswers(S.localDate()) : answers; }
+function letterRead() { return new Set(settings.letterRead || []); }
+function renderLetterBtn() {
+  const ws = LT.letterWeeks(letterSource(), S.localDate());
+  const b = $('#btnGcLetter');
+  b.hidden = !ws.length;
+  const isNew = !devMode() && ws.length > 0 && !letterRead().has(ws[0]);
+  b.classList.toggle('new', isNew);
+  b.setAttribute('aria-label', isNew ? 'がちゃんからのおたより（新しい手紙がとどいています）' : 'がちゃんからのおたより');
+}
+function openLetter(week) {
+  const src = letterSource();
+  const ws = LT.letterWeeks(src, S.localDate());
+  if (!ws.length) return;
+  const w = ws.includes(week) ? week : ws[0];
+  const d = LT.letterData(src, w);
+  const body = $('#letterBody');
+  body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook)}</span>
+    <div><div class="lt-week"></div><div class="lt-to">きみへ</div></div></header>
+    <div class="lt-nums"><div><b class="num">${d.days}</b><span>日</span><small>練習した日</small></div><div><b class="num">${d.total}</b><span>問</span><small>読んだ問題</small></div><div><b class="num">${d.total ? d.rate : '-'}</b><span>${d.total ? '％' : ''}</span><small>正解率</small></div></div>
+    <div class="lt-text"></div><p class="lt-sign">がちゃんより</p>`;
+  body.querySelector('.lt-week').textContent = `${LT.weekLabel(w)}のおたより` + (devMode() ? '（見本）' : '');
+  const tx = body.querySelector('.lt-text');
+  for (const p of LT.letterText(d, settings.nameStyle)) { const el = document.createElement('p'); el.textContent = p; tx.appendChild(el); }
+  if (!devMode() && !letterRead().has(w)) {
+    settings.letterRead = [w, ...(settings.letterRead || [])].slice(0, 30);
+    persistSettings();
+  }
+  const read = letterRead();
+  $('#letterList').innerHTML = ws.map(x => `<button class="chip${x === w ? ' on' : ''}${!devMode() && !read.has(x) ? ' unread' : ''}" data-week="${x}">${LT.weekLabel(x)}</button>`).join('');
+  $('#letterOverlay').hidden = false;
+  body.scrollIntoView({ block: 'start' });
+  renderLetterBtn();
+}
+$('#btnGcLetter').addEventListener('click', () => openLetter());
+$('#letterList').addEventListener('click', e => { const b = e.target.closest('[data-week]'); if (b) openLetter(b.dataset.week); });
+
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'status';
 const KIND_LABEL = { acc: '身につけるもの', hut: 'おうち', food: 'ごはん', garden: '庭のもの', tiger: 'すがた' };

@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../js/letter.js';
+
+const rec = (d, c, n, ok) => ({ d, c, n, ok, t: 0 });
+const many = (d, c, n, okN, total) => Array.from({ length: total }, (_, i) => rec(d, c, n, i < okN));
+
+test('週は月曜はじまり', () => {
+  assert.equal(L.weekStart('2026-12-22'), '2026-12-21');   // 火曜 → 月曜
+  assert.equal(L.weekStart('2026-12-27'), '2026-12-21');   // 日曜 → 同じ週の月曜
+  assert.equal(L.weekStart('2026-12-21'), '2026-12-21');
+  assert.equal(L.weekLabel('2026-12-14'), '12月14日〜12月20日');
+});
+
+test('手紙は、最初に練習した週から、終わった週まで', () => {
+  const a = [rec('2026-12-03', 'treble', 'C4', true)];
+  assert.deepEqual(L.letterWeeks(a, '2026-12-22'), ['2026-12-14', '2026-12-07', '2026-11-30']);
+  assert.deepEqual(L.letterWeeks([rec('2026-12-21', 'treble', 'C4', true)], '2026-12-22'), []);   // まだ週が終わっていない
+  assert.deepEqual(L.letterWeeks([], '2026-12-22'), []);
+});
+
+test('前の週とくらべられる音だけ「のびた」', () => {
+  const a = [
+    ...many('2026-12-08', 'treble', 'F5', 2, 6), ...many('2026-12-15', 'treble', 'F5', 6, 6),   // くらべられる：33→100
+    ...many('2026-12-08', 'bass', 'A2', 1, 3), ...many('2026-12-15', 'bass', 'A2', 6, 6),       // 前の週が少ない
+  ];
+  const d = L.letterData(a, '2026-12-14');
+  assert.deepEqual(d.grew.map(g => g.key), ['treble:F5']);
+  assert.equal(d.grew[0].before, 33);
+  assert.equal(d.grew[0].after, 100);
+});
+
+test('苦手な音は、その週に何回か答えて正解率が低い音', () => {
+  const a = [...many('2026-12-15', 'bass', 'E2', 1, 5), ...many('2026-12-15', 'bass', 'G2', 0, 2), ...many('2026-12-16', 'treble', 'C5', 20, 20)];
+  const d = L.letterData(a, '2026-12-14');
+  assert.deepEqual(d.weak.map(w => w.key), ['bass:E2']);   // 2回だけの音は入れない
+  assert.equal(d.kind, 'normal');
+  assert.equal(d.days, 2);
+});
+
+test('練習のない週・少ない週も、責めない文になる', () => {
+  const a = [rec('2026-12-01', 'treble', 'C4', true)];
+  const none = L.letterData(a, '2026-12-14');
+  assert.equal(none.kind, 'none');
+  const t = L.letterText(none).join('');
+  assert.match(t, /お休み/);
+  assert.doesNotMatch(t, /サボ|さぼ|だめ|ダメ|もっと練習/);
+  const few = L.letterData([...many('2026-12-15', 'treble', 'C4', 3, 5)], '2026-12-14');
+  assert.equal(few.kind, 'few');
+  assert.doesNotMatch(L.letterText(few).join(''), /サボ|さぼ|だめ|ダメ|少なすぎ/);
+});
+
+test('同じ週なら、いつ開いても同じ文', () => {
+  const a = many('2026-12-15', 'treble', 'C4', 18, 25);
+  const d = L.letterData(a, '2026-12-14');
+  assert.deepEqual(L.letterText(d), L.letterText(d));
+});
+
+test('音の名前', () => {
+  assert.equal(L.noteLabel('treble:F5'), 'ト音のファ5');
+  assert.equal(L.noteLabel('bass:A2'), 'ヘ音のラ2');
+});
+
+test('開発者モードの見本は、のびた音と苦手な音が出る', () => {
+  const a = L.sampleAnswers('2026-12-22');
+  const d = L.letterData(a, '2026-12-14');
+  assert.ok(d.grew.length >= 1);
+  assert.ok(d.weak.length >= 1);
+  assert.ok(a.every(x => x.sample));
+});
+
+test('読んだおたよりは、どちらの端末で読んだものも残る', async () => {
+  const { mergeSettings } = await import('../js/sync.js');
+  const m = mergeSettings({ updated_at: '1', letterRead: ['2026-12-07'] }, { updated_at: '2', letterRead: ['2026-12-14'] });
+  assert.deepEqual(m.letterRead, ['2026-12-14', '2026-12-07']);
+});
