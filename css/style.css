@@ -524,8 +524,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gc-gain { margin: 4px 2px 0; font-size: .75rem; opacity: .8; }
 .gc-gain b { color: var(--accent); }
 /* 練習中のがちゃん（楽譜と鍵盤のあいだ、答えの左）。ひとことはがちゃんの上に出す。楽譜・鍵盤・答えには重ねない */
-.buddy-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: end; gap: 4px; }
-.gc-buddy { position: relative; width: 48px; height: 44px; }
+.buddy-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; align-items: end; gap: 4px; }
+.gc-buddy { position: relative; width: 58px; height: 54px; }
 .gc-buddy-fig { width: 100%; height: 100%; }
 .gc-buddy-svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .gc-buddy-svg image { image-rendering: auto; }
