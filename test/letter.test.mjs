@@ -123,3 +123,22 @@ test('月曜の手紙は、先週のおたよりといっしょ', () => {
   assert.equal(L.dailyData([rec('2026-12-15', 'treble', 'C4', true)], '2026-12-21').monday, true);
   assert.equal(L.dailyData([rec('2026-12-15', 'treble', 'C4', true)], '2026-12-22').monday, false);
 });
+
+test('追伸：どの場面にもIMP.の曲名が入り、つづけて同じ文にならない', async () => {
+  const LT = await import('../js/letter.js');
+  const { songOf } = await import('../js/gachan-lines.js');
+  for (const k of LT.PS_KEYS) for (const t of LT.psList(k)) assert.ok(songOf(t) || /IMP\.の/.test(t), k + ':' + t);
+  const a = LT.impPS('did', '2026-12-21'), b = LT.impPS('did', '2026-12-22');
+  assert.notEqual(a, b);
+  assert.ok(a.startsWith('P.S. '));
+  assert.notEqual(LT.impPS('week', '2026-12-14', true), LT.impPS('week', '2026-12-21', true));
+});
+
+test('曲名のひとこと：練習中の言葉は短く、曲名を見つけられる', async () => {
+  const { LINES, songOf, IMP_SONGS } = await import('../js/gachan-lines.js');
+  for (const t of LINES.p_ok.concat(LINES.p_ng)) assert.ok(t.length <= 24, t);
+  assert.equal(songOf('ここでPeriod。'), 'Period');
+  assert.equal(songOf('『PERIOD.』は'), 'PERIOD.');
+  assert.equal(songOf('IMP.のみんな'), null);
+  assert.ok(IMP_SONGS.length >= 35);
+});

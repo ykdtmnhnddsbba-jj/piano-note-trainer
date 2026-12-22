@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220625';
-import * as Q from './quiz.js?v=202612220625';
-import * as S from './store.js?v=202612220625';
-import { renderQuestion, viewFor } from './staff.js?v=202612220625';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220625';
-import * as ST from './stats.js?v=202612220625';
-import { DriveSync } from './sync.js?v=202612220625';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220625';
-import * as G from './gachan.js?v=202612220625';
-import * as FX from './sparkle.js?v=202612220625';
-import * as PF from './profile.js?v=202612220625';
-import * as LT from './letter.js?v=202612220625';
-import * as QU from './quest.js?v=202612220625';
-import { LINES } from './gachan-lines.js?v=202612220625';
-import * as K from './keyboard.js?v=202612220625';
-import { PianoMic, micSupported } from './mic.js?v=202612220625';
-import { Piano } from './audio.js?v=202612220625';
+import * as T from './theory.js?v=202612220643';
+import * as Q from './quiz.js?v=202612220643';
+import * as S from './store.js?v=202612220643';
+import { renderQuestion, viewFor } from './staff.js?v=202612220643';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220643';
+import * as ST from './stats.js?v=202612220643';
+import { DriveSync } from './sync.js?v=202612220643';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220643';
+import * as G from './gachan.js?v=202612220643';
+import * as FX from './sparkle.js?v=202612220643';
+import * as PF from './profile.js?v=202612220643';
+import * as LT from './letter.js?v=202612220643';
+import * as QU from './quest.js?v=202612220643';
+import { LINES, songOf } from './gachan-lines.js?v=202612220643';
+import * as K from './keyboard.js?v=202612220643';
+import { PianoMic, micSupported } from './mic.js?v=202612220643';
+import { Piano } from './audio.js?v=202612220643';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -392,7 +392,7 @@ function renderLetterBtn() {
   b.setAttribute('aria-label', isNew ? 'がちゃんからのおたより（新しい手紙がとどいています）' : 'がちゃんからのおたより');
 }
 function letterBlock(blk) {
-  if (typeof blk === 'string') { const p = document.createElement('p'); p.textContent = blk; return p; }
+  if (typeof blk === 'string') { const p = document.createElement('p'); p.textContent = blk; if (blk.startsWith('P.S. ')) p.className = 'lt-ps'; return p; }
   const box = document.createElement('div');
   box.className = `lt-box lt-${blk.kind}`;
   const h = document.createElement('div'); h.className = 'lt-box-title'; h.textContent = blk.title; box.appendChild(h);
@@ -433,7 +433,8 @@ function openLetter(key) {
   const addWeek = (w, withTitle) => {
     const d = LT.letterData(letterSource(), w);
     if (withTitle) { const h = document.createElement('div'); h.className = 'lt-sub'; h.textContent = `先週（${LT.weekLabel(w)}）のおたより`; main.appendChild(h); }
-    addText(LT.letterText(d, settings.nameStyle), weekNums(d));
+    // 月曜に朝の手紙といっしょに出すときは、追伸を1つにする
+    addText(LT.letterText(d, settings.nameStyle).filter(b => !(withTitle && typeof b === 'string' && b.startsWith('P.S. '))), weekNums(d));
   };
   const read = [it.key];
   let title = it.label;
@@ -680,6 +681,17 @@ $('#gcStage').addEventListener('click', () => {
 const BUDDY_OK = ['いいね！', 'ガオ！', 'せいかい！', 'その調子！', 'ばっちり！', 'やったー！', 'ガオガオ！'];
 const BUDDY_NG = ['おしい！', 'どんまい！', 'つぎ、いこ！', 'だいじょうぶ！', 'ゆっくりでいいよ'];
 let buddyT = 0, bubbleT = 0;
+/* IMP.の曲名が入ったひとことは、同じ曲が続かないようにする */
+let lastSong = null;
+function songLine(cat, vars = {}) {
+  const pool = (LINES[cat] || []).filter(t => !lastSong || songOf(t) !== lastSong);
+  const l = G.pickLine({ [cat]: pool }, cat, G.stateAt(1), { recent: gcRecent(), vars });
+  if (!l) return null;
+  gcRemember(l);
+  const sg = songOf(l.raw);
+  if (sg) lastSong = sg;
+  return l.text;
+}
 function buddyInit() {
   $('#gcBuddyFig').innerHTML = G.tigerSvg(gcLevel().level, 'gc-buddy-svg', settings.gachanLook, { faces: true });
   $('#gcBuddy').className = 'gc-buddy';
@@ -1816,22 +1828,16 @@ function answer(pc, input, extra = {}) {
     session.misses = 0;
     let say = '';
     if (G.COMBO_STEPS.includes(session.combo)) {
-      const l = G.pickLine(LINES, 'combo', G.stateAt(1), { recent: gcRecent(), vars: { combo: session.combo } });
-      gcRemember(l);
-      say = l.text;
-    } else if (Math.random() < 0.35) say = pick(BUDDY_OK);
+      say = songLine('combo', { combo: session.combo }) || '';
+    } else if (Math.random() < 0.35) say = Math.random() < 0.5 ? (songLine('p_ok') || pick(BUDDY_OK)) : pick(BUDDY_OK);
     buddyReact(true, say);
     $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
   } else {
     session.combo = 0;
     session.misses = (session.misses || 0) + 1;
     $('#comboText').textContent = '';
-    let say = pick(BUDDY_NG);
-    if (session.misses === 2) {
-      const l = G.pickLine(LINES, 'miss', G.stateAt(1), { recent: gcRecent() });
-      gcRemember(l);
-      say = l.text;
-    }
+    let say = Math.random() < 0.4 ? (songLine('p_ng') || pick(BUDDY_NG)) : pick(BUDDY_NG);
+    if (session.misses === 2) say = songLine('miss') || say;
     buddyReact(false, say);
     if (session.keyRange) {
       if (extra.pressed != null) keyMidiEls(extra.pressed).forEach(k => k.classList.add('ng'));

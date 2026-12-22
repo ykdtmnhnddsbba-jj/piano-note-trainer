@@ -4,7 +4,7 @@
  * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
  * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
  * - 練習が少ない週・なかった週も、責めない文面にする */
-import { parseNote, fullName } from './theory.js?v=202612220625';
+import { parseNote, fullName } from './theory.js?v=202612220643';
 
 export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
 export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」
@@ -113,6 +113,7 @@ export function letterText(d, style = 'solfege') {
       '先週はお休みだったね。オレはしっぽの手入れをしてたよ。',
     ], d.week));
     out.push('今週、1問だけでも顔を見せてくれたら、オレはすごくうれしい。ガオ。');
+    out.push(impPS('week_none', d.week, true));
     return out;
   }
   // 少しの週は正解率を文に入れない（数字の欄には出る）。点数より、さわったことをよろこぶ
@@ -144,6 +145,7 @@ export function letterText(d, style = 'solfege') {
     '今週もピアノの前で待ってるね。',
     'また今週も、楽譜の上で会おう。',
   ], d.week + 'end'));
+  out.push(impPS(d.kind === 'few' ? 'week_few' : d.grew.length ? 'week_grew' : d.weak.length ? 'week_weak' : 'week', d.week, true));
   return out;
 }
 
@@ -203,10 +205,12 @@ export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
       'はじめまして、オレはがちゃん。ピアノの音が大好きな青いトラだよ。毎朝、手紙を書くからね。',
     ], s));
     out.push('まずは1問、いっしょに楽譜を読んでみよう。ガオ！');
+    out.push(impPS('first', s));
     return out;
   }
   if (d.kind !== 'did' && uncertain) {
     out.push(pickBy(['おはよう！今日もピアノの前で待ってるね。', 'おはよう。今日はどんな音に会えるかな。'], s));
+    out.push(impPS('unsure', s));
     return out;
   }
   if (d.kind === 'did') {
@@ -214,6 +218,7 @@ export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
     if (d.streak >= 2) out.push(pickBy([`これで${d.streak}日つづいてるよ。すごい！`, `${d.streak}日つづけて会えてる。オレ、うれしい。`], s + 'st'));
     if (d.miss) out.push(`${L(d.miss.key)}で、ちょっと迷ったね。今日また会えたら、きっと読めるよ。`);
     out.push(pickBy(['今日もいっしょにがんばろう。', '今日もピアノの前で待ってるね。', '今日はどんな音に会えるかな。'], s + 'end'));
+    out.push(impPS('did', s));
     return out;
   }
   if (d.kind === 'miss1') {
@@ -224,6 +229,7 @@ export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
       'きのうは来てくれなかったね。オレ、鍵盤の上でごろごろしてたよ。',
     ], s));
     out.push(pickBy(['でも、今日こうして開いてくれてうれしい！', 'だから今日会えて、すごくうれしい。', 'でもいいんだ。今日会えたから。'], s + 'b'));
+    out.push(impPS('miss1', s));
     return out;
   }
   if (d.kind === 'gap') {
@@ -233,6 +239,7 @@ export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
       `${d.gap}日間、ピアノの前でひとりで待ってたよ。さみしかったなあ。`,
     ], s));
     out.push(pickBy(['また会えて、ほっとした。今日は1問だけでもいっしょにどう？', 'おかえり！今日は少しだけ、いっしょに読もう。'], s + 'b'));
+    out.push(impPS('gap', s));
     return out;
   }
   out.push(pickBy([
@@ -241,6 +248,7 @@ export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
     `わあ、久しぶりだね。${d.since}日ぶりに会えた！`,
   ], s));
   out.push(pickBy(['ゆっくりでいいから、また始めよう。オレはいつでもここにいるよ。', 'まずは1問だけ。それだけで、オレはすごくうれしい。'], s + 'b'));
+  out.push(impPS('long', s));
   return out;
 }
 
@@ -264,4 +272,94 @@ export function sampleDaily(kind, today) {
     for (let i = 0; i < 24; i++) out.push({ d, c: i % 3 ? 'treble' : 'bass', n: ['F5', 'E4', 'A2', 'G4'][i % 4], ok: !(j === 0 && i % 7 === 2), t: i, sample: true });
   });
   return out;
+}
+
+/* 手紙の追伸：IMP.の曲名やアルバム名を入れる（歌詞は使わない）。
+ * 日ごと（週の手紙は週ごと）に順番に変わるので、つづけて同じ曲にならない */
+const PS = {
+  did: [
+    "きのうの練習、CRUISIN'みたいに順調だったね。",
+    'きのうのきみに、Spotlightを当てたい気分。',
+    'きのう読めた音たち、I Got Itって顔してたよ。',
+    'このまま毎日つづけたら、BAM-BOOみたいにぐんぐん伸びるよ。',
+    'きのうはFLOWに乗れてたね。今日もその流れで。',
+    'きのうの1問1問が、Effortっていう曲名みたいに積み重なってる。',
+    'きのうの正解、Light it Upって感じでぴかぴかだった。',
+    'Busy Beeみたいにいそがしい日でも、来てくれてありがとう。',
+  ],
+  miss1: [
+    'きのうはひと休み。今日からまたSWITCHing、気持ちを切りかえよう。',
+    'ひと休みのあとは、REALIZE。休んだぶん、気づくこともあるんだ。',
+    "今日はCRUISIN'みたいに、ゆっくり走り出せばいいよ。",
+    'きのうはPeriod、ひと区切り。今日から新しい1ページ。',
+    'こっち向いて…って、ちょっとだけ思ってた。でも今日会えたからいいんだ。',
+    'Still Dreaming。オレは、またきみと練習する夢を見てたよ。',
+  ],
+  gap: [
+    '会えなかったあいだ、IMP.の曲を聴いてたよ。いちばん聴いたのはミチシルベ。',
+    '迷ったときは、光る鍵盤がきみのミチシルベ。',
+    'Rodeoは、ふり落とされても乗り直すんだ。練習も同じだよ。',
+    'ここからまたDEPARTURE。出発しなおすのに、おそいなんてないよ。',
+    'NINNIN JACKみたいに、しのび足でそっともどってきてね。',
+    'Alignって、そろえ直すこと。今日の1問で、また音をそろえよう。',
+  ],
+  long: [
+    'ここからまたDEPARTURE。出発はいつだって今日なんだ。',
+    'オレ、Still Dreamingって曲名みたいに、きみが来る夢を見てた。',
+    "まずはCRUISIN'。のんびり流すくらいで、ちょうどいい。",
+    '久しぶりのきみに、Spotlightを当てたい気分。',
+    'Revolutionは、たった1問から始まるんだ。',
+  ],
+  first: [
+    "オレの好きな曲はCRUISIN'。旅立ちがテーマなんだ。きみの譜読みの旅も、今日から。",
+    'IMP.の1stアルバムは『DEPARTURE』。出発って意味。きみの出発も、今日だね。',
+    'これから毎朝、IMP.の曲の話もちょっとずつするね。',
+  ],
+  unsure: [
+    '今日のおともに、IMP.の曲を1曲どう？おすすめはFLOW。',
+    "朝はCRUISIN'みたいに、ゆっくり走り出そう。",
+    'Periodは冬のラブソング。寒い朝にぴったり。',
+    'I Got It。今日の1問目で、そう言えるといいな。',
+  ],
+  week: [
+    "先週の練習は、CRUISIN'みたいに順調な旅だったね。",
+    '先週のきみに、Spotlightを。',
+    'IMP.の3rdアルバム『PERIOD.』みたいに、1週間にもひと区切りの点を打とう。',
+    '1週間つづけるって、Effortっていう曲名どおりだね。',
+    '今週もFLOWに乗っていこう。',
+    'がんばった1週間のごほうびに、CARAMELでも食べたい。',
+    '先週のがんばりは、Light it Upって感じで光ってた。',
+    'Busy Beeみたいな1週間、おつかれさま。',
+  ],
+  week_grew: [
+    'のびた音があるって、ちょっとしたRevolutionだよね。',
+    'のびた音を見てたら、I Got Itって言いたくなった。',
+    'BAM-BOOみたいに、ぐんぐん伸びてるよ。',
+    'REALIZE。読めるようになったって、自分でも気づいてる？',
+  ],
+  week_weak: [
+    '苦手な音は、ミチシルベの鍵盤を見ながらいっしょに。',
+    'Rodeoは乗り直しが肝心。苦手な音にも、また乗ってみよう。',
+    'Alignって、そろえること。苦手な音も、目印の音にそろえて数えよう。',
+    'NINNIN JACKみたいに、しのび足で苦手な音に近づこう。',
+  ],
+  week_few: [
+    'Busy Beeみたいにいそがしい週だったのかな。少しでも来てくれて、うれしかった。',
+    "少しの練習でも、CRUISIN'はちゃんと進んでる。",
+    'Still Dreaming。オレは、またたくさん読める日を楽しみにしてる。',
+  ],
+  week_none: [
+    'お休みの週は、Periodのひと区切り。今週からまたDEPARTUREだ。',
+    'お休みのあいだ、オレはIMP.の曲を聴いてたよ。いちばん聴いたのはSWITCHing。',
+    'Still Dreaming。きみとまた練習する夢、見てたよ。',
+  ],
+};
+const dayNum = s => Math.round(parse(s).getTime() / 86400000);
+export const PS_KEYS = Object.keys(PS);
+export function psList(scene) { return PS[scene] || []; }
+/* scene の追伸を、日付（週の手紙は週の始まりの日）で順番に選ぶ */
+export function impPS(scene, seed, weekly = false) {
+  const list = PS[scene] || PS.did;
+  const n = weekly ? Math.floor(dayNum(seed) / 7) : dayNum(seed);
+  return 'P.S. ' + list[((n % list.length) + list.length) % list.length];
 }

@@ -2,8 +2,8 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220625';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220625';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220643';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220643';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -1309,7 +1309,7 @@ export function homeLine(lines, ctx, opts = {}) {
   else if (ctx.today > 0 && ctx.goal - ctx.today <= 10) list.push(['goal_near', 16]);
   if (ctx.streak && ctx.streak.days >= 2) list.push([ctx.streak.doneToday ? 'streak' : 'streak_wait', 12]);
   else if (ctx.streak && ctx.streak.doneToday) list.push(['streak_today', 6]);
-  list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 11], ['boss', 4], ['tips', 10], ['cheer', 6], ['garden', 5]);
+  list.push(['idle', 16], ['motif', 9], ['members', 7], ['imp', 11], ['song', 12], ['boss', 4], ['tips', 10], ['cheer', 6], ['garden', 5]);
   if (ctx.quest && !ctx.questDone) list.push(['quest_hint', 12]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, st, { ...opts, vars }) || pickLine(lines, 'idle', st, { ...opts, vars });
@@ -1319,7 +1319,7 @@ export function homeLine(lines, ctx, opts = {}) {
 export function tapLine(lines, level, opts = {}) {
   const rng = opts.rng || Math.random;
   const ev = opts.now ? eventOf(opts.now) : null;
-  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['imp', 12], ['tips', 18], ['garden', 8], ['cheer', 7]];
+  const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['imp', 12], ['song', 14], ['tips', 18], ['garden', 8], ['cheer', 7]];
   if (['ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period'].includes(ev)) list.push([ev, 40]);
   const cat = weighted(list, rng);
   return pickLine(lines, cat, stateAt(level), { ...opts, hour: opts.now ? opts.now.getHours() : null });
