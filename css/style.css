@@ -745,7 +745,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 /* がちゃんのステータス */
 .gc-head-r { display: inline-flex; align-items: center; gap: 8px; }
 .gc-status-btn { padding: 3px 10px; font-size: .74rem; }
-.gs-tabs { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
+.gs-tabs { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: 12px; }
+.gs-tabs button { padding-left: 2px; padding-right: 2px; white-space: nowrap; }
 .gs-top { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
 .gs-top .gc-big { width: 112px; height: auto; background: color-mix(in srgb, var(--accent2) 14%, transparent); border-radius: 14px; }
 .gs-top h3 { margin: 0; font-size: 1.1rem; }
@@ -847,3 +848,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 
 /* なめらか版・立体版のがちゃん：画像と線はなめらかに（ドット絵用の設定を打ち消す） */
 .gc-scene image, .gc-mini image, .gc-big image { image-rendering: auto; }
+
+/* ステータスの「見た目」：立体とドット絵を、今のがちゃんで見比べて選ぶ */
+.gs-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gs-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--ink) 14%, transparent); background: var(--chip-bg); color: inherit; font: inherit; cursor: pointer; }
+.gs-look .gc-big { width: 100%; max-width: 150px; height: auto; }
+.gs-look b { font-size: .95rem; }
+.gs-look small { font-size: .7rem; opacity: .7; }
+.gs-look.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }

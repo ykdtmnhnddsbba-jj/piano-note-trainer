@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220219">
+<link rel="stylesheet" href="css/style.css?v=202612220223">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220219"></script>
+<script type="module" src="js/app.js?v=202612220223"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -70,7 +70,7 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
   </section>
 
   <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
-    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-lv num" id="gcLv">Lv 1</span><button class="chip gc-status-btn" id="btnGcStatus">ステータス</button></span></div>
+    <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-lv num" id="gcLv">Lv 1</span><button class="chip gc-status-btn" id="btnGcStatus">ステータス</button><button class="chip gc-status-btn" id="btnGcLook">見た目</button></span></div>
     <button class="gc-stage" id="gcStage" aria-label="がちゃんにさわる">
       <span class="gc-scene-wrap" id="gcScene"></span>
       <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
@@ -254,8 +254,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     </div>
     <div class="field">
       <div class="label">がちゃんの見た目</div>
-      <div class="seg" id="segGcStyle"><button data-v="new">新しいドット</button><button data-v="classic">いままでのドット</button><button data-v="3d">立体</button></div>
-      <p class="hint">ドット絵の2つと、庭ごとBlenderで作った「立体」から選べます。がちゃんのステータスの「そうび」からも切り替えられます。</p>
+      <div class="seg" id="segGcStyle"><button data-v="3d">立体</button><button data-v="classic">ドット絵</button></div>
+      <p class="hint">庭ごとBlenderで作った「立体」と「ドット絵」から選べます。ホームのがちゃんの「見た目」からも切り替えられます。</p>
     </div>
     <div class="field">
       <div class="label">音名の表示</div>
@@ -298,7 +298,7 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 <div class="sheet-overlay" id="gcStatusOverlay" hidden>
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="gcStatusTitle">
     <header class="panel-head"><h2 id="gcStatusTitle">がちゃんのステータス</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
-    <div class="gs-tabs seg" id="gsTabs"><button data-v="status">ステータス</button><button data-v="equip">そうび</button><button data-v="garden">庭</button><button data-v="items">持ち物</button></div>
+    <div class="gs-tabs seg" id="gsTabs"><button data-v="status">ステータス</button><button data-v="look">見た目</button><button data-v="equip">そうび</button><button data-v="garden">庭</button><button data-v="items">持ち物</button></div>
     <div id="gsBody"></div>
   </section>
 </div>

@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220219';
-import * as Q from './quiz.js?v=202612220219';
-import * as S from './store.js?v=202612220219';
-import { renderQuestion, viewFor } from './staff.js?v=202612220219';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220219';
-import * as ST from './stats.js?v=202612220219';
-import { DriveSync } from './sync.js?v=202612220219';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220219';
-import * as G from './gachan.js?v=202612220219';
-import * as FX from './sparkle.js?v=202612220219';
-import * as PF from './profile.js?v=202612220219';
-import * as QU from './quest.js?v=202612220219';
-import { LINES } from './gachan-lines.js?v=202612220219';
-import * as K from './keyboard.js?v=202612220219';
-import { PianoMic, micSupported } from './mic.js?v=202612220219';
-import { Piano } from './audio.js?v=202612220219';
+import * as T from './theory.js?v=202612220223';
+import * as Q from './quiz.js?v=202612220223';
+import * as S from './store.js?v=202612220223';
+import { renderQuestion, viewFor } from './staff.js?v=202612220223';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220223';
+import * as ST from './stats.js?v=202612220223';
+import { DriveSync } from './sync.js?v=202612220223';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220223';
+import * as G from './gachan.js?v=202612220223';
+import * as FX from './sparkle.js?v=202612220223';
+import * as PF from './profile.js?v=202612220223';
+import * as QU from './quest.js?v=202612220223';
+import { LINES } from './gachan-lines.js?v=202612220223';
+import * as K from './keyboard.js?v=202612220223';
+import { PianoMic, micSupported } from './mic.js?v=202612220223';
+import { Piano } from './audio.js?v=202612220223';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -302,7 +302,7 @@ function renderGachan() {
   if (line && line.levelUp) gcJump();
   if (seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
 }
-/* ---------- がちゃんのステータス画面（ステータス・そうび・庭・持ち物） ---------- */
+/* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'status';
 const KIND_LABEL = { acc: '身につけるもの', hut: 'おうち', food: 'ごはん', garden: '庭のもの', tiger: 'すがた' };
 function gcLook() { return settings.gachanLook || {}; }
@@ -339,9 +339,7 @@ function gsEquipHtml() {
   const st = G.stateAt(lv);
   const now = lookNow();
   const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => now.acc.includes(id)) || '']));
-  const style = G.styleOf(gcLook().style);
-  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg" data-pick="style">${GC_STYLES.map(([v, t]) => `<button data-v="${v}" class="${style === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    <div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
+  return `<div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
     ${G.SLOTS.map(sl => {
       const have = sl.items.filter(id => st.acc.includes(id));
       const lock = sl.items.filter(id => !st.acc.includes(id)).map(id => G.UNLOCKS.find(u => u.id === id)).filter(Boolean);
@@ -350,6 +348,14 @@ function gsEquipHtml() {
         ${lock.length ? `<p class="hint">${lock.map(u => `Lv ${u.lv}で「${u.name}」`).join('、')}</p>` : ''}</div>`;
     }).join('')}
     <p class="hint">そうびは、ホームの庭のがちゃんにもすぐ反映されます。</p>`;
+}
+/* 見た目：立体かドット絵か。それぞれ今のがちゃん（そうびつき）で見比べて選ぶ */
+function gsLookHtml() {
+  const lv = gcLevel().level;
+  const style = G.styleOf(gcLook().style);
+  return `<div class="gs-looks" data-pick="style">${GC_STYLES.map(([v, t, d]) => `<button data-v="${v}" class="gs-look${style === v ? ' on' : ''}" aria-pressed="${style === v}">
+      ${G.tigerSvg(lv, 'gc-big', { ...gcLook(), style: v })}<b>${t}</b><small>${d}</small></button>`).join('')}</div>
+    <p class="hint">選んだ見た目は、ホームの庭にもすぐ反映されます。立体を選ぶと、庭も立体になります。</p>`;
 }
 function gsGardenHtml() {
   const lv = gcLevel().level;
@@ -382,15 +388,15 @@ function renderGcStatus() {
   if (!ov || ov.hidden) return;
   $$('#gsTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === gsTab));
   const body = $('#gsBody');
-  body.innerHTML = gsTab === 'equip' ? gsEquipHtml() : gsTab === 'garden' ? gsGardenHtml() : gsTab === 'items' ? gsItemsHtml() : gsStatusHtml();
+  body.innerHTML = gsTab === 'look' ? gsLookHtml() : gsTab === 'equip' ? gsEquipHtml() : gsTab === 'garden' ? gsGardenHtml() : gsTab === 'items' ? gsItemsHtml() : gsStatusHtml();
 }
 function openGcStatus(tab = 'status') {
   gsTab = tab;
   openSheet('#gcStatusOverlay');
   renderGcStatus();
 }
-/* がちゃんの見た目：ドット絵2種類と、立体（庭ごと Blender で作った画像）。前にあった「なめらか」を選んでいた人は新しいドットに戻る */
-const GC_STYLES = [['new', '新しいドット'], ['classic', 'いままでのドット'], ['3d', '立体']];
+/* がちゃんの見た目：立体（庭ごと Blender で作った画像）とドット絵。前にあった「新しいドット」「なめらか」は立体になる */
+const GC_STYLES = [['3d', '立体', '庭ごと立体の絵'], ['classic', 'ドット絵', 'はじめのころのドット絵']];
 $('#segGcStyle').innerHTML = GC_STYLES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
 $('#segGcStyle').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
@@ -399,6 +405,7 @@ $('#segGcStyle').addEventListener('click', e => {
   $$('#segGcStyle button').forEach(x => x.classList.toggle('on', x === b));
 });
 $('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus(); });
+$('#btnGcLook').addEventListener('click', e => { e.stopPropagation(); openGcStatus('look'); });
 $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { gsTab = b.dataset.v; renderGcStatus(); $('#gsBody').scrollTop = 0; } });
 $('#gsBody').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');

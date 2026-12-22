@@ -57,7 +57,7 @@ test('庭の絵：どのレベル・時間・季節でも画面からはみ出�
   for (const lv of [1, 5, 10, 16, 25, 33, 45, 65, 99]) {
     for (const hour of [2, 6, 13, 17, 19, 22]) {
       for (const month of [1, 4, 7, 10]) {
-        const { items } = G.sceneItems(lv, { hour, month });
+        const { items } = G.sceneItems(lv, { hour, month, look: { style: 'classic' } });
         walk(items, it => {
           assert.ok(it.x + it.w > 0 && it.x < G.SCENE_W && it.y + it.h > 0 && it.y < G.SCENE_H + 2, `Lv${lv} ${hour}時 ${month}月 ${JSON.stringify(it)}`);
           assert.match(it.c, /^#[0-9a-f]{6}$/i);
@@ -65,7 +65,7 @@ test('庭の絵：どのレベル・時間・季節でも画面からはみ出�
         });
       }
     }
-    const svg = G.sceneSvg(lv, { hour: 12, month: 6 });
+    const svg = G.sceneSvg(lv, { hour: 12, month: 6, look: { style: 'classic' } });
     assert.match(svg, /^<svg[^>]*viewBox="0 0 128 64"/);
     assert.ok(svg.includes('gc-eyes-closed') && svg.includes('gc-tail-b'));
   }
@@ -132,10 +132,12 @@ test('モチーフの特別な日：6月29日は誕生日、8月18日は記念�
   assert.equal(G.eventOf(new Date(2027, 7, 18)), 'ev_debut');
   assert.equal(G.eventOf(new Date(2027, 4, 29)), 'ev_departure');
   assert.equal(G.eventOf(new Date(2027, 11, 14)), 'ev_period');
-  const bd = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 29) });
-  const usual = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 28) });
+  const dot = { style: 'classic' };
+  const bd = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 29), look: dot });
+  const usual = G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 28), look: dot });
   assert.ok(bd.length > usual.length);
-  assert.ok(G.sceneSvg(10, { hour: 12, month: 8, date: new Date(2027, 7, 18) }).includes('#9a7cff'));
+  assert.ok(G.sceneSvg(10, { hour: 12, month: 8, date: new Date(2027, 7, 18), look: dot }).includes('#9a7cff'));
+  assert.ok(G.sceneSvg(10, { hour: 12, month: 6, date: new Date(2027, 5, 29) }).includes('ev-balloons') && G.sceneSvg(10, { hour: 12, month: 8, date: new Date(2027, 7, 18) }).includes('ev-pennants'));
   // 誕生日は特別な台詞がよく出る
   const ctx = { level: 10, seenLevel: 10, now: new Date(2027, 5, 29, 12), total: 50, daysSince: 0, streak: { days: 2, doneToday: true }, today: 5, goal: 30 };
   let n = 0;
@@ -191,17 +193,18 @@ test('新しいがちゃん：大きさは今までと同じ。いままでの�
   }
   assert.equal(G.spritesFor('classic'), G.SPRITES);
   assert.equal(G.spritesFor('new'), G.SPRITES_NEW);
-  assert.equal(G.applyLook(G.stateAt(5), null).style, 'new');
+  assert.equal(G.applyLook(G.stateAt(5), null).style, '3d', '選んでいなければ立体');
   assert.equal(G.applyLook(G.stateAt(5), { style: 'classic' }).style, 'classic');
-  const a = G.tigerSvg(30, 'x', { style: 'classic' }), b = G.tigerSvg(30, 'x', { style: 'new' });
+  const a = G.tigerSvg(30, 'x', { style: 'classic' }), b = G.tigerSvg(30, 'x', { style: '3d' });
   assert.notEqual(a, b);
 });
 
 test('がちゃんの見た目：なめらか版と立体版も、どのレベル・装備でも組み立てられ、立体版の画像がそろっている', async () => {
   const fs = await import('node:fs');
-  assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, 'new', '「なめらか」は選べなくなったので新しいドットに戻る');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, '3d', '「なめらか」は選べなくなったので立体');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'new' }).style, '3d', '「新しいドット」も選べなくなったので立体');
   assert.equal(G.applyLook(G.stateAt(5), { style: '3d' }).style, '3d');
-  assert.equal(G.applyLook(G.stateAt(5), { style: 'へんな値' }).style, 'new');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'へんな値' }).style, '3d');
   const all = { equip: { head: 'crown', ears: 'phones', neck: 'scarf', chest: 'badge', back: 'cape', effect: 'aura' } };
   for (const style of ['3d']) {
     for (const lv of [1, 10, 30, 60, 99]) {

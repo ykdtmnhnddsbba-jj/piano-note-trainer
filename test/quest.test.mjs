@@ -53,8 +53,8 @@ test('連続正解・メロディ・和音のお題の数え方', () => {
 import { sceneItems, expOf } from '../js/gachan.js';
 import { LINES } from '../js/gachan-lines.js';
 test('おつかいの飾りは庭に描かれ、EXPにボーナスがつく', () => {
-  const a = sceneItems(10, { hour: 12, month: 6 }).items.length;
-  const b = sceneItems(10, { hour: 12, month: 6, deco: ['pinwheel', 'birdhouse', 'sign', 'garland', 'balloon', 'piano', 'shooting', 'trophy'] }).items.length;
+  const a = sceneItems(10, { hour: 12, month: 6, look: { style: 'classic' } }).items.length;
+  const b = sceneItems(10, { hour: 12, month: 6, deco: ['pinwheel', 'birdhouse', 'sign', 'garland', 'balloon', 'piano', 'shooting', 'trophy'], look: { style: 'classic' } }).items.length;
   assert.ok(b > a + 50);
   assert.equal(expOf([], { questDays: 3 }), 90);
   for (const k of ['quest_hint', 'quest_done', 'deco_new']) assert.ok(LINES[k].length >= 3, k);
