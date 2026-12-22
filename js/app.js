@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220223';
-import * as Q from './quiz.js?v=202612220223';
-import * as S from './store.js?v=202612220223';
-import { renderQuestion, viewFor } from './staff.js?v=202612220223';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220223';
-import * as ST from './stats.js?v=202612220223';
-import { DriveSync } from './sync.js?v=202612220223';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220223';
-import * as G from './gachan.js?v=202612220223';
-import * as FX from './sparkle.js?v=202612220223';
-import * as PF from './profile.js?v=202612220223';
-import * as QU from './quest.js?v=202612220223';
-import { LINES } from './gachan-lines.js?v=202612220223';
-import * as K from './keyboard.js?v=202612220223';
-import { PianoMic, micSupported } from './mic.js?v=202612220223';
-import { Piano } from './audio.js?v=202612220223';
+import * as T from './theory.js?v=202612220224';
+import * as Q from './quiz.js?v=202612220224';
+import * as S from './store.js?v=202612220224';
+import { renderQuestion, viewFor } from './staff.js?v=202612220224';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220224';
+import * as ST from './stats.js?v=202612220224';
+import { DriveSync } from './sync.js?v=202612220224';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220224';
+import * as G from './gachan.js?v=202612220224';
+import * as FX from './sparkle.js?v=202612220224';
+import * as PF from './profile.js?v=202612220224';
+import * as QU from './quest.js?v=202612220224';
+import { LINES } from './gachan-lines.js?v=202612220224';
+import * as K from './keyboard.js?v=202612220224';
+import { PianoMic, micSupported } from './mic.js?v=202612220224';
+import { Piano } from './audio.js?v=202612220224';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -253,11 +253,23 @@ let gcSceneKey = '';
 /* タイムアタックはいったん隠す（記録は残す）。戻すときは true にして、index.html の #btnTA の hidden を外す */
 const SHOW_TA = false;
 const gcExp = list => G.expOf(list, { questDays: QU.questDays(list).length });
-function gcLevel() { return G.levelOf(gcExp(answers)); }
+/* 開発者モード：レベル・そうび・庭・飾り・特徴・スキルを全部解放して「見るだけ」。
+ * 練習の記録・本当のレベル・ドライブのデータは変えない。この端末だけの設定（ドライブには同期しない） */
+const DEV_KEY = 'pnt-dev-all';
+function devMode() { try { return localStorage.getItem(DEV_KEY) === '1'; } catch { return false; } }
+function setDevMode(on) {
+  try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch { /* 保存できない環境 */ }
+  gcSceneKey = '';
+  renderGachan();
+  renderGcStatus();
+}
+function realLevel() { return G.levelOf(gcExp(answers)); }
+function gcLevel() { return devMode() ? G.levelOf(1e9) : realLevel(); }
 function questInfo() {
   const day = S.localDate();
   const p = QU.questProgress(day, answers);
   const st = QU.questStreak(answers, day);
+  if (devMode()) return { ...p, streak: st, deco: QU.DECOS.map(d => d.id), next: null };
   return { ...p, streak: st, deco: QU.decosFor(st.best), next: QU.nextDeco(st.best) };
 }
 function renderQuest(qi) {
@@ -284,12 +296,12 @@ function renderGachan() {
     gcSceneKey = key;
     startWalker();
   }
-  $('#gcLv').textContent = `Lv ${lv.level}`;
+  $('#gcLv').textContent = devMode() ? `Lv ${lv.level}・開発者モード` : `Lv ${lv.level}`;
   $('#gcBar').style.width = lv.need ? `${Math.round((100 * lv.into) / lv.need)}%` : '100%';
   $('#gcExpText').textContent = lv.need ? `次のレベルまで ${lv.need - lv.into} EXP` : 'レベル最大！';
   const nu = G.nextUnlock(lv.level);
   $('#gcNext').textContent = nu ? `Lv ${nu.lv} のごほうび：${nu.name}` : 'ごほうびは全部そろいました';
-  const seen = settings.gachanSeen || 0;
+  const seen = devMode() ? lv.level : settings.gachanSeen || 0;   // 開発者モードでは「レベルが上がった」扱いにしない
   const days = S.countByDay(answers);
   const lastDay = [...days.keys()].filter(d => d !== S.localDate()).sort().pop();
   const daysSince = lastDay ? Math.round((new Date(S.localDate() + 'T12:00:00') - new Date(lastDay + 'T12:00:00')) / 86400000) : 0;
@@ -300,7 +312,7 @@ function renderGachan() {
   }, { recent: gcRecent() });
   gcSay(line, line && line.levelUp ? 14000 : 9000);
   if (line && line.levelUp) gcJump();
-  if (seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
+  if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
 }
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'status';
@@ -321,7 +333,7 @@ function gsStatusHtml() {
   const lv = gcLevel();
   const st = PF.statsOf(lv.level, answers);
   const traits = PF.traitsAt(lv.level), next = PF.nextTrait(lv.level);
-  const skills = PF.skillsOf(answers);
+  const skills = PF.skillsOf(answers).map(s => (devMode() ? { ...s, got: true } : s));
   const row = d => `<div class="gs-stat"><span>${d.name}</span><span class="bar" title="${d.desc}"><i style="width:${Math.min(100, st[d.id] / 3)}%"></i></span><b class="num">${st[d.id]}</b></div>`;
   return `<div class="gs-top">${G.tigerSvg(lv.level, 'gc-big', settings.gachanLook)}
       <div><span class="gs-title">${PF.titleOf(lv.level)}</span><h3>がちゃん <span class="num">Lv ${lv.level}</span></h3>
@@ -404,6 +416,7 @@ $('#segGcStyle').addEventListener('click', e => {
   saveLook({ style: b.dataset.v });
   $$('#segGcStyle button').forEach(x => x.classList.toggle('on', x === b));
 });
+$('#chkDev').addEventListener('change', e => { setDevMode(e.target.checked); toast(e.target.checked ? '開発者モード：全部解放して表示します（記録は変わりません）' : '開発者モードを切りました'); });
 $('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus(); });
 $('#btnGcLook').addEventListener('click', e => { e.stopPropagation(); openGcStatus('look'); });
 $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { gsTab = b.dataset.v; renderGcStatus(); $('#gsBody').scrollTop = 0; } });
@@ -723,6 +736,7 @@ function renderSettings() {
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
   $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === G.styleOf((settings.gachanLook || {}).style)));
+  $('#chkDev').checked = devMode();
   renderDriveBox();
 }
 $('#btnDrive').addEventListener('click', async () => {
@@ -1672,7 +1686,7 @@ function gcResult(s, taInfo) {
   const ids = new Set(session.answers.map(a => a.id));
   const prevAnswers = answers.filter(a => !ids.has(a.id));
   const before = G.levelOf(gcExp(prevAnswers));
-  const after = gcLevel();
+  const after = realLevel();   // 経験値やレベルアップは本当の記録で数える（開発者モードでも同じ）
   const day = S.localDate();
   const questNow = QU.questProgress(day, answers).complete && !QU.questProgress(day, prevAnswers).complete;
   const bestBefore = QU.questStreak(prevAnswers, day).best, stNow = QU.questStreak(answers, day);
@@ -1686,7 +1700,7 @@ function gcResult(s, taInfo) {
     line = G.pickLine(LINES, cat, G.stateAt(after.level), { recent: gcRecent(), vars: { streak: stNow.current, deco: newDecos.length ? newDecos[newDecos.length - 1].name : '' } }) || line;
   }
   gcRemember(line);
-  $('#gcMini').innerHTML = G.tigerSvg(after.level, 'gc-mini', settings.gachanLook);
+  $('#gcMini').innerHTML = G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook);
   $('#gcSay').textContent = line ? line.text : '';
   const got = G.unlocksBetween(before.level, after.level);
   $('#gcGain').innerHTML = `<b>+${gain} EXP</b>` + (r.levelUp ? `・レベル ${after.level} になりました` : `・次のレベルまで ${after.need - after.into} EXP`)
