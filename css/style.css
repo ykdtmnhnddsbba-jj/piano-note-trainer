@@ -527,7 +527,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .play-top { position: relative; }
 .gc-buddy { flex: none; width: 54px; height: 48px; display: flex; align-items: flex-end; justify-content: center; }
 .gc-buddy-fig { width: 100%; height: 100%; }
-.gc-buddy-svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; overflow: visible; }
+.gc-buddy-svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .gc-buddy-svg image { image-rendering: auto; }
 .gc-buddy .gc-face { display: none; }
 .gc-buddy.is-happy .gc-face-happy, .gc-buddy.is-sad .gc-face-sad { display: inline; }

@@ -2,8 +2,8 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220243';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220243';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220246';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220246';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -1183,13 +1183,15 @@ export function tigerSvg(level, cls = 'gc-mini', look = null, { faces = false } 
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
   const r3 = st.style === '3d' && (rectOf(`${st.tiger}-front-scarf`) || rectOf(`${st.tiger}-front`));
-  if (r3 && faces) {   // 練習中の小さながちゃんは、右にのびる影を切って体を大きく見せる
-    const half = 64 - r3[0] + 1;
-    return `<svg class="${cls}" viewBox="${64 - half} ${r3[1] + 2} ${half * 2} ${r3[3] - 2}" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
+  if (r3 && faces) {   // 練習中の小さながちゃんは、まわりの余白と右にのびる影を切って体を大きく見せる
+    const b = rectOf(`${st.tiger}-front`) || r3;
+    const x = b[0] + 2.5, y = b[1] + 4, half = 64 - x;
+    return `<svg class="${cls}" viewBox="${x} ${y} ${half * 2} ${b[3] - 5.5}" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
   }
   if (r3) return `<svg class="${cls}" viewBox="${r3[0]} ${r3[1]} ${r3[2]} ${r3[3]}" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
   const sp = spritesFor(st.style)[st.tiger];
   const w = sp[0].length, h = sp.length;
+  if (faces) return `<svg class="${cls}" viewBox="${64 - w / 2 - 1} ${61 - h - 3} ${w + 5} ${h + 4}" shape-rendering="crispEdges" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
   const top = 61 - h - 8;
   return `<svg class="${cls}" viewBox="${64 - w / 2 - 4} ${top} ${w + 10} ${h + 9}" shape-rendering="crispEdges" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
 }
