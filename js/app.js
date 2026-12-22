@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220217';
-import * as Q from './quiz.js?v=202612220217';
-import * as S from './store.js?v=202612220217';
-import { renderQuestion, viewFor } from './staff.js?v=202612220217';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220217';
-import * as ST from './stats.js?v=202612220217';
-import { DriveSync } from './sync.js?v=202612220217';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220217';
-import * as G from './gachan.js?v=202612220217';
-import * as FX from './sparkle.js?v=202612220217';
-import * as PF from './profile.js?v=202612220217';
-import * as QU from './quest.js?v=202612220217';
-import { LINES } from './gachan-lines.js?v=202612220217';
-import * as K from './keyboard.js?v=202612220217';
-import { PianoMic, micSupported } from './mic.js?v=202612220217';
-import { Piano } from './audio.js?v=202612220217';
+import * as T from './theory.js?v=202612220219';
+import * as Q from './quiz.js?v=202612220219';
+import * as S from './store.js?v=202612220219';
+import { renderQuestion, viewFor } from './staff.js?v=202612220219';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220219';
+import * as ST from './stats.js?v=202612220219';
+import { DriveSync } from './sync.js?v=202612220219';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220219';
+import * as G from './gachan.js?v=202612220219';
+import * as FX from './sparkle.js?v=202612220219';
+import * as PF from './profile.js?v=202612220219';
+import * as QU from './quest.js?v=202612220219';
+import { LINES } from './gachan-lines.js?v=202612220219';
+import * as K from './keyboard.js?v=202612220219';
+import { PianoMic, micSupported } from './mic.js?v=202612220219';
+import { Piano } from './audio.js?v=202612220219';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -339,8 +339,8 @@ function gsEquipHtml() {
   const st = G.stateAt(lv);
   const now = lookNow();
   const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => now.acc.includes(id)) || '']));
-  const style = gcLook().style || 'new';
-  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg grid2" data-pick="style">${GC_STYLES.map(([v, t]) => `<button data-v="${v}" class="${style === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+  const style = G.styleOf(gcLook().style);
+  return `<div class="gs-slot"><div class="label">がちゃんの見た目</div><div class="seg" data-pick="style">${GC_STYLES.map(([v, t]) => `<button data-v="${v}" class="${style === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
     ${G.SLOTS.map(sl => {
       const have = sl.items.filter(id => st.acc.includes(id));
@@ -389,8 +389,8 @@ function openGcStatus(tab = 'status') {
   openSheet('#gcStatusOverlay');
   renderGcStatus();
 }
-/* がちゃんの見た目：ドット絵2種類と、なめらか（線で描いたシール風）・立体（Blenderで作った画像） */
-const GC_STYLES = [['new', '新しいドット'], ['classic', 'いままでのドット'], ['smooth', 'なめらか'], ['3d', '立体']];
+/* がちゃんの見た目：ドット絵2種類と、立体（庭ごと Blender で作った画像）。前にあった「なめらか」を選んでいた人は新しいドットに戻る */
+const GC_STYLES = [['new', '新しいドット'], ['classic', 'いままでのドット'], ['3d', '立体']];
 $('#segGcStyle').innerHTML = GC_STYLES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
 $('#segGcStyle').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
@@ -715,7 +715,7 @@ function renderSettings() {
   $('#chkAutoPlay').checked = !!settings.autoPlay;
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
-  $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === ((settings.gachanLook || {}).style || 'new')));
+  $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === G.styleOf((settings.gachanLook || {}).style)));
   renderDriveBox();
 }
 $('#btnDrive').addEventListener('click', async () => {

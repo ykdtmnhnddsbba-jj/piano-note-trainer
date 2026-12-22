@@ -2,8 +2,8 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220217';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220217';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220219';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220219';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -126,7 +126,7 @@ export function ownedOf(level) {
 }
 /* レベルの状態（stateAt）に、着せ替えと庭の選び方を重ねる。手に入れていないものは使わない */
 export function applyLook(st, look) {
-  const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: STYLES.includes(look && look.style) ? look.style : 'new' };
+  const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: styleOf(look && look.style) };
   const eq = { ...defaultEquip(st.acc), ...((look && look.equip) || {}) };
   out.acc = Object.values(eq).filter(id => id && st.acc.includes(id));
   if (look && look.hut && st.huts && st.huts.includes(look.hut)) out.hut = look.hut;
@@ -868,7 +868,8 @@ export const SPRITES_NEW = {
 };
 const STAGE_NEW = STAGE;
 /* 見た目の種類：'new'（新しいがちゃん）か 'classic'（いままでのがちゃん） */
-export const STYLES = ['new', 'classic', 'smooth', '3d'];
+export const STYLES = ['new', 'classic', '3d'];   // 「なめらか」（smooth）は選べなくした。保存された smooth は 'new' として扱う
+export const styleOf = s => (STYLES.includes(s) ? s : 'new');
 /* ドット絵の陰影：左上から光が当たる。右と下のふちの内側を一段暗く、上のふち（左寄り）を一段明るく。
  * 1ドット幅の細いところ（耳・足先）はそのまま。白いおなかも下のふちだけ少し影 */
 const SHADED = new WeakMap();

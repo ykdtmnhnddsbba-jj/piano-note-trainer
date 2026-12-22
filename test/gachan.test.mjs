@@ -199,11 +199,11 @@ test('新しいがちゃん：大きさは今までと同じ。いままでの�
 
 test('がちゃんの見た目：なめらか版と立体版も、どのレベル・装備でも組み立てられ、立体版の画像がそろっている', async () => {
   const fs = await import('node:fs');
-  assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, 'smooth');
+  assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, 'new', '「なめらか」は選べなくなったので新しいドットに戻る');
   assert.equal(G.applyLook(G.stateAt(5), { style: '3d' }).style, '3d');
   assert.equal(G.applyLook(G.stateAt(5), { style: 'へんな値' }).style, 'new');
   const all = { equip: { head: 'crown', ears: 'phones', neck: 'scarf', chest: 'badge', back: 'cape', effect: 'aura' } };
-  for (const style of ['smooth', '3d']) {
+  for (const style of ['3d']) {
     for (const lv of [1, 10, 30, 60, 99]) {
       for (const look of [{}, all]) {
         const svg = G.sceneSvg(lv, { hour: 12, month: 6, look: { style, ...look } });

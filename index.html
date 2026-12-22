@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220217">
+<link rel="stylesheet" href="css/style.css?v=202612220219">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220217"></script>
+<script type="module" src="js/app.js?v=202612220219"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -254,8 +254,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     </div>
     <div class="field">
       <div class="label">がちゃんの見た目</div>
-      <div class="seg grid2" id="segGcStyle"><button data-v="new">新しいドット</button><button data-v="classic">いままでのドット</button><button data-v="smooth">なめらか</button><button data-v="3d">立体</button></div>
-      <p class="hint">ドット絵の2つと、線で描いたシールのような「なめらか」、Blenderで作った「立体」から選べます。がちゃんのステータスの「そうび」からも切り替えられます。</p>
+      <div class="seg" id="segGcStyle"><button data-v="new">新しいドット</button><button data-v="classic">いままでのドット</button><button data-v="3d">立体</button></div>
+      <p class="hint">ドット絵の2つと、庭ごとBlenderで作った「立体」から選べます。がちゃんのステータスの「そうび」からも切り替えられます。</p>
     </div>
     <div class="field">
       <div class="label">音名の表示</div>
