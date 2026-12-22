@@ -1,20 +1,20 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220228';
-import * as Q from './quiz.js?v=202612220228';
-import * as S from './store.js?v=202612220228';
-import { renderQuestion, viewFor } from './staff.js?v=202612220228';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220228';
-import * as ST from './stats.js?v=202612220228';
-import { DriveSync } from './sync.js?v=202612220228';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220228';
-import * as G from './gachan.js?v=202612220228';
-import * as FX from './sparkle.js?v=202612220228';
-import * as PF from './profile.js?v=202612220228';
-import * as QU from './quest.js?v=202612220228';
-import { LINES } from './gachan-lines.js?v=202612220228';
-import * as K from './keyboard.js?v=202612220228';
-import { PianoMic, micSupported } from './mic.js?v=202612220228';
-import { Piano } from './audio.js?v=202612220228';
+import * as T from './theory.js?v=202612220239';
+import * as Q from './quiz.js?v=202612220239';
+import * as S from './store.js?v=202612220239';
+import { renderQuestion, viewFor } from './staff.js?v=202612220239';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220239';
+import * as ST from './stats.js?v=202612220239';
+import { DriveSync } from './sync.js?v=202612220239';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220239';
+import * as G from './gachan.js?v=202612220239';
+import * as FX from './sparkle.js?v=202612220239';
+import * as PF from './profile.js?v=202612220239';
+import * as QU from './quest.js?v=202612220239';
+import { LINES } from './gachan-lines.js?v=202612220239';
+import * as K from './keyboard.js?v=202612220239';
+import { PianoMic, micSupported } from './mic.js?v=202612220239';
+import { Piano } from './audio.js?v=202612220239';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -531,7 +531,36 @@ $('#gcStage').addEventListener('click', () => {
   gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date() }));
   gcJump();
 });
-function gcIcon() { return G.tigerSvg(gcLevel().level, 'gc-icon'); }
+/* 練習中のがちゃん：✕ の横にいて、正解で跳ねてにっこり、まちがいでしょんぼり。ひとことは進み具合の帯の上に出す。
+ * 絵は練習を始めるときに1回だけ作り、表情は CSS のクラスで切り替える（次の問題を待たせない） */
+const BUDDY_OK = ['いいね！', 'ガオ！', 'せいかい！', 'その調子！', 'ばっちり！', 'やったー！', 'ガオガオ！'];
+const BUDDY_NG = ['おしい！', 'どんまい！', 'つぎ、いこ！', 'だいじょうぶ！', 'ゆっくりでいいよ'];
+let buddyT = 0, bubbleT = 0;
+function buddyInit() {
+  $('#gcBuddyFig').innerHTML = G.tigerSvg(gcLevel().level, 'gc-buddy-svg', settings.gachanLook, { faces: true });
+  $('#gcBuddy').className = 'gc-buddy';
+  clearTimeout(buddyT); clearTimeout(bubbleT);
+  $('#gcPBubble').hidden = true;
+}
+function buddyReact(ok, text) {
+  const b = $('#gcBuddy');
+  clearTimeout(buddyT);
+  b.classList.remove('is-happy', 'is-sad');
+  void b.offsetWidth;   // 続けて正解しても、もう一度跳ねるように
+  b.classList.add(ok ? 'is-happy' : 'is-sad');
+  buddyT = setTimeout(() => b.classList.remove('is-happy', 'is-sad'), ok ? 1000 : 1500);
+  if (text) buddySay(text);
+}
+function buddySay(text) {
+  const s = $('#gcPBubble');
+  clearTimeout(bubbleT);
+  s.innerHTML = '<span></span>';
+  s.firstChild.textContent = text;
+  s.hidden = false;
+  s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');
+  bubbleT = setTimeout(() => { s.hidden = true; }, Math.min(4200, 1500 + text.length * 70));
+}
+const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /* ---------------- 難易度のおすすめ（提案だけ） ---------------- */
 const K_RECO = 'pnt_reco_dismiss_v1';
@@ -1250,6 +1279,7 @@ async function startSession(over = {}) {
   session.clefMid = { all: avg(pool), treble: avg(pool.filter(p => p.clef === 'treble')), bass: avg(pool.filter(p => p.clef === 'bass')) };
   buildKeys(black, session.keyRange);
   show('play');
+  buddyInit();
   $('#staff').classList.toggle('hidden', mode === 'hear');
   $('#listen').classList.toggle('hidden', mode !== 'hear');
   $('#btnRef').classList.toggle('hidden', mode !== 'hear');
@@ -1632,25 +1662,25 @@ function answer(pc, input, extra = {}) {
     if (!session.ta) FX.starBurst($('#sheet'), { n: (session.combo || 0) >= 5 ? 10 : 6 });
     $('#feedback').innerHTML = `<span class="ans ok">${right}</span><small>${info}${pressedText(input, extra)}</small>`;
     session.misses = 0;
+    let say = '';
     if (G.COMBO_STEPS.includes(session.combo)) {
       const l = G.pickLine(LINES, 'combo', G.stateAt(1), { recent: gcRecent(), vars: { combo: session.combo } });
       gcRemember(l);
-      $('#comboText').innerHTML = gcIcon() + '<span></span>';
-      $('#comboText span').textContent = l.text;
-      session.gcHold = 2;
-    } else if (session.gcHold > 0) session.gcHold--;
-    else $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
+      say = l.text;
+    } else if (Math.random() < 0.35) say = pick(BUDDY_OK);
+    buddyReact(true, say);
+    $('#comboText').textContent = session.combo >= 3 ? `${session.combo}連続` : '';
   } else {
     session.combo = 0;
     session.misses = (session.misses || 0) + 1;
-    session.gcHold = 0;
     $('#comboText').textContent = '';
+    let say = pick(BUDDY_NG);
     if (session.misses === 2) {
       const l = G.pickLine(LINES, 'miss', G.stateAt(1), { recent: gcRecent() });
       gcRemember(l);
-      $('#comboText').innerHTML = gcIcon() + '<span></span>';
-      $('#comboText span').textContent = l.text;
+      say = l.text;
     }
+    buddyReact(false, say);
     if (session.keyRange) {
       if (extra.pressed != null) keyMidiEls(extra.pressed).forEach(k => k.classList.add('ng'));
       const t = T.midiOf(part.note);

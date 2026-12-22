@@ -2,8 +2,8 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220228';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220228';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220239';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220239';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -145,7 +145,7 @@ export const unlocksBetween = (from, to) => UNLOCKS.filter(u => u.lv > from && u
 
 export const PAL = {
   k: '#1a2238', o: '#22417e', b: '#4a8fef', h: '#72aaf6', B: '#3570cf', l: '#9fcbff', d: '#1d4596', w: '#f7f9ff', W: '#d5def2',
-  p: '#ff8fab', P: '#ffb8c8', n: '#ff6f93', e: '#141a33', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
+  p: '#ff8fab', P: '#ffb8c8', n: '#ff6f93', T: '#9fdcff', e: '#141a33', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
 };
 /* 左半分を描いて左右対称に広げる。右目の光は左目と同じ向き（左上）にそろえる */
 // 左右反転して全身にする。目のハイライト（s）は両目とも左上にそろえる
@@ -890,6 +890,61 @@ export function shade(sp) {
   SHADED.set(sp, out);
   return out;
 }
+/* ドット絵の表情：'happy'（にっこり目と開いた口）・'sad'（半分の目・下がりまゆ・なみだ） */
+const FACES = new WeakMap();
+const SKIN = new Set(['b', 'd', 'B', 'h', 'p', 'P']);
+export function faceSprite(sp, face) {
+  if (!FACES.has(sp)) FACES.set(sp, {});
+  const memo = FACES.get(sp);
+  if (memo[face]) return memo[face];
+  const g = sp.map(r => [...r]);
+  const H = g.length, W = g[0].length;
+  const at = (x, y) => (g[y] && g[y][x]) || '.';
+  const put = (x, y, ch, ok = SKIN) => { if (g[y] && ok.has(g[y][x])) g[y][x] = ch; };
+  // 目のかたまり（左目・右目）
+  const blobs = [];
+  for (const half of [[0, W / 2], [W / 2, W]]) {
+    let x0 = 99, x1 = -1, y0 = 99, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = half[0]; x < half[1]; x++) if (/[es]/.test(at(x, y))) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    if (x1 >= 0) blobs.push({ x0, x1, y0, y1, left: half[0] === 0 });
+  }
+  const nose = g.findIndex(r => r.includes('n'));
+  const cx = W / 2;
+  if (face === 'happy') {
+    for (const b of blobs) {
+      for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) g[y][x] = 'b';
+      const top = b.y1 - 1;
+      if (b.x1 - b.x0 < 2) {   // 細い目は、まわりに1つずつ広げて山の形に
+        put(b.x0 - 1, b.y1, 'k'); put(b.x1 + 1, b.y1, 'k');
+        for (let x = b.x0; x <= b.x1; x++) g[top][x] = 'k';
+      } else {
+        g[b.y1][b.x0] = 'k'; g[b.y1][b.x1] = 'k';
+        for (let x = b.x0 + 1; x < b.x1; x++) g[top][x] = 'k';
+      }
+    }
+    if (nose >= 0) {
+      const W2 = new Set(['w', 'W']);
+      put(cx - 1, nose + 2, 'R', W2); put(cx, nose + 2, 'R', W2);
+      put(cx - 1, nose + 3, 'n', W2); put(cx, nose + 3, 'n', W2);
+    }
+  } else if (face === 'sad') {
+    for (const b of blobs) {
+      if (b.y1 - b.y0 >= 2) for (let x = b.x0; x <= b.x1; x++) g[b.y0][x] = 'b';
+      const sy = b.y1 - b.y0 >= 2 ? b.y0 + 1 : b.y0;
+      // ハイライトは内側の上に1つだけ
+      for (let y = sy; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) g[y][x] = 'e';
+      g[sy][b.left ? b.x0 : b.x0] = 's';
+      // 下がりまゆ：内側が高い
+      const inner = b.left ? b.x1 : b.x0, outer = b.left ? b.x0 : b.x1, step = b.left ? -1 : 1;
+      put(inner, b.y0 - 2, 'k'); put(inner + step, b.y0 - 1, 'k'); if (b.x1 - b.x0 >= 2) put(outer, b.y0 - 1, 'k');
+      if (!b.left) { put(b.x1, b.y1 + 1, 'T'); put(b.x1, b.y1 + 2, 'T'); }
+    }
+  }
+  memo[face] = g.map(r => r.join(''));
+  return memo[face];
+}
 export const spritesFor = style => (style === 'classic' ? SPRITES : SPRITES_NEW);
 const isVec = style => style === 'smooth' || style === '3d';
 const VEC = s => `<g shape-rendering="geometricPrecision" stroke-linejoin="round">${s}</g>`;
@@ -899,6 +954,7 @@ const VEC = s => `<g shape-rendering="geometricPrecision" stroke-linejoin="round
 function drawTiger3d(cv, st) {
   cv.group('gc-eyes-open', () => cv.raw(img3(tigerName(st.tiger, 'front', st.legend))));
   cv.group('gc-eyes-closed', () => cv.raw(img3(tigerName(st.tiger, 'blink', st.legend))));
+  if (st.faces) for (const f of ['happy', 'sad']) cv.group(`gc-face gc-face-${f}`, () => cv.raw(img3(tigerName(st.tiger, f, st.legend))));
   for (const a of accLayers(st.acc, false)) cv.raw(img3(`${st.tiger}-front-${a}`));
   if (st.acc.includes('aura')) cv.group('gc-sparkle', () => cv.raw(VEC(auraFront(frontGeo(st.tiger)))));
 }
@@ -956,6 +1012,7 @@ function drawTiger(cv, st) {
     cv.grid(sp, x0, y0, map);
   });
   cv.group('gc-eyes-closed', () => cv.grid(closed, x0, y0, map));
+  if (st.faces) for (const f of ['happy', 'sad']) cv.group(`gc-face gc-face-${f}`, () => cv.grid(faceSprite(sp, f), x0, y0, map));
   const cx = 64;
   const ny = y0 + a.neck;
   for (const [id, c1, c2] of [['scarf', 'r', 'R'], ['bluescarf', 'ac1', 'ac2']]) if (acc.includes(id)) {
@@ -1120,8 +1177,9 @@ export function sceneSvg(level, opts = {}) {
 }
 
 /* 虎だけの小さな絵（結果画面・練習中のひとこと用） */
-export function tigerSvg(level, cls = 'gc-mini', look = null) {
+export function tigerSvg(level, cls = 'gc-mini', look = null, { faces = false } = {}) {
   const st = applyLook(stateAt(level), look);
+  st.faces = faces;   // 練習中のがちゃん：にっこり・しょんぼりの顔も入れておき、CSS で切り替える
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
   const r3 = st.style === '3d' && (rectOf(`${st.tiger}-front-scarf`) || rectOf(`${st.tiger}-front`));

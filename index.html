@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220228">
+<link rel="stylesheet" href="css/style.css?v=202612220239">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220228"></script>
+<script type="module" src="js/app.js?v=202612220239"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -98,6 +98,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 <main id="play" class="screen" aria-live="polite">
   <div class="play-top">
     <button class="icon-btn" id="btnQuit" aria-label="練習をやめる">✕</button>
+    <div class="gc-buddy" id="gcBuddy" aria-hidden="true"><div class="gc-buddy-fig" id="gcBuddyFig"></div></div>
+    <div class="gc-pbubble" id="gcPBubble" role="status" hidden></div>
     <div class="progress"><div class="progress-bar" id="progBar"></div></div>
     <div class="play-meta"><span id="progText" class="num">1/20</span><span id="comboText" class="combo"></span></div>
   </div>

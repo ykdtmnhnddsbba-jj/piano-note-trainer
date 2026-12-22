@@ -57,6 +57,9 @@ def init_mats():
         'eye': mat('eye', '#141a33', 0.08, 0.6, coat=1.0),
         'shine': mat('shine', '#ffffff', 0.2, emit=2.0),
         'line': mat('line', '#1a2238', 0.6),
+        'mouth': mat('mouth', '#8a2438', 0.45),
+        'tongue': mat('tongue', '#ff7f9a', 0.4),
+        'tear': mat('tear', '#9fdcff', 0.05, emit=0.35),
     }
 
 def tail_mat():
@@ -129,7 +132,8 @@ def Z(y):  # scene y -> world z
     return 61 - y
 
 # ------------------------------------------------------------------ front (standing, facing camera)
-def build_front(blink):
+def build_front(face='front'):
+    blink = face in ('blink', 'happy')
     g = G['front']; w = g['w']
     H = g['head']; hc = (0, 0, Z(H['cy'])); hr = (H['rx'], H['ry'] * 0.92, H['ry'])
     B = g['body']; bc = (0, 0.6, Z(B['cy'])); br = (B['rx'], B['rx'] * 0.8, B['ry'] * 1.05)
@@ -167,22 +171,51 @@ def build_front(blink):
     nz = Z(Mz['cy'] - Mz['ry'] * 0.5)
     ell((0, mc[1] - hr[1] * 0.4, nz), (w * 0.055, w * 0.04, w * 0.035), M['pink2'])
     mw = w * 0.07; my = mc[1] - hr[1] * 0.39; mz = nz - w * 0.06
-    tube([(-mw, my, mz - 0.1), (-mw / 2, my - 0.02, mz - 0.55), (0, my - 0.05, mz - 0.05)], 0.12, M['line'], 1.0)
-    tube([(0, my - 0.05, mz - 0.05), (mw / 2, my - 0.02, mz - 0.55), (mw, my, mz - 0.1)], 0.12, M['line'], 1.0)
+    mzr = (Mz['rx'], hr[1] * 0.42, Mz['ry'] * 1.1)
+    uz = lambda z: (z - mc[2]) / mzr[2]
+    if face == 'sad':
+        # しょんぼりした「へ」の字の口
+        tube([(-mw * 0.9, my + 0.02, mz - 0.95), (0, my - 0.06, mz - 0.45), (mw * 0.9, my + 0.02, mz - 0.95)], 0.12, M['line'], 1.0)
+        tube([(0, my - 0.05, mz - 0.05), (0, my - 0.06, mz - 0.45)], 0.1, M['line'], 1.0)
+    else:
+        tube([(-mw, my, mz - 0.1), (-mw / 2, my - 0.02, mz - 0.55), (0, my - 0.05, mz - 0.05)], 0.12, M['line'], 1.0)
+        tube([(0, my - 0.05, mz - 0.05), (mw / 2, my - 0.02, mz - 0.55), (mw, my, mz - 0.1)], 0.12, M['line'], 1.0)
+    if face == 'happy':
+        # 大きく開けて笑う口と舌
+        decal(mc, mzr, (0, -1, uz(mz - 0.95)), (mw * 1.55, 0.3, w * 0.045), M['mouth'], sink=0.25)
+        decal(mc, mzr, (0, -1, uz(mz - 1.2)), (mw * 0.85, 0.32, w * 0.022), M['tongue'], sink=0.1)
     # cheeks
     Ey = g['eye']
+    bl = 1.25 if face == 'happy' else 1.0
     for k in (-1, 1):
-        decal(hc, hr, (k * 0.62, -0.62, -0.3), (w * 0.075, 0.12, w * 0.045), M['blush'], sink=0.2)
+        decal(hc, hr, (k * 0.62, -0.62, -0.3), (w * 0.075 * bl, 0.12, w * 0.045 * bl), M['blush'], sink=0.2)
     # eyes
     ez = Z(Ey['y'])
     for k in (-1, 1):
         ex = k * Ey['dx']
         u = Vector((ex / hr[0], 0, (ez - hc[2]) / hr[2]))
         yy = -hr[1] * math.sqrt(max(0.0, 1 - u.x ** 2 - u.z ** 2))
-        if not blink:
+        if face == 'sad':
+            ry = Ey['ry'] * 0.82; ez2 = ez - Ey['ry'] * 0.12
+            ell((ex, yy + 0.05, ez2), (Ey['rx'] * 0.95, 0.55, ry), M['eye'])
+            ell((ex - Ey['rx'] * 0.3, yy - 0.42, ez2 + ry * 0.3), (Ey['rx'] * 0.34, 0.12, Ey['rx'] * 0.34), M['shine'], 24)
+            # 下がりまゆ（内側が上がる）
+            bz = ez + Ey['ry'] * 1.3
+            ub = Vector((ex / hr[0], 0, (bz - hc[2]) / hr[2]))
+            by = -hr[1] * math.sqrt(max(0.0, 1 - ub.x ** 2 - ub.z ** 2))
+            ox = ex + k * Ey['rx'] * 1.05; ix = ex - k * Ey['rx'] * 0.75
+            tube([(ox, by - 0.1, bz - Ey['ry'] * 0.12), (ex, by - 0.18, bz + Ey['ry'] * 0.12), (ix, by - 0.16, bz + Ey['ry'] * 0.42)], 0.19, M['line'], 1.0)
+            if k == 1:
+                tz = ez2 - ry * 1.35
+                ell((ex + Ey['rx'] * 0.35, yy - 0.25, tz), (Ey['rx'] * 0.34, 0.25, Ey['rx'] * 0.48), M['tear'], 24, line=False)
+                ell((ex + Ey['rx'] * 0.25, yy - 0.5, tz + Ey['rx'] * 0.1), (Ey['rx'] * 0.1, 0.06, Ey['rx'] * 0.12), M['shine'], 12)
+        elif not blink:
             ell((ex, yy + 0.05, ez), (Ey['rx'], 0.55, Ey['ry']), M['eye'])
             ell((ex - Ey['rx'] * 0.32, yy - 0.42, ez + Ey['ry'] * 0.36), (Ey['rx'] * 0.42, 0.12, Ey['rx'] * 0.42), M['shine'], 24)
             ell((ex + Ey['rx'] * 0.38, yy - 0.42, ez - Ey['ry'] * 0.42), (Ey['rx'] * 0.2, 0.1, Ey['rx'] * 0.2), M['shine'], 16)
+        elif face == 'happy':
+            rx = Ey['rx'] * 1.1
+            tube([(ex - rx, yy - 0.12, ez - 0.45), (ex, yy - 0.32, ez + rx * 0.85), (ex + rx, yy - 0.12, ez - 0.45)], 0.3, M['eye'], 1.0)
         else:
             rx = Ey['rx'] * 1.05
             tube([(ex - rx, yy - 0.12, ez - 0.25), (ex, yy - 0.3, ez + rx * 0.62), (ex + rx, yy - 0.12, ez - 0.25)], 0.2, M['eye'], 1.0)
@@ -459,6 +492,7 @@ def acc_side(name):
         o.modifiers.new('s', 'SOLIDIFY').thickness = 0.4
 
 
+FRONTS = ('front', 'blink', 'happy', 'sad')
 ACCS = ['scarf', 'bluescarf', 'bell', 'bowtie', 'badge', 'badge-s', 'phones', 'beret', 'beret-p', 'crown', 'crown-p', 'cape']
 
 
@@ -469,8 +503,8 @@ def make(stage, kind, leg, acc=None):
     G = GEO[stage]; legend = leg
     C3.reset(); TIGER.clear(); MATS.clear(); init_mats()
     C3.setup(ground=True, line_px=1.6, samples=64, world=0.75)
-    if kind in ('front', 'blink'):
-        build_front(kind == 'blink')
+    if kind in FRONTS:
+        build_front(kind)
     else:
         build_side(0 if kind == 'walk1' else 1)
     body_rect = C3.bounds((3.5, 9.0, 11.0, 2.5)) if not acc else C3.bounds((3.5, 9.0, 4.5, 1.5))
@@ -481,7 +515,7 @@ def make(stage, kind, leg, acc=None):
                 if c == C3.LINES:
                     c.objects.unlink(o); bpy.context.scene.collection.objects.link(o)
         bpy.data.objects['ground'].hide_render = True
-        (acc_front if kind in ('front', 'blink') else acc_side)(acc)
+        (acc_front if kind in FRONTS else acc_side)(acc)
     return body_rect
 
 
@@ -492,14 +526,14 @@ if __name__ == '__main__':
     man = json.load(open(mp)) if os.path.exists(mp) else {}
     jobs = []
     for st in ('baby', 'young', 'adult'):
-        for k in ('front', 'blink', 'walk1', 'walk2'):
+        for k in ('front', 'blink', 'walk1', 'walk2', 'happy', 'sad'):
             jobs.append((f'{st}-{k}', st, k, False, None))
         for a in ACCS:
             for view in ('front', 'walk1'):
                 if view == 'walk1' and a.startswith('badge'):
                     continue
                 jobs.append((f'{st}-{"front" if view == "front" else "side"}-{a}', st, view, False, a))
-    for k in ('front', 'blink', 'walk1', 'walk2'):
+    for k in ('front', 'blink', 'walk1', 'walk2', 'happy', 'sad'):
         jobs.append((f'adult-{k}-gold', 'adult', k, True, None))
     for name, st, k, leg, a in jobs:
         if ONLY and not any(name.startswith(o) for o in ONLY):
