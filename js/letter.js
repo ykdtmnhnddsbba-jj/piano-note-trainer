@@ -4,7 +4,7 @@
  * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
  * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
  * - 練習が少ない週・なかった週も、責めない文面にする */
-import { parseNote, fullName } from './theory.js?v=202612220608';
+import { parseNote, fullName } from './theory.js?v=202612220622';
 
 export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
 export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」
@@ -162,5 +162,106 @@ export function sampleAnswers(today) {
   add(ws, 0, 'treble', 'F5', 8, 9); add(ws, 0, 'treble', 'E4', 7, 7); add(ws, 2, 'bass', 'A2', 6, 7);
   add(ws, 2, 'bass', 'E2', 2, 6); add(ws, 4, 'treble', 'A5', 3, 5); add(ws, 4, 'treble', 'G4', 6, 6);
   add(ws, 6, 'bass', 'C3', 4, 5);
+  return out;
+}
+
+/* ===================== 毎朝の手紙 =====================
+ * その日はじめてアプリを開いたときに、きのうのことを書いた手紙が1通とどく。
+ * 日付の区切りは端末の日付。空いた日数は練習の記録から数える。
+ * 月曜は、きのう（日曜）の手紙に、先週のおたよりをいっしょに入れて1通にする */
+export const LONG_GAP = 7;   // これ以上空いたら「久しぶり」
+function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+
+export function dailyData(answers, day) {
+  const y = addDays(day, -1);
+  const before = answers.filter(a => a.d && a.d < day);
+  const monday = weekStart(day) === day;
+  if (!before.length) return { day, kind: 'first', monday };
+  const daySet = new Set(before.map(a => a.d));
+  const ys = before.filter(a => a.d === y);
+  if (ys.length) {
+    let streak = 0;
+    for (let d = y; daySet.has(d); d = addDays(d, -1)) streak++;
+    const ok = ys.filter(a => a.ok).length;
+    let miss = null;
+    for (const [k, s] of perNote(ys)) { const m = s.n - s.ok; if (m >= 2 && (!miss || m > miss.miss)) miss = { key: k, miss: m }; }
+    return { day, kind: 'did', monday, total: ys.length, ok, rate: Math.round((ok / ys.length) * 100), streak, miss };
+  }
+  const last = [...daySet].sort().pop();
+  const gap = daysBetween(last, day) - 1;   // 練習しなかった日数（きのうまで）
+  return { day, kind: gap >= LONG_GAP ? 'long' : gap >= 2 ? 'gap' : 'miss1', monday, gap, since: gap + 1 };
+}
+
+/* opts.uncertain：ドライブの同期がまだ終わっていないとき。ほかの端末で練習したかもしれないので、空いた日のことは書かない */
+export function dailyText(d, { style = 'solfege', uncertain = false } = {}) {
+  const L = k => noteLabel(k, style);
+  const s = d.day;
+  const out = [];
+  if (d.kind === 'first') {
+    out.push(pickBy([
+      'はじめまして！オレはがちゃん。青いトラだよ。これから毎朝、きのうのことを手紙に書いて届けるね。',
+      'はじめまして、オレはがちゃん。ピアノの音が大好きな青いトラだよ。毎朝、手紙を書くからね。',
+    ], s));
+    out.push('まずは1問、いっしょに楽譜を読んでみよう。ガオ！');
+    return out;
+  }
+  if (d.kind !== 'did' && uncertain) {
+    out.push(pickBy(['おはよう！今日もピアノの前で待ってるね。', 'おはよう。今日はどんな音に会えるかな。'], s));
+    return out;
+  }
+  if (d.kind === 'did') {
+    out.push(`きのうは${d.total}問いっしょに読んだね。` + (d.total >= 10 ? `正解率は${d.rate}％。` : '') + pickBy(['楽しかった！', 'ありがとう。', 'オレ、ごきげんで寝たよ。'], s));
+    if (d.streak >= 2) out.push(pickBy([`これで${d.streak}日つづいてるよ。すごい！`, `${d.streak}日つづけて会えてる。オレ、うれしい。`], s + 'st'));
+    if (d.miss) out.push(`${L(d.miss.key)}で、ちょっと迷ったね。今日また会えたら、きっと読めるよ。`);
+    out.push(pickBy(['今日もいっしょにがんばろう。', '今日もピアノの前で待ってるね。', '今日はどんな音に会えるかな。'], s + 'end'));
+    return out;
+  }
+  if (d.kind === 'miss1') {
+    out.push(pickBy([
+      'きのうはやってくれなかったね。オレ、ピアノの前でちょっとだけ待ってたんだよ。',
+      'きのうは会えなかったね。しっぽをくるくるしながら待ってたよ。',
+      'きのうはお休みだったね。オレ、ちょっぴりさみしかった。',
+      'きのうは来てくれなかったね。オレ、鍵盤の上でごろごろしてたよ。',
+    ], s));
+    out.push(pickBy(['でも、今日こうして開いてくれてうれしい！', 'だから今日会えて、すごくうれしい。', 'でもいいんだ。今日会えたから。'], s + 'b'));
+    return out;
+  }
+  if (d.kind === 'gap') {
+    out.push(pickBy([
+      `${d.gap}日間やってくれなかったね。オレ、毎日窓から外を見て待ってたよ。`,
+      `${d.gap}日も会えなかったね。オレ、ちょっとしょんぼりしてた。`,
+      `${d.gap}日間、ピアノの前でひとりで待ってたよ。さみしかったなあ。`,
+    ], s));
+    out.push(pickBy(['また会えて、ほっとした。今日は1問だけでもいっしょにどう？', 'おかえり！今日は少しだけ、いっしょに読もう。'], s + 'b'));
+    return out;
+  }
+  out.push(pickBy([
+    `久しぶりだね！${d.since}日ぶりかな。オレのこと、覚えててくれた？`,
+    `久しぶり！${d.since}日ぶりだよ。ずっと待ってたんだ。`,
+    `わあ、久しぶりだね。${d.since}日ぶりに会えた！`,
+  ], s));
+  out.push(pickBy(['ゆっくりでいいから、また始めよう。オレはいつでもここにいるよ。', 'まずは1問だけ。それだけで、オレはすごくうれしい。'], s + 'b'));
+  return out;
+}
+
+/* とどいている毎朝の手紙（新しい順）。最初に練習した次の日から、今日まで（最大7通）。まだ練習していなければ今日の1通だけ */
+export function dailyDays(answers, today, max = 7) {
+  let first = null;
+  for (const a of answers) if (a.d && (!first || a.d < first)) first = a.d;
+  if (!first || first >= today) return [today];
+  const out = [];
+  for (let d = today; d > first && out.length < max; d = addDays(d, -1)) out.push(d);
+  return out;
+}
+
+/* 開発者モードの見本：練習した翌日・1日空いた・何日も空いた・はじめて */
+export const DAILY_SAMPLES = [['did', '練習した翌日'], ['miss1', '1日空いた'], ['gap', '3日空いた'], ['long', '何日も空いた'], ['first', 'はじめて']];
+export function sampleDaily(kind, today) {
+  const y = addDays(today, -1);
+  const at = { did: [y, addDays(y, -1)], miss1: [addDays(today, -2)], gap: [addDays(today, -4)], long: [addDays(today, -12)], first: [] }[kind] || [];
+  const out = [];
+  at.forEach((d, j) => {
+    for (let i = 0; i < 24; i++) out.push({ d, c: i % 3 ? 'treble' : 'bass', n: ['F5', 'E4', 'A2', 'G4'][i % 4], ok: !(j === 0 && i % 7 === 2), t: i, sample: true });
+  });
   return out;
 }

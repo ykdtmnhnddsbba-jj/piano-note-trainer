@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   count: 20,               // 1回の問題数（0 = 時間無制限で続ける）
   dailyGoal: 30,
   letterName: '',   // おたよりの宛名（空なら「きみ」）
+  dailyLetterDay: '',   // 毎朝の手紙を届けた日
   autoPlay: true,
   playAfter: true,         // 楽譜を見て答えるモードで、答えたあとに正解の音を鳴らす
   volume: 0.8,

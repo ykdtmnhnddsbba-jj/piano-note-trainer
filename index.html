@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612220608">
+<link rel="stylesheet" href="css/style.css?v=202612220622">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612220608"></script>
+<script type="module" src="js/app.js?v=202612220622"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -43,6 +43,11 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
       <button class="head-btn sync-chip" id="syncChip" aria-label="Google ドライブの同期"><span class="hb-ico"><i class="sync-dot"></i>☁</span><span class="hb-txt" id="syncText">未接続</span></button>
     </div>
   </header>
+
+  <div class="letter-arrive" id="letterArrive" role="status" hidden>
+    <span class="la-ico" aria-hidden="true">✉</span><span class="la-text" id="letterArriveText">がちゃんから、けさの手紙がとどいたよ</span>
+    <button class="chip la-read" id="btnArriveRead">読む</button><button class="la-close" id="btnArriveClose" aria-label="知らせを閉じる">✕</button>
+  </div>
 
   <section class="card today">
     <div class="today-top">

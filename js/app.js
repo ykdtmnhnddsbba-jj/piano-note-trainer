@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220608';
-import * as Q from './quiz.js?v=202612220608';
-import * as S from './store.js?v=202612220608';
-import { renderQuestion, viewFor } from './staff.js?v=202612220608';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220608';
-import * as ST from './stats.js?v=202612220608';
-import { DriveSync } from './sync.js?v=202612220608';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220608';
-import * as G from './gachan.js?v=202612220608';
-import * as FX from './sparkle.js?v=202612220608';
-import * as PF from './profile.js?v=202612220608';
-import * as LT from './letter.js?v=202612220608';
-import * as QU from './quest.js?v=202612220608';
-import { LINES } from './gachan-lines.js?v=202612220608';
-import * as K from './keyboard.js?v=202612220608';
-import { PianoMic, micSupported } from './mic.js?v=202612220608';
-import { Piano } from './audio.js?v=202612220608';
+import * as T from './theory.js?v=202612220622';
+import * as Q from './quiz.js?v=202612220622';
+import * as S from './store.js?v=202612220622';
+import { renderQuestion, viewFor } from './staff.js?v=202612220622';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220622';
+import * as ST from './stats.js?v=202612220622';
+import { DriveSync } from './sync.js?v=202612220622';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220622';
+import * as G from './gachan.js?v=202612220622';
+import * as FX from './sparkle.js?v=202612220622';
+import * as PF from './profile.js?v=202612220622';
+import * as LT from './letter.js?v=202612220622';
+import * as QU from './quest.js?v=202612220622';
+import { LINES } from './gachan-lines.js?v=202612220622';
+import * as K from './keyboard.js?v=202612220622';
+import { PianoMic, micSupported } from './mic.js?v=202612220622';
+import { Piano } from './audio.js?v=202612220622';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -50,6 +50,7 @@ const drive = new DriveSync({
   },
   onState: (state, msg) => {
     renderSyncChip(state);
+    if (state === 'ok' && !syncSettled) { syncSettled = true; tryDeliverDaily(); }
     if (msg && state === 'bad') toast(msg, 6000);
     renderDriveBox();
   },
@@ -347,17 +348,46 @@ function renderGachan() {
   if (line && line.levelUp) gcJump();
   if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
   renderLetterBtn();
+  tryDeliverDaily();
 }
-/* ---------- がちゃんの週刊おたより ----------
- * 月曜になると、前の週（月〜日）の手紙が1通とどく。中身は練習の記録からその場で計算する。
- * 読んだ週だけを settings.letterRead に覚える。開発者モードでは見本の記録で手紙を作り、読んだ印もつけない */
+/* ---------- がちゃんのおたより（毎朝の手紙と、週刊おたより） ----------
+ * 毎朝の手紙：その日はじめてアプリを開いたとき、きのうのことを書いた手紙が1通とどく（ホームの上に小さく知らせる）。
+ * 週刊おたより：月曜に前の週（月〜日）の手紙。月曜は毎朝の手紙といっしょにして1通にする。
+ * 中身は練習の記録からその場で計算する。読んだ手紙だけを settings.letterRead に、届けた日を settings.dailyLetterDay に覚える。
+ * ドライブにつないでいて同期がまだ終わっていないときは、空いた日のことは書かない（ほかの端末で練習したかもしれないので）。
+ * 開発者モードでは見本の記録で手紙を作り、読んだ印も届けた日も書かない */
+let syncSettled = false;   // この画面を開いてから、ドライブとの同期が一度終わったか
 function letterSource() { return devMode() ? LT.sampleAnswers(S.localDate()) : answers; }
 function letterRead() { return new Set(settings.letterRead || []); }
+function markRead(keys) {
+  if (devMode()) return;
+  const read = letterRead();
+  const add = keys.filter(k => !read.has(k));
+  if (!add.length) return;
+  settings.letterRead = [...add, ...(settings.letterRead || [])].slice(0, 60);
+  persistSettings();
+}
+const dayKey = d => 'd:' + d;
+function syncUncertain() { return !devMode() && drive.linked && !syncSettled; }
+/* 読める手紙の一覧（新しい順）：{ key, label, kind:'day'|'week'|'sample', day|week|sample } */
+function letterItems() {
+  const today = S.localDate();
+  if (devMode()) {
+    return [
+      ...LT.DAILY_SAMPLES.map(([k, t]) => ({ key: 'x:' + k, label: `見本：${t}`, kind: 'sample', sample: k })),
+      ...LT.letterWeeks(letterSource(), today).map(w => ({ key: w, label: `見本：${LT.weekLabel(w)}`, kind: 'week', week: w })),
+    ];
+  }
+  const days = LT.dailyDays(answers, today).map(d => ({ key: dayKey(d), label: d === today ? 'けさの手紙' : `${+d.slice(5, 7)}月${+d.slice(8)}日の手紙`, kind: 'day', day: d }));
+  const weeks = LT.letterWeeks(answers, today).map(w => ({ key: w, label: `${LT.weekLabel(w)}のおたより`, kind: 'week', week: w }));
+  return [...days, ...weeks];
+}
 function renderLetterBtn() {
-  const ws = LT.letterWeeks(letterSource(), S.localDate());
+  const items = letterItems();
   const b = $('#btnGcLetter');
-  b.hidden = !ws.length;
-  const isNew = !devMode() && ws.length > 0 && !letterRead().has(ws[0]);
+  b.hidden = !items.length;
+  const read = letterRead();
+  const isNew = !devMode() && items.some(it => (it.key === dayKey(S.localDate()) || it.key === items.find(x => x.kind === 'week')?.key) && !read.has(it.key));
   b.classList.toggle('new', isNew);
   b.setAttribute('aria-label', isNew ? 'がちゃんからのおたより（新しい手紙がとどいています）' : 'がちゃんからのおたより');
 }
@@ -377,33 +407,88 @@ function letterBlock(blk) {
   const note = document.createElement('p'); note.textContent = blk.note; box.appendChild(note);
   return box;
 }
-function openLetter(week) {
-  const src = letterSource();
-  const ws = LT.letterWeeks(src, S.localDate());
-  if (!ws.length) return;
-  const w = ws.includes(week) ? week : ws[0];
-  const d = LT.letterData(src, w);
+function weekNums(d) {
+  return `<div class="lt-nums"><div><b class="num">${d.days}</b><span>日</span><small>練習した日</small></div><div><b class="num">${d.total}</b><span>問</span><small>読んだ問題</small></div><div><b class="num">${d.total ? d.rate : '-'}</b><span>${d.total ? '％' : ''}</span><small>正解率</small></div></div>`;
+}
+function dayNums(d) {
+  if (d.kind === 'did') return `<div class="lt-nums"><div><b class="num">${d.total}</b><span>問</span><small>きのう読んだ問題</small></div><div><b class="num">${d.total >= 10 ? d.rate : '-'}</b><span>${d.total >= 10 ? '％' : ''}</span><small>正解率</small></div><div><b class="num">${d.streak}</b><span>日</span><small>つづいた日</small></div></div>`;
+  return '';
+}
+function openLetter(key) {
+  const items = letterItems();
+  if (!items.length) return;
+  const it = items.find(x => x.key === key) || items[0];
+  const today = S.localDate();
   const body = $('#letterBody');
   body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook)}</span>
-    <div class="lt-head-txt"><div class="lt-week"></div><div class="lt-to"></div></div></header>
-    <div class="lt-nums"><div><b class="num">${d.days}</b><span>日</span><small>練習した日</small></div><div><b class="num">${d.total}</b><span>問</span><small>読んだ問題</small></div><div><b class="num">${d.total ? d.rate : '-'}</b><span>${d.total ? '％' : ''}</span><small>正解率</small></div></div>
-    <div class="lt-text"></div><p class="lt-sign">がちゃんより</p>`;
-  body.querySelector('.lt-week').textContent = `${LT.weekLabel(w)}のおたより` + (devMode() ? '（見本）' : '');
+    <div class="lt-head-txt"><div class="lt-week"></div><div class="lt-to"></div></div></header><div class="lt-main"></div><p class="lt-sign">がちゃんより</p>`;
   body.querySelector('.lt-to').textContent = LT.toLine(settings.letterName);   // 名前は文字として入れる
-  const tx = body.querySelector('.lt-text');
-  for (const blk of LT.letterText(d, settings.nameStyle)) tx.appendChild(letterBlock(blk));
-  if (!devMode() && !letterRead().has(w)) {
-    settings.letterRead = [w, ...(settings.letterRead || [])].slice(0, 30);
-    persistSettings();
+  const main = body.querySelector('.lt-main');
+  const addText = (blocks, nums) => {
+    if (nums) main.insertAdjacentHTML('beforeend', nums);
+    const tx = document.createElement('div'); tx.className = 'lt-text';
+    for (const blk of blocks) tx.appendChild(letterBlock(blk));
+    main.appendChild(tx);
+  };
+  const addWeek = (w, withTitle) => {
+    const d = LT.letterData(letterSource(), w);
+    if (withTitle) { const h = document.createElement('div'); h.className = 'lt-sub'; h.textContent = `先週（${LT.weekLabel(w)}）のおたより`; main.appendChild(h); }
+    addText(LT.letterText(d, settings.nameStyle), weekNums(d));
+  };
+  const read = [it.key];
+  let title = it.label;
+  if (it.kind === 'week') {
+    title = it.label;
+    addWeek(it.week, false);
+  } else {
+    const day = it.kind === 'sample' ? today : it.day;
+    const src = it.kind === 'sample' ? LT.sampleDaily(it.sample, today) : answers;
+    const d = LT.dailyData(src, day);
+    const uncertain = it.kind === 'day' && day === today && syncUncertain();
+    addText(LT.dailyText(d, { style: settings.nameStyle, uncertain }), uncertain ? '' : dayNums(d));
+    if (it.kind === 'day') {
+      title = `${+day.slice(5, 7)}月${+day.slice(8)}日の朝の手紙`;
+      // 月曜は、先週のおたよりもこの手紙にいっしょに入れる
+      const w = LT.addDays(day, -7);
+      if (d.monday && LT.letterWeeks(answers, LT.addDays(day, 1)).includes(w)) { addWeek(w, true); read.push(w); }
+    }
   }
-  const read = letterRead();
-  $('#letterList').innerHTML = ws.map(x => `<button class="chip${x === w ? ' on' : ''}${!devMode() && !read.has(x) ? ' unread' : ''}" data-week="${x}">${LT.weekLabel(x)}</button>`).join('');
+  body.querySelector('.lt-week').textContent = title + (devMode() ? '（開発者モードの見本）' : '');
+  markRead(read);
+  const rd = letterRead();
+  $('#letterList').innerHTML = items.map(x => `<button class="chip${x.key === it.key ? ' on' : ''}${!devMode() && !rd.has(x.key) ? ' unread' : ''}" data-key="${x.key}">${x.label}</button>`).join('');
   $('#letterOverlay').hidden = false;
+  hideArrive();
   body.scrollIntoView({ block: 'start' });
   renderLetterBtn();
 }
-$('#btnGcLetter').addEventListener('click', () => openLetter());
-$('#letterList').addEventListener('click', e => { const b = e.target.closest('[data-week]'); if (b) openLetter(b.dataset.week); });
+$('#btnGcLetter').addEventListener('click', () => openLetter(devMode() ? undefined : dayKey(S.localDate())));
+$('#letterList').addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) openLetter(b.dataset.key); });
+
+/* その日はじめて開いたときの「手紙がとどいたよ」。ホームの上に小さく出すだけで、練習のじゃまはしない。同じ日に2回は出さない */
+let arriveShown = false, arriveTimer = 0;
+function hideArrive() { $('#letterArrive').hidden = true; }
+function tryDeliverDaily(force = false) {
+  const today = S.localDate();
+  if (arriveShown || !$('#home').classList.contains('on')) return;
+  if (!devMode() && settings.dailyLetterDay === today) return;
+  // ドライブにつないでいるときは、同期が終わるまで少し待つ（最長8秒）。待ちきれなければ、空いた日のことを書かない手紙にする
+  if (!force && syncUncertain()) {
+    clearTimeout(arriveTimer);
+    arriveTimer = setTimeout(() => tryDeliverDaily(true), 8000);
+    return;
+  }
+  clearTimeout(arriveTimer);
+  arriveShown = true;
+  const monday = LT.weekStart(today) === today && LT.letterWeeks(answers, LT.addDays(today, 1)).includes(LT.addDays(today, -7));
+  $('#letterArriveText').textContent = devMode() ? 'がちゃんから手紙がとどいたよ（開発者モードの見本）'
+    : monday ? 'がちゃんから、けさの手紙と先週のおたよりがとどいたよ' : 'がちゃんから、けさの手紙がとどいたよ';
+  $('#letterArrive').hidden = false;
+  if (!devMode()) { settings.dailyLetterDay = today; persistSettings(); }
+  renderLetterBtn();
+}
+$('#btnArriveRead').addEventListener('click', () => openLetter(devMode() ? undefined : dayKey(S.localDate())));
+$('#btnArriveClose').addEventListener('click', hideArrive);
 
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'status';
