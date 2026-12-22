@@ -1,6 +1,6 @@
 /* がちゃん：なめらかな線で描いた版（シール風）と、Blender で作った立体版
  * どちらも庭の絵と同じ単位（1 = ドット1つ分）で、ドット絵のがちゃんと同じ場所・同じ大きさに立つ。
- * 立体版は img/gachan3d/ の画像を重ね、身につけるものは線で描いた版と同じ形を上にのせる。 */
+ * 立体版は garden3d.js（Blender で写した画像）。ここの形の数字は Blender の台本でも使う。 */
 
 const K = '#1a2238';                      // ふちの線
 const BLUE = '#4a8fef', BLUE2 = '#3570cf', LIGHT = '#9fcbff';
@@ -33,7 +33,7 @@ export function frontGeo(stage) {
     stage, w, h, top, cx, head, body,
     neckY: top + neck,
     ear: { dx: w * 0.31, cy: top + h * 0.13, r: w * 0.13 },
-    eye: { y: eyeY, dx: eyeDx, rx: w * 0.09, ry: w * 0.112 },
+    eye: { y: eyeY, dx: eyeDx, rx: w * 0.086, ry: w * 0.106 },
     muzzle: { cy: head.cy + head.ry * 0.5, rx: w * 0.21, ry: head.ry * 0.33 },
   };
 }
@@ -62,8 +62,7 @@ function eyesOpen(g) {
   return [-1, 1].map(s => {
     const x = g.cx + s * dx;
     return ellipse(x, y, rx, ry, '#141a33')
-      + ellipse(x - rx * 0.32, y - ry * 0.38, rx * 0.44, rx * 0.44, '#ffffff')
-      + ellipse(x + rx * 0.38, y + ry * 0.42, rx * 0.2, rx * 0.2, '#ffffff', ' fill-opacity="0.85"');
+      + ellipse(x - rx * 0.3, y - ry * 0.36, rx * 0.3, rx * 0.34, '#ffffff');
   }).join('');
 }
 function eyesClosed(g) {
@@ -241,7 +240,7 @@ function sideBody(g, frame, stripe) {
 }
 function sideEye(g) {
   const { head } = g, x = head.cx + head.rx * 0.38, y = head.cy - head.ry * 0.08, rx = head.rx * 0.2, ry = head.ry * 0.29;
-  return ellipse(x, y, rx, ry, '#141a33') + ellipse(x - rx * 0.3, y - ry * 0.38, rx * 0.45, rx * 0.45, '#ffffff');
+  return ellipse(x, y, rx, ry, '#141a33') + ellipse(x - rx * 0.3, y - ry * 0.36, rx * 0.34, rx * 0.36, '#ffffff');
 }
 export function accSide(g, acc) {
   let s = '';
@@ -279,21 +278,4 @@ export function smoothSide(stage, st) {
     acc: accSide(g, st.acc),
     aura: st.acc.includes('aura') ? auraSide(g) : '',
   };
-}
-
-/* ---- 立体版の画像 ----
- * 画像は Blender で「庭の座標」と同じ縮尺（1単位 = 8画素）で書き出してある（作り方は tools/gachan3d/）。
- * 置く場所は書き出したときの枠：正面は幅 w+8・高さ h+7、横向きは幅 w+6・高さ h+6（足もと中央 64, 61 が基準）。 */
-export const IMG3D_DIR = 'img/gachan3d/';
-export function img3dBox(stage, kind) {
-  if (kind === 'front' || kind === 'blink') { const { w, h } = FRONT[stage]; return { x: 64 - (w / 2 + 4), y: 61 - (h + 5), w: w + 8, h: h + 7 }; }
-  const { w, h } = SIDE_BOX[stage];
-  return { x: 64 - (w / 2 + 3), y: 61 - (h + 4), w: w + 6, h: h + 6 };
-}
-export function img3dFile(stage, kind, legend) {
-  return `${IMG3D_DIR}${stage}-${kind}${legend && stage === 'adult' ? '-gold' : ''}.webp`;
-}
-export function img3d(stage, kind, legend) {
-  const b = img3dBox(stage, kind);
-  return `<image href="${img3dFile(stage, kind, legend)}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`;
 }

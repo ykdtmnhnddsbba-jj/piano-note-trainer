@@ -1,11 +1,11 @@
 /* Piano Note Trainer — Service Worker（ホーム画面に追加・オフラインで練習）
  *
  * ・画面のファイル（HTML/JS/CSS）は「ネット優先」：つながっていれば常に最新、つながらなければ保存した版で動く
- * ・ピアノ音源・楽譜描画ライブラリ・フォント・アイコンは「保存優先」：一度読めば次からは電波なしで使える
+ * ・ピアノ音源・楽譜描画ライブラリ・フォント・アイコン・立体版の画像（?v=で版が変わる）は「保存優先」：一度読めば次からは電波なしで使える
  * ・Google のログインやドライブの通信には触らない
  * ・VERSION が変わると古い保存は削除する（tools/bump-version.sh が更新する）
  */
-const VERSION = 'v202612220043';
+const VERSION = 'v202612220210';
 const CODE = 'pnt-code-' + VERSION;
 const ASSETS = 'pnt-assets-v1';   // 音源などは中身が変わらないので版をまたいで使い回す
 
@@ -28,7 +28,7 @@ self.addEventListener('activate', e => {
 });
 
 function isAsset(url) {
-  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') ||
+  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') || url.pathname.includes('/img/g3d/') ||
     url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.gstatic.com';
 }
 function isCode(url) {

@@ -211,9 +211,13 @@ test('がちゃんの見た目：なめらか版と立体版も、どのレベ�
         assert.ok(!/NaN|undefined/.test(svg), `${style} Lv${lv}`);
         const mini = G.tigerSvg(lv, 'x', { style, ...look });
         assert.ok(!/NaN|undefined/.test(mini));
-        for (const m of svg.matchAll(/href="([^"]+)"/g)) assert.ok(fs.existsSync(new URL('../' + m[1], import.meta.url)), m[1]);
+        for (const m of svg.matchAll(/href="([^"?]+)[^"]*"/g)) assert.ok(fs.existsSync(new URL('../' + m[1], import.meta.url)), m[1]);
       }
     }
   }
   assert.ok(G.sceneSvg(99, { hour: 12, month: 6, look: { style: '3d' } }).includes('-gold.webp'));
+  // 立体版：庭も画像。冬は雪の地面、夜は窓の光を重ねる。身につけるものは体に合わせた画像
+  const w = G.sceneSvg(40, { hour: 21, month: 1, look: { style: '3d', equip: { neck: 'scarf', head: 'beret', ears: 'phones' } } });
+  assert.ok(w.includes('land-snow') && w.includes('-light.webp') && w.includes('adult-front-scarf') && w.includes('adult-front-beret-p') && w.includes('adult-side-phones'));
+  assert.ok(!G.sceneSvg(40, { hour: 12, month: 7, look: { style: '3d' } }).includes('<rect x="0" y="50"'));
 });

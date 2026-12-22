@@ -1,8 +1,9 @@
 /* がちゃん：青い虎のドット絵と、経験値・レベル・庭の成長
- * 絵はこのファイルの点の並びと四角形から作る。なめらか版・立体版のがちゃんは gachan-vec.js（立体版だけ画像を使う）。
+ * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, img3d } from './gachan-vec.js?v=202612220043';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220210';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220210';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -143,7 +144,7 @@ export const unlocksBetween = (from, to) => UNLOCKS.filter(u => u.lv > from && u
 /* ===================== ドット絵 ===================== */
 
 export const PAL = {
-  k: '#1a2238', o: '#22417e', b: '#4a8fef', B: '#3570cf', l: '#9fcbff', d: '#1d4596', w: '#f7f9ff', W: '#d5def2',
+  k: '#1a2238', o: '#22417e', b: '#4a8fef', h: '#72aaf6', B: '#3570cf', l: '#9fcbff', d: '#1d4596', w: '#f7f9ff', W: '#d5def2',
   p: '#ff8fab', P: '#ffb8c8', n: '#ff6f93', e: '#141a33', s: '#ffffff', y: '#ffcf4a', Y: '#d89a1c', r: '#e2474f', R: '#a82a35',
 };
 /* 左半分を描いて左右対称に広げる。右目の光は左目と同じ向き（左上）にそろえる */
@@ -827,7 +828,7 @@ export const SPRITES_NEW = {
 'kbbbbbbbbd',
 'kdbbbbbbbb',
 'kbdbeebbbb',
-'kbbessebbb',
+'kbbeseebbb',
 'kdbeseebbb',
 'kbbeeeebbb',
 'kppbeebbww',
@@ -849,7 +850,7 @@ export const SPRITES_NEW = {
 'kbdbbbbbbbbb',
 'kbbdbbbbbbbb',
 'kdbbeebbbbbb',
-'kbbessebbbbb',
+'kbbeseebbbbb',
 'kdbeseebbbbb',
 'kbbeeeebbbbb',
 'kbbbeebbbbww',
@@ -868,34 +869,63 @@ export const SPRITES_NEW = {
 const STAGE_NEW = STAGE;
 /* 見た目の種類：'new'（新しいがちゃん）か 'classic'（いままでのがちゃん） */
 export const STYLES = ['new', 'classic', 'smooth', '3d'];
+/* ドット絵の陰影：左上から光が当たる。右と下のふちの内側を一段暗く、上のふち（左寄り）を一段明るく。
+ * 1ドット幅の細いところ（耳・足先）はそのまま。白いおなかも下のふちだけ少し影 */
+const SHADED = new WeakMap();
+const BODY = new Set(['b', 'd', 'B', 'h', 'y']);
+export function shade(sp) {
+  if (SHADED.has(sp)) return SHADED.get(sp);
+  const at = (i, j) => (sp[j] && sp[j][i]) || '.';
+  const W = sp[0].length;
+  const out = sp.map((row, j) => [...row].map((ch, i) => {
+    const edgeR = at(i + 1, j) === 'k', edgeD = at(i, j + 1) === 'k', edgeU = at(i, j - 1) === 'k';
+    if (ch === 'b') {
+      if ((edgeR && BODY.has(at(i - 1, j))) || (edgeD && BODY.has(at(i, j - 1)))) return 'B';
+      if (edgeU && i < W * 0.6 && BODY.has(at(i, j + 1)) && j < sp.length * 0.5) return 'h';
+    }
+    if (ch === 'w' && edgeD && at(i, j - 1) === 'w') return 'W';
+    return ch;
+  }).join(''));
+  SHADED.set(sp, out);
+  return out;
+}
 export const spritesFor = style => (style === 'classic' ? SPRITES : SPRITES_NEW);
 const isVec = style => style === 'smooth' || style === '3d';
 const VEC = s => `<g shape-rendering="geometricPrecision" stroke-linejoin="round">${s}</g>`;
 
 /* なめらか版・立体版（正面） */
+/* 立体版（正面）：体・まばたき・身につけるもの（どれも Blender で写した画像） */
+function drawTiger3d(cv, st) {
+  cv.group('gc-eyes-open', () => cv.raw(img3(tigerName(st.tiger, 'front', st.legend))));
+  cv.group('gc-eyes-closed', () => cv.raw(img3(tigerName(st.tiger, 'blink', st.legend))));
+  for (const a of accLayers(st.acc, false)) cv.raw(img3(`${st.tiger}-front-${a}`));
+  if (st.acc.includes('aura')) cv.group('gc-sparkle', () => cv.raw(VEC(auraFront(frontGeo(st.tiger)))));
+}
+function drawTigerSide3d(cv, st) {
+  cv.group('gc-walk-a', () => cv.raw(img3(tigerName(st.tiger, 'walk1', st.legend))));
+  cv.group('gc-walk-b', () => cv.raw(img3(tigerName(st.tiger, 'walk2', st.legend))), 'display:none');
+  for (const a of accLayers(st.acc, true)) cv.raw(img3(`${st.tiger}-side-${a}`));
+  if (st.acc.includes('aura')) cv.group('gc-sparkle', () => cv.raw(VEC(auraSide(sideGeo(st.tiger)))));
+}
 function drawTigerVec(cv, st) {
+  if (st.style === '3d') { drawTiger3d(cv, st); return; }
   const p = smoothFront(st.tiger, st);
   cv.raw(p.back && VEC(p.back));
-  if (st.style === '3d') {
-    cv.group('gc-eyes-open', () => cv.raw(img3d(st.tiger, 'front', st.legend)));
-    cv.group('gc-eyes-closed', () => cv.raw(img3d(st.tiger, 'blink', st.legend)));
-  } else {
-    cv.group('gc-tail-a', () => cv.raw(VEC(p.tailA)));
-    cv.group('gc-tail-b', () => cv.raw(VEC(p.tailB)));
-    cv.raw(VEC(p.body));
-    cv.group('gc-eyes-open', () => cv.raw(VEC(p.open)));
-    cv.group('gc-eyes-closed', () => cv.raw(VEC(p.closed)));
-  }
+  cv.group('gc-tail-a', () => cv.raw(VEC(p.tailA)));
+  cv.group('gc-tail-b', () => cv.raw(VEC(p.tailB)));
+  cv.raw(VEC(p.body));
+  cv.group('gc-eyes-open', () => cv.raw(VEC(p.open)));
+  cv.group('gc-eyes-closed', () => cv.raw(VEC(p.closed)));
   cv.raw(p.acc && VEC(p.acc));
   if (p.aura) cv.group('gc-sparkle', () => cv.raw(VEC(p.aura)));
 }
 /* なめらか版・立体版（横向き・歩く2コマ） */
 function drawTigerSideVec(cv, st) {
+  if (st.style === '3d') { drawTigerSide3d(cv, st); return; }
   const p = smoothSide(st.tiger, st);
   cv.raw(p.back && VEC(p.back));
-  const three = st.style === '3d';
-  cv.group('gc-walk-a', () => cv.raw(three ? img3d(st.tiger, 'walk1', st.legend) : VEC(p.a)));
-  cv.group('gc-walk-b', () => cv.raw(three ? img3d(st.tiger, 'walk2', st.legend) : VEC(p.b)), 'display:none');
+  cv.group('gc-walk-a', () => cv.raw(VEC(p.a)));
+  cv.group('gc-walk-b', () => cv.raw(VEC(p.b)), 'display:none');
   cv.raw(p.acc && VEC(p.acc));
   if (p.aura) cv.group('gc-sparkle', () => cv.raw(VEC(p.aura)));
 }
@@ -903,7 +933,7 @@ const stageFor = style => (style === 'classic' ? STAGE : STAGE_NEW);
 
 function drawTiger(cv, st) {
   if (isVec(st.style)) { drawTigerVec(cv, st); return; }
-  const sp = spritesFor(st.style)[st.tiger];
+  const sp = shade(spritesFor(st.style)[st.tiger]);
   const w = sp[0].length, h = sp.length;
   const x0 = 64 - w / 2, y0 = 61 - h;
   const a = stageFor(st.style)[st.tiger];
@@ -923,10 +953,6 @@ function drawTiger(cv, st) {
   }).join(''));
   cv.group('gc-eyes-open', () => {
     cv.grid(sp, x0, y0, map);
-    if (st.style !== 'classic') {
-      // 瞳の右下に小さな光（きらっと）
-      sp.forEach((row, j) => { if (sp[j + 1] && !/[es]/.test(sp[j + 1]) && /e/.test(row)) for (let i = 0; i < row.length; i++) if (row[i] === 'e' && row[i + 1] !== 'e' && row[i - 1] === 'e') cv.px(x0 + i, y0 + j, 'l'); });
-    }
   });
   cv.group('gc-eyes-closed', () => cv.grid(closed, x0, y0, map));
   const cx = 64;
@@ -967,7 +993,7 @@ function drawTiger(cv, st) {
 /* 横向きのがちゃん（右向き）。歩く2コマと、小物 */
 function drawTigerSide(cv, st) {
   if (isVec(st.style)) { drawTigerSideVec(cv, st); return; }
-  const frames = SIDE[st.tiger], meta = SIDE_META[st.tiger];
+  const frames = SIDE[st.tiger].map(shade), meta = SIDE_META[st.tiger];
   const w = frames[0][0].length, h = frames[0].length;
   const x0 = 64 - w / 2, y0 = 61 - h;
   const stripe = st.legend ? 'y' : 'd';
@@ -1013,6 +1039,7 @@ export function sceneItems(level, opts = {}) {
   const st = applyLook(stateAt(level), opts.look);
   const tod = timeOfDay(hour), season = seasonOf(month);
   const dark = darknessAt(hour);
+  if (st.style === '3d') return scene3d(st, tod, season, dark, opts, hour);
   const cv = new Canvas();
   drawSky(cv, tod, st);
   drawFence(cv);
@@ -1056,6 +1083,31 @@ export function sceneItems(level, opts = {}) {
   return { items: cv.out, state: st, tod, season, dark };
 }
 
+/* 立体版の庭：空は色の変化、地面・家・木・ごはん・飾り・がちゃんは Blender で写した画像 */
+function scene3d(st, tod, season, dark, opts, hour) {
+  const cv = new Canvas();
+  cv.raw(sky3d(tod, st.garden.includes('rainbow')));
+  const deco = (opts.deco || []).filter(id => !st.hide.has(id));
+  const ev = opts.date ? eventOf(opts.date) : null;
+  const { lights, after } = garden3d(cv, st, season, dark, deco, ev);
+  const warm = WARM[hour];
+  if (warm) cv.r(0, 0, SCENE_W, SCENE_H, warm[0], 'gc-tint', warm[1]);
+  if (dark > 0) {
+    cv.r(0, 0, SCENE_W, SCENE_H, '#0a0f2e', 'gc-dim', dark);
+    if (dark >= 0.18) cv.raw(glow3d(lights, tod === 'night'));
+    for (const a of after) cv.raw(a);
+  }
+  const style = dark > 0.05 ? `filter:brightness(${(1 - dark * 0.55).toFixed(2)})` : null;
+  cv.group('gc-mover', () => {
+    cv.group('gc-tiger', () => {
+      cv.group('gc-front', () => drawTiger(cv, st));
+      cv.group('gc-side', () => drawTigerSide(cv, st), 'display:none');
+    }, style);
+  });
+  if (season === 'winter') cv.group('gc-snow', () => cv.raw(VEC(Array.from({ length: 16 }, (_, i) => `<circle cx="${(i * 37 + 5) % 128}" cy="${(i * 23 + 3) % 48}" r="${i % 3 ? 0.45 : 0.7}" fill="#ffffff" opacity="0.9"/>`).join(''))));
+  return { items: cv.out, state: st, tod, season, dark };
+}
+
 function toSvgParts(items) {
   return items.map(it => it.raw ? it.raw : it.group
     ? `<g class="${it.group}"${it.style ? ` style="${it.style}"` : ''}>${toSvgParts(it.items)}</g>`
@@ -1071,6 +1123,8 @@ export function tigerSvg(level, cls = 'gc-mini', look = null) {
   const st = applyLook(stateAt(level), look);
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
+  const r3 = st.style === '3d' && (rectOf(`${st.tiger}-front-scarf`) || rectOf(`${st.tiger}-front`));
+  if (r3) return `<svg class="${cls}" viewBox="${r3[0]} ${r3[1]} ${r3[2]} ${r3[3]}" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
   const sp = spritesFor(st.style)[st.tiger];
   const w = sp[0].length, h = sp.length;
   const top = 61 - h - 8;
