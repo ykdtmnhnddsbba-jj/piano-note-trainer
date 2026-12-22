@@ -2,13 +2,13 @@
 <html lang="ja" data-theme="night"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612220526"></head>
+<link rel="stylesheet" href="css/style.css?v=202612220528"></head>
 <body><div class="bg-deco"></div>
 <div class="sheet-overlay" id="letterOverlay"><section class="panel"><header class="panel-head"><h2>がちゃんからのおたより</h2><button class="icon-btn">✕</button></header>
 <article class="letter" id="letterBody"></article><div class="label letter-list-head">これまでのおたより</div><div class="letter-list" id="letterList"></div></section></div>
 <script type="module">
-import * as LT from './js/letter.js?v=202612220526';
-import * as G from './js/gachan.js?v=202612220526';
+import * as LT from './js/letter.js?v=202612220528';
+import * as G from './js/gachan.js?v=202612220528';
 const q = new URLSearchParams(location.search);
 document.documentElement.dataset.theme = q.get('theme') || 'night';
 const today = '2026-12-22';
@@ -21,6 +21,13 @@ body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${G.tigerSvg(+(
 <div class="lt-nums"><div><b class="num">${d.days}</b><span>日</span><small>練習した日</small></div><div><b class="num">${d.total}</b><span>問</span><small>読んだ問題</small></div><div><b class="num">${d.total ? d.rate : '-'}</b><span>${d.total ? '％' : ''}</span><small>正解率</small></div></div>
 <div class="lt-text"></div><p class="lt-sign">がちゃんより</p>`;
 body.querySelector('.lt-week').textContent = LT.weekLabel(w) + 'のおたより';
-for (const p of LT.letterText(d)) { const el = document.createElement('p'); el.textContent = p; body.querySelector('.lt-text').appendChild(el); }
+for (const blk of LT.letterText(d)) {
+  let el;
+  if (typeof blk === 'string') { el = document.createElement('p'); el.textContent = blk; }
+  else { el = document.createElement('div'); el.className = 'lt-box lt-' + blk.kind; el.innerHTML = '<div class="lt-box-title"></div><ul></ul><p></p>';
+    el.firstChild.textContent = blk.title; el.lastChild.textContent = blk.note;
+    for (const it of blk.items) { const li = document.createElement('li'); li.innerHTML = '<span></span><b></b>'; li.firstChild.textContent = it.name; li.lastChild.textContent = it.value; el.children[1].appendChild(li); } }
+  body.querySelector('.lt-text').appendChild(el);
+}
 document.getElementById('letterList').innerHTML = ws.map((x, i) => `<button class="chip${i ? ' unread' : ' on'}">${LT.weekLabel(x)}</button>`).join('');
 </script></body></html>

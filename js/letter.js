@@ -4,7 +4,7 @@
  * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
  * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
  * - 練習が少ない週・なかった週も、責めない文面にする */
-import { parseNote, fullName } from './theory.js?v=202612220526';
+import { parseNote, fullName } from './theory.js?v=202612220528';
 
 export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
 export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」
@@ -94,7 +94,8 @@ function pickBy(list, seed) {
   return list[h % list.length];
 }
 
-/* 手紙の本文（段落の配列）。名前などの個人の情報は入れない */
+/* 手紙の本文。段落（文字列）と、のびた音・苦手な音の一覧（{title, kind, items, note}）の配列。名前などの個人の情報は入れない */
+export const blockText = b => (typeof b === 'string' ? b : `${b.title}：${b.items.map(i => `${i.name}（${i.value}）`).join('、')}。${b.note}`);
 export function letterText(d, style = 'solfege') {
   const L = k => noteLabel(k, style);
   const out = [];
@@ -121,12 +122,12 @@ export function letterText(d, style = 'solfege') {
     out.push(head + (cmp || pickBy(['こつこつ続いてるの、オレは知ってる。', 'いいペースだね。', '毎回ちゃんと向き合ってるのが伝わってくる。'], d.week)));
   }
   if (d.grew.length) {
-    out.push('のびた音：' + d.grew.map(g => `${L(g.key)}（${g.before}％→${g.after}％）`).join('、') + '。前の週よりずっと読めるようになってる！');
+    out.push({ title: 'のびた音', kind: 'grew', items: d.grew.map(g => ({ name: L(g.key), value: `${g.before}％ → ${g.after}％` })), note: '前の週より、ずっと読めるようになってる！' });
   } else if (d.best) {
     out.push(`${L(d.best.key)}は、${d.best.n}回ぜんぶ正解。もう得意な音だね。`);
   }
   if (d.weak.length) {
-    out.push('苦手な音：' + d.weak.map(w => `${L(w.key)}（${w.n}回で${w.rate}％）`).join('、') + '。「苦手克服」で、オレといっしょにもう一度見てみよう。');
+    out.push({ title: '苦手な音', kind: 'weak', items: d.weak.map(w => ({ name: L(w.key), value: `${w.n}回で${w.rate}％` })), note: '「苦手克服」で、オレといっしょにもう一度見てみよう。' });
   } else if (d.kind === 'normal') {
     out.push('先週は、目立って苦手な音はなかったよ。すごい。');
   }

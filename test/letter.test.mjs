@@ -42,12 +42,12 @@ test('練習のない週・少ない週も、責めない文になる', () => {
   const a = [rec('2026-12-01', 'treble', 'C4', true)];
   const none = L.letterData(a, '2026-12-14');
   assert.equal(none.kind, 'none');
-  const t = L.letterText(none).join('');
+  const t = L.letterText(none).map(L.blockText).join('');
   assert.match(t, /お休み/);
   assert.doesNotMatch(t, /サボ|さぼ|だめ|ダメ|もっと練習/);
   const few = L.letterData([...many('2026-12-15', 'treble', 'C4', 3, 5)], '2026-12-14');
   assert.equal(few.kind, 'few');
-  assert.doesNotMatch(L.letterText(few).join(''), /サボ|さぼ|だめ|ダメ|少なすぎ/);
+  assert.doesNotMatch(L.letterText(few).map(L.blockText).join(''), /サボ|さぼ|だめ|ダメ|少なすぎ/);
 });
 
 test('同じ週なら、いつ開いても同じ文', () => {

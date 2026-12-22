@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220526';
-import * as Q from './quiz.js?v=202612220526';
-import * as S from './store.js?v=202612220526';
-import { renderQuestion, viewFor } from './staff.js?v=202612220526';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220526';
-import * as ST from './stats.js?v=202612220526';
-import { DriveSync } from './sync.js?v=202612220526';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220526';
-import * as G from './gachan.js?v=202612220526';
-import * as FX from './sparkle.js?v=202612220526';
-import * as PF from './profile.js?v=202612220526';
-import * as LT from './letter.js?v=202612220526';
-import * as QU from './quest.js?v=202612220526';
-import { LINES } from './gachan-lines.js?v=202612220526';
-import * as K from './keyboard.js?v=202612220526';
-import { PianoMic, micSupported } from './mic.js?v=202612220526';
-import { Piano } from './audio.js?v=202612220526';
+import * as T from './theory.js?v=202612220528';
+import * as Q from './quiz.js?v=202612220528';
+import * as S from './store.js?v=202612220528';
+import { renderQuestion, viewFor } from './staff.js?v=202612220528';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612220528';
+import * as ST from './stats.js?v=202612220528';
+import { DriveSync } from './sync.js?v=202612220528';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220528';
+import * as G from './gachan.js?v=202612220528';
+import * as FX from './sparkle.js?v=202612220528';
+import * as PF from './profile.js?v=202612220528';
+import * as LT from './letter.js?v=202612220528';
+import * as QU from './quest.js?v=202612220528';
+import { LINES } from './gachan-lines.js?v=202612220528';
+import * as K from './keyboard.js?v=202612220528';
+import { PianoMic, micSupported } from './mic.js?v=202612220528';
+import { Piano } from './audio.js?v=202612220528';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -361,6 +361,22 @@ function renderLetterBtn() {
   b.classList.toggle('new', isNew);
   b.setAttribute('aria-label', isNew ? 'がちゃんからのおたより（新しい手紙がとどいています）' : 'がちゃんからのおたより');
 }
+function letterBlock(blk) {
+  if (typeof blk === 'string') { const p = document.createElement('p'); p.textContent = blk; return p; }
+  const box = document.createElement('div');
+  box.className = `lt-box lt-${blk.kind}`;
+  const h = document.createElement('div'); h.className = 'lt-box-title'; h.textContent = blk.title; box.appendChild(h);
+  const ul = document.createElement('ul');
+  for (const it of blk.items) {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.textContent = it.name;
+    const v = document.createElement('b'); v.textContent = it.value;
+    li.append(n, v); ul.appendChild(li);
+  }
+  box.appendChild(ul);
+  const note = document.createElement('p'); note.textContent = blk.note; box.appendChild(note);
+  return box;
+}
 function openLetter(week) {
   const src = letterSource();
   const ws = LT.letterWeeks(src, S.localDate());
@@ -374,7 +390,7 @@ function openLetter(week) {
     <div class="lt-text"></div><p class="lt-sign">がちゃんより</p>`;
   body.querySelector('.lt-week').textContent = `${LT.weekLabel(w)}のおたより` + (devMode() ? '（見本）' : '');
   const tx = body.querySelector('.lt-text');
-  for (const p of LT.letterText(d, settings.nameStyle)) { const el = document.createElement('p'); el.textContent = p; tx.appendChild(el); }
+  for (const blk of LT.letterText(d, settings.nameStyle)) tx.appendChild(letterBlock(blk));
   if (!devMode() && !letterRead().has(w)) {
     settings.letterRead = [w, ...(settings.letterRead || [])].slice(0, 30);
     persistSettings();
