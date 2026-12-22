@@ -290,6 +290,8 @@ def render_lights(out, rect):
     """夜の光だけの画像：光るもの以外は「くり抜き」にして、窓とランプだけを写す"""
     sc = bpy.context.scene
     keep = set(o.name for o in LIGHT_OBJS)
+    if 'ground' in bpy.data.objects:
+        bpy.data.objects['ground'].hide_render = True     # 地面の影は、ふつうの画像の方にだけ
     for o in sc.objects:
         if o.type in ('MESH', 'CURVE') and o.name not in keep and o.name != 'ground':
             o.is_holdout = True

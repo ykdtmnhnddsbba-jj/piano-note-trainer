@@ -54,8 +54,9 @@ def window(cx, cz, w, h, y, frame='#ffffff', shutters=None, sill=None):
 
 def lamp_post(x, y, z_top, on_wall=False):
     """壁や柱につく小さなランプ"""
-    cyl(x, y - (0.8 if on_wall else 0), z_top - 2.6, 0.75, 2.2, M('pole'), seg=12)
-    lit(cyl(x, y - (0.8 if on_wall else 0), z_top - 2.4, 0.55, 1.8, mat('#f3eecb', emit=0.3), seg=12, line=False))
+    yy = y - (0.8 if on_wall else 0)
+    cyl(x, yy, z_top - 2.8, 0.8, 0.4, M('pole'), seg=12)
+    lit(cyl(x, yy, z_top - 2.4, 0.68, 1.9, mat('#f3eecb', emit=0.3, rough=0.2), seg=12, line=False))
     cyl(x, y - (0.8 if on_wall else 0), z_top - 0.5, 0.95, 0.5, M('pole'), seg=12, r2=0.3)
 
 

@@ -1,5 +1,5 @@
 /* 答えの鍵盤：出題の音域ぶんの本物の並び（どの高さの鍵盤を押したかまで判定する） */
-import { midiOf } from './theory.js?v=202612220210';
+import { midiOf } from './theory.js?v=202612220217';
 
 const WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
 export const isWhite = m => WHITE.has(((m % 12) + 12) % 12);
