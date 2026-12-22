@@ -878,3 +878,61 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .gs-look b { font-size: .95rem; }
 .gs-look small { font-size: .7rem; opacity: .7; }
 .gs-look.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* ===== 練習画面の楽譜と鍵盤（おしゃれ版）。ポップのテーマは今のふち取りの絵柄のまま =====
+ * 楽譜：紙のつや・内側の細い額縁・真鍮色の譜面台。五線は音符より少しだけ淡く
+ * 鍵盤：漆の鍵盤ぶたと赤いフェルト、白鍵は手前に厚みのある面、黒鍵はつやと面取り
+ * 正解（緑）・まちがい（赤）・正解の場所（緑の枠）はそのまま。動きは増やさない */
+html:not([data-theme="pop"]) .sheet {
+  border: none; border-radius: 16px;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .6), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--paper) 96%, #fff), color-mix(in srgb, var(--paper) 90%, #b09466));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(120, 95, 50, .12), 0 16px 30px rgba(0, 0, 0, .32), 0 2px 6px rgba(0, 0, 0, .18);
+}
+html:not([data-theme="pop"]) .sheet::before {
+  content: ""; position: absolute; inset: 5px; border-radius: 12px; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--paper-ink) 13%, transparent);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--paper) 70%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--paper-ink) 6%, transparent);
+}
+html:not([data-theme="pop"]) .sheet::after {
+  left: 5%; right: 5%; bottom: -9px; height: 9px; opacity: 1; border-radius: 0 0 9px 9px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, #6b4a22), color-mix(in srgb, var(--accent) 30%, #2a1b0c));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 5px 10px rgba(0, 0, 0, .35);
+}
+html:not([data-theme="pop"]) .staff svg .vf-stave path { stroke-opacity: .82; }
+
+html:not([data-theme="pop"]) .keys { border-top-width: 0; border-radius: 4px 4px 14px 14px; box-shadow: 0 16px 30px rgba(0, 0, 0, .38), 0 3px 8px rgba(0, 0, 0, .25); }
+html:not([data-theme="pop"]) .keys-wrap::before {
+  /* 鍵盤ぶた（黒い漆）と、赤いフェルト。鍵盤の上の端にかぶせる（横に動く鍵盤でも一緒に動かない） */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 11px; z-index: 3; pointer-events: none; border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--black-key) 70%, #6a6878) 0, var(--black-key) 25%, #050408 66%, #8e2333 66%, #5e1420 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 3px 5px rgba(0, 0, 0, .35);
+}
+[data-theme="imp"] .keys-wrap::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--black-key) 70%, #6a6878) 0, var(--black-key) 25%, #050408 66%, transparent 66%), var(--imp-stripe);
+}
+html:not([data-theme="pop"]) .wkey {
+  --face: var(--key); --lip: 7px;
+  border-right: none; margin-right: 1px; border-radius: 0 0 7px 7px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .09) 0, transparent 3px, transparent calc(100% - 3px), rgba(0, 0, 0, .12) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--face) 82%, #7a6a4c) 0, var(--face) 16%, color-mix(in srgb, var(--face) 92%, #fff) 72%, color-mix(in srgb, var(--face) 92%, #6b5d45) 100%);
+  box-shadow: inset 0 calc(-1 * var(--lip)) 0 color-mix(in srgb, var(--face) 80%, #6b5d45), inset 0 calc(-1 * var(--lip) - 1px) 0 rgba(255, 255, 255, .65);
+  padding-bottom: calc(var(--lip) + 6px);
+}
+html:not([data-theme="pop"]) .wkey:last-child { margin-right: 0; }
+html:not([data-theme="pop"]) .wkey b { text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+html:not([data-theme="pop"]) .wkey:active, html:not([data-theme="pop"]) .wkey.press { --face: color-mix(in srgb, var(--key) 85%, var(--accent2)); --lip: 3px; transform: translateY(3px); }
+html:not([data-theme="pop"]) .wkey.ok { --face: color-mix(in srgb, var(--ok) 62%, #fff); color: #0d2a1e;
+  box-shadow: inset 0 calc(-1 * var(--lip)) 0 color-mix(in srgb, var(--ok) 70%, #1c4a35), inset 0 0 0 2px var(--ok), 0 0 16px color-mix(in srgb, var(--ok) 60%, transparent); }
+html:not([data-theme="pop"]) .wkey.ng { --face: color-mix(in srgb, var(--ng) 62%, #fff); color: #3a0d0a;
+  box-shadow: inset 0 calc(-1 * var(--lip)) 0 color-mix(in srgb, var(--ng) 70%, #4a1410); }
+html:not([data-theme="pop"]) .wkey.hint {
+  box-shadow: inset 0 0 0 4px var(--ok), inset 0 calc(-1 * var(--lip)) 0 color-mix(in srgb, var(--face) 80%, #6b5d45); }
+html:not([data-theme="pop"]) .keys.with-black .wkey, html:not([data-theme="pop"]) .keys.full .wkey { padding-bottom: calc(var(--lip) + 4px); }
+html:not([data-theme="pop"]) .bkey {
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #030305 0, color-mix(in srgb, var(--black-key) 85%, #000) 18%, color-mix(in srgb, var(--black-key) 80%, #3c3a46) 82%, color-mix(in srgb, var(--black-key) 60%, #6a6878) 88%, color-mix(in srgb, var(--black-key) 90%, #000) 100%);
+  box-shadow: inset 1.5px 0 0 rgba(255, 255, 255, .12), inset -1.5px 0 0 rgba(0, 0, 0, .55), 0 4px 6px rgba(0, 0, 0, .45), 1px 2px 0 rgba(0, 0, 0, .2);
+}
