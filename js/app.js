@@ -1,26 +1,27 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230844';
-import * as Q from './quiz.js?v=202612230844';
-import * as S from './store.js?v=202612230844';
-import { renderQuestion, viewFor } from './staff.js?v=202612230844';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230844';
-import * as ST from './stats.js?v=202612230844';
-import { DriveSync, trimRead } from './sync.js?v=202612230844';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230844';
-import * as G from './gachan.js?v=202612230844';
-import * as SH from './shop.js?v=202612230844';
-import { createTrophies } from './trophy-app.js?v=202612230844';
-import * as GD from './garden.js?v=202612230844';
-import * as RM from './room.js?v=202612230844';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230844';
-import * as FX from './sparkle.js?v=202612230844';
-import * as PF from './profile.js?v=202612230844';
-import * as LT from './letter.js?v=202612230844';
-import * as QU from './quest.js?v=202612230844';
-import { LINES, songOf } from './gachan-lines.js?v=202612230844';
-import * as K from './keyboard.js?v=202612230844';
-import { PianoMic, micSupported } from './mic.js?v=202612230844';
-import { Piano } from './audio.js?v=202612230844';
+import * as T from './theory.js?v=202612230853';
+import * as Q from './quiz.js?v=202612230853';
+import * as S from './store.js?v=202612230853';
+import { renderQuestion, viewFor } from './staff.js?v=202612230853';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230853';
+import * as ST from './stats.js?v=202612230853';
+import { DriveSync, trimRead } from './sync.js?v=202612230853';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230853';
+import * as G from './gachan.js?v=202612230853';
+import * as SH from './shop.js?v=202612230853';
+import { createTrophies } from './trophy-app.js?v=202612230853';
+import { createRecitals } from './recital-app.js?v=202612230853';
+import * as GD from './garden.js?v=202612230853';
+import * as RM from './room.js?v=202612230853';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230853';
+import * as FX from './sparkle.js?v=202612230853';
+import * as PF from './profile.js?v=202612230853';
+import * as LT from './letter.js?v=202612230853';
+import * as QU from './quest.js?v=202612230853';
+import { LINES, songOf } from './gachan-lines.js?v=202612230853';
+import * as K from './keyboard.js?v=202612230853';
+import { PianoMic, micSupported } from './mic.js?v=202612230853';
+import { Piano } from './audio.js?v=202612230853';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -120,14 +121,17 @@ function show(id, { menu = MENU_OF[id] || 'btnGoHome' } = {}) {
     if (prev === 'home') homeY = window.scrollY || 0;
     if (prev === 'gcStatusOverlay') { const m = gcUi.leave(); if (m) toast(m); }
     // もどる先：結果の画面や、メニューの画面（成績など）から開いた時は、そこへ。ほかはホームへ
-    if (isPage(id)) cameFrom = prev === 'result' || (MENU_OF[prev] && !MENU_OF[id]) ? prev : 'home';
+    if (prev === 'rcStage') recitals.stop();
+    if (id === 'certOverlay') cameFrom = 'recitalOverlay';
+    else if (isPage(id)) cameFrom = prev === 'result' || (MENU_OF[prev] && !MENU_OF[id]) ? prev : 'home';
   }
   screen = id;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  $('#menu').hidden = id === 'play';   // 練習中だけは、押しまちがいで止まらないように出さない
+  $('#menu').hidden = id === 'play' || id === 'rcStage';   // 練習中と、発表会のステージだけは、押しまちがいで止まらないように出さない
   $$('#menu .menu-item').forEach(b => (b.id === menu ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   const back = $(`#${id} [data-back]`);
   if (back) back.hidden = !!MENU_OF[id] && cameFrom === 'home';
+  if (prev === 'certOverlay' && id !== prev) recitals.stop();
   window.scrollTo(0, id === 'home' && isPage(prev) ? homeY : 0);
   if (id === prev) return;
   markHistory();
@@ -282,6 +286,8 @@ function renderHome() {
   const best = ST.taBests(answers).get(ST.configKey(sessionConfig()));
   $('#taBest').textContent = best ? `自己ベスト ${best.correct}問` : 'いまの設定で何問読める？';
   renderReco($('#recoHome'), true);
+  recitals.renderHome();
+  if (screen === 'recitalOverlay') recitals.render();   // 同期で、ほかの端末の賞状がとどいた時
   renderGachan();
 }
 
@@ -666,6 +672,19 @@ const trophies = createTrophies({
   party: () => FX.confetti({ n: 28 }),
   onNotes: () => { if ($('#home').classList.contains('on')) renderGachan(); },
 });
+/* ---------- 発表会（recital-app.js） ---------- */
+const recitals = createRecitals({
+  settings: () => settings, answers: () => answers, day: () => S.localDate(), dev: devMode, style: () => settings.nameStyle,
+  name: () => LT.cleanName(settings.letterName), wear: wearNow, figure: o => GD.figureHtml(o), show: id => show(id), piano,
+  save: () => { S.keepSettings(settings); drive.schedule(); },
+  choose: (what, fn) => chooseInput(what, fn), start: startRecital,
+  fallback: () => Q.buildPool({ score: settings.score, level: settings.level === 'custom' ? 'beginner' : settings.level, custom: settings.custom }),
+  party: () => FX.confetti({ n: 36 }), done: () => { renderHome(); notesNow(); drive.schedule(); },
+  reduced: () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+});
+function startRecital(program, run) {
+  return startSession({ program, rc: run, pool: program.pool, count: program.questions.length, score: program.score, level: 'custom', mode: settings.mode === 'voice' ? 'voice' : 'see', qtype: 'single', keySig: 0, accidentals: 'none', dual: false, wide: false, stopOnMiss: false });
+}
 let trophyTimer = null;
 function checkTrophies(ms = 400) { clearTimeout(trophyTimer); trophyTimer = setTimeout(() => { if (trophies.waiting()) return checkTrophies(1500); notesNow(); trophies.check(); }, ms); }
 const fmtNotes = n => (n === Infinity ? '∞' : String(n));
@@ -822,6 +841,7 @@ $('#gcStage').addEventListener('click', () => {
  * 絵は練習を始めるときに1回だけ作り、表情は CSS のクラスで切り替える（次の問題を待たせない） */
 const BUDDY_OK = ['いいね！', 'ガオ！', 'せいかい！', 'その調子！', 'ばっちり！', 'やったー！', 'ガオガオ！'];
 const BUDDY_NG = ['おしい！', 'どんまい！', 'つぎ、いこ！', 'だいじょうぶ！', 'ゆっくりでいいよ'];
+const BUDDY_STAGE = ['だいじょうぶ、つづけて！', 'そのまま、つぎの音へ！', 'いい音だよ！', 'ゆっくりでいいよ'];
 let buddyT = 0, bubbleT = 0;
 /* IMP.の曲名が入ったひとことは、同じ曲が続かないようにする */
 let lastSong = null;
@@ -1578,13 +1598,14 @@ async function startSession(over = {}) {
     cfg, mode, recMode: cfg.mode === 'voice' ? 'voice' : mode, voice: useVoice, voiceFails: 0, midi: useMidi, mic: useMic, black,
     pool, layout, view: ranges ? viewFor(layout, ranges) : null,
     history: [], answers: [], done: 0, combo: 0, q: null, startT: 0, locked: true, timer: null,
-    weak: !!over.weak, token: 0, replays: 0, ta: over.ta || null, over,
+    weak: !!over.weak, token: 0, replays: 0, ta: over.ta || null, rc: over.rc || null, program: over.program || null, over,
   };
   session.keyRange = settings.keyRange !== 'octave' ? K.rangeOfPool(pool) : null;
   const avg = list => (list.length ? Math.round(list.reduce((s, p) => s + T.midiOf(p.note), 0) / list.length) : null);
   session.clefMid = { all: avg(pool), treble: avg(pool.filter(p => p.clef === 'treble')), bass: avg(pool.filter(p => p.clef === 'bass')) };
   buildKeys(black, session.keyRange);
   show('play');
+  $('#rcStrip').hidden = !session.rc;
   buddyInit();
   $('#staff').classList.toggle('hidden', mode === 'hear');
   $('#listen').classList.toggle('hidden', mode !== 'hear');
@@ -1656,7 +1677,9 @@ function nextQuestion() {
   const done = session.done;
   if (total && done >= total) return finishSession();
   const stats = Q.noteStats(answers);
-  const q = Q.makeQuestion(session.pool, session.cfg, { stats, history: session.history, weak: session.weak });
+  const next = session.program && session.program.questions[done];
+  const q = next ? { ...next, parts: next.parts.map(p => ({ ...p })) } : Q.makeQuestion(session.pool, session.cfg, { stats, history: session.history, weak: session.weak });
+  if (next) paintRcStrip(next.section);
   q.idx = 0;
   q.id = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
   session.q = q;
@@ -1701,6 +1724,16 @@ function nextQuestion() {
     // 描画が画面に出てから時間を計る
     requestAnimationFrame(() => requestAnimationFrame(begin));
   }
+}
+
+/* 発表会：いま、どの曲を弾いているか */
+function paintRcStrip(i) {
+  const sec = session.program.sections[i], el = $('#rcStrip');
+  el.classList.toggle('m', session.program.kind === 'm');
+  el.innerHTML = '<span></span><span></span>';
+  el.firstChild.textContent = sec.name || '週の発表会';
+  el.lastChild.textContent = sec.title;
+  if (session.rcSection !== i) { if (i) buddySay(`つぎは「${sec.title}」！`); session.rcSection = i; }
 }
 
 function resetKeys() {
@@ -1778,13 +1811,14 @@ function baseRecord(part, pc, ok, input) {
   const rec = {
     id: S.newAnswerId(), t: Date.now(), d: S.localDate(), m: session.recMode, l: session.mode === 'hear' ? 'none' : session.layout,
     c: part.clef, n: T.toId(part.note), a: wl === null ? -1 : wl, ok, ms: Math.round(performance.now() - session.startT), i: input,
-    lv: session.weak ? 'weak' : session.cfg.level,
+    lv: session.rc ? 'stage' : session.weak ? 'weak' : session.cfg.level,
   };
   if (pc >= 0) rec.ap = pc;
   if (session.q.ks && session.q.ks !== 'C') rec.ks = session.q.ks;
   if (part.shown) rec.sh = part.shown;
   if (session.q.type) { rec.qt = session.q.type === 'melody' ? 'mel' : 'chd'; rec.qg = session.q.id; }
   else if (session.q.parts.length > 1) rec.du = 1;
+  if (session.rc) rec.rc = session.rc.key;
   if (session.ta) { rec.ta = session.ta.id; rec.tk = session.ta.tk; }
   return rec;
 }
@@ -1980,7 +2014,8 @@ function answer(pc, input, extra = {}) {
     $('#comboText').textContent = '';
     let say = Math.random() < 0.4 ? (songLine('p_ng') || pick(BUDDY_NG)) : pick(BUDDY_NG);
     if (session.misses === 2) say = songLine('miss') || say;
-    buddyReact(false, say);
+    if (session.rc) buddySay(pick(BUDDY_STAGE));   // 発表会では、しょんぼりしない
+    else buddyReact(false, say);
     if (session.keyRange) {
       if (extra.pressed != null) keyMidiEls(extra.pressed).forEach(k => k.classList.add('ng'));
       const t = T.midiOf(part.note);
@@ -2075,6 +2110,10 @@ function finishSession() {
   pianoMic.stop();
   piano.recording = false;
   voice.stop();
+  if (session.rc && session.done >= session.cfg.count) {   // 発表会を、さいごまで弾いた
+    session.locked = true;
+    return recitals.finish(new Set(session.answers.map(a => a.id)));
+  }
   const s = Q.summarize(session.answers);
   $('#resRate').textContent = Math.round(s.rate * 100);
   $('#resCorrect').textContent = `${s.correct}/${s.answered}`;
@@ -2100,6 +2139,7 @@ function finishSession() {
     if (isNew && prev) msg = `自己ベストを${s.correct - prev.correct}問更新！ ` + msg;
     session.taInfo = { isNew, best: prev ? prev.correct : null };
   }
+  if (session.rc) { $('#resLabel').textContent = '発表会は、ここでひと休み。'; msg = recitals.leftText(); }
   gcResult(s, session.taInfo);
   $('#resMsg').textContent = msg;
   if (ta) $('#recoRes').hidden = true; else renderReco($('#recoRes'), false);
@@ -2125,7 +2165,7 @@ $('#btnQuit').addEventListener('click', () => {
   if (session.answers.some(a => a.v !== 'fail')) finishSession();
   else { session = null; renderHome(); show('home'); }
 });
-$('#btnAgain').addEventListener('click', () => (session && session.ta ? startTimeAttack() : startSession()));
+$('#btnAgain').addEventListener('click', () => (session && session.ta ? startTimeAttack() : session && session.rc ? recitals.restart() : startSession()));
 $('#btnHome').addEventListener('click', () => { renderHome(); show('home'); });
 $('#btnRetryMiss').addEventListener('click', () => {
   const misses = session && session.lastMisses;
@@ -2154,7 +2194,7 @@ document.addEventListener('keydown', e => {
   const playing = $('#play').classList.contains('on');
   if (e.key === 'Escape') {
     if (openSheets().length) { closeSheets(); return; }
-    if (playing) $('#btnQuit').click(); else goBack();
+    if (playing) $('#btnQuit').click(); else if (screen === 'rcStage') show('home'); else goBack();
     return;
   }
   if (!playing) return;
