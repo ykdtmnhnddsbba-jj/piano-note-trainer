@@ -129,7 +129,7 @@ export function programOf(answers, key, { fallback = [], upTo = '' } = {}) {
   else {
     const easy = list.filter(p => p.fam), hard = list.filter(p => focus.has(p.key));
     sections.push({ name: '第1部 なじみの音', title: titles[0], questions: run(easy.length >= 4 ? easy : list, 6, new Set()).map(single) });
-    sections.push({ name: '第2部 この月にむきあった音', title: titles[1], questions: run(hard.length >= 4 ? hard : list, 6, focus).map(single) });
+    sections.push({ name: '第2部 がんばった音', title: titles[1], questions: run(hard.length >= 4 ? hard : list, 6, focus).map(single) });
     const h = hands(list, 8), four = h.length === 2 ? h.map(([l]) => l) : [h[0][0], h[0][0]];
     sections.push({ name: '第3部 フィナーレ', title: titles[2], questions: four.map(l => phrase(tune(l, 4, rng, focus))) });
   }

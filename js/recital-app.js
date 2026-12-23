@@ -96,8 +96,8 @@ export function createRecitals(deps) {
     const el = $('#rcHome'); if (!el) return;
     const w = stateOf('w'), m = stateOf('m'), open = [w, m].filter(x => x.st === 'open' && !deps.dev()), n = Object.keys(saved()).length;
     const next = [w, m].map(x => (x.st === 'rest' ? x.e.from : null)).filter(Boolean).sort()[0];
-    const title = open.length ? `${open.map(x => (x.e.kind === 'w' ? '週の発表会' : x.e.name)).join('と、')}が開いています` : '発表会';
-    const sub = open.length ? `${R.dayLabel(open.map(x => x.e.to).sort()[0])}まで・がちゃんがステージで待っています` : [n ? `賞状 ${n}枚` : '', next ? `つぎは${R.dayLabel(next)}から` : ''].filter(Boolean).join('・');
+    const title = open.length ? '発表会が開いています' : '発表会';
+    const sub = open.length ? open.map(x => `${x.e.kind === 'w' ? '週の会' : `${x.e.month}月の会`}は${x.e.to.slice(5).split('-').map(Number).join('/')}まで`).join('、') : [n ? `賞状 ${n}枚` : '', next ? `つぎは${R.dayLabel(next)}から` : ''].filter(Boolean).join('・');
     el.innerHTML = `${img('m-' + p2((open[0] || w).e.month))}<span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">›</i>`;
     el.classList.toggle('now', !!open.length);
     const g = $('#gachan'); if (g && g.parentNode) g.parentNode.insertBefore(el, open.length ? g : g.nextSibling);
