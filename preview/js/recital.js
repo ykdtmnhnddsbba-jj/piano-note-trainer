@@ -9,9 +9,9 @@
  * - 弾いた問題は、ふだんの練習の記録に1回だけ入る（lv='stage', rc=会の名前）。発表会のごほうびは、通帳の a:rc:会の名前 の1行
  * - 記録 settings.recitals = { 会の名前: {…} }。会の名前は 'w:月曜の日付' か 'm:YYYY-MM' で、公開したら変えない。
  *   同期はどちらの端末の分も残し、同じ会を2台で弾いたら先の方。ごほうびも、通帳の行の名前が同じなので1回 */
-import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=085619';
-import { addDays, weekStart, weekLabel } from './letter.js?v=085619';
-import { decorate, fixBarAccidentals } from './quiz.js?v=085619';
+import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=085807';
+import { addDays, weekStart, weekLabel } from './letter.js?v=085807';
+import { decorate, fixBarAccidentals } from './quiz.js?v=085807';
 
 export const REWARD = { w: 50, m: 150 };
 export const WEEK_NOTES = 10;
@@ -129,7 +129,7 @@ export function programOf(answers, key, { fallback = [], upTo = '' } = {}) {
   else {
     const easy = list.filter(p => p.fam), hard = list.filter(p => focus.has(p.key));
     sections.push({ name: '第1部 なじみの音', title: titles[0], questions: run(easy.length >= 4 ? easy : list, 6, new Set()).map(single) });
-    sections.push({ name: '第2部 この月にむきあった音', title: titles[1], questions: run(hard.length >= 4 ? hard : list, 6, focus).map(single) });
+    sections.push({ name: '第2部 がんばった音', title: titles[1], questions: run(hard.length >= 4 ? hard : list, 6, focus).map(single) });
     const h = hands(list, 8), four = h.length === 2 ? h.map(([l]) => l) : [h[0][0], h[0][0]];
     sections.push({ name: '第3部 フィナーレ', title: titles[2], questions: four.map(l => phrase(tune(l, 4, rng, focus))) });
   }

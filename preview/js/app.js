@@ -1,27 +1,27 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=085619';
-import * as Q from './quiz.js?v=085619';
-import * as S from './store.js?v=085619';
-import { renderQuestion, viewFor } from './staff.js?v=085619';
-import { VoiceAnswer, speechSupported } from './speech.js?v=085619';
-import * as ST from './stats.js?v=085619';
-import { DriveSync, trimRead } from './sync.js?v=085619';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=085619';
-import * as G from './gachan.js?v=085619';
-import * as SH from './shop.js?v=085619';
-import { createTrophies } from './trophy-app.js?v=085619';
-import { createRecitals } from './recital-app.js?v=085619';
-import * as GD from './garden.js?v=085619';
-import * as RM from './room.js?v=085619';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=085619';
-import * as FX from './sparkle.js?v=085619';
-import * as PF from './profile.js?v=085619';
-import * as LT from './letter.js?v=085619';
-import * as QU from './quest.js?v=085619';
-import { LINES, songOf } from './gachan-lines.js?v=085619';
-import * as K from './keyboard.js?v=085619';
-import { PianoMic, micSupported } from './mic.js?v=085619';
-import { Piano } from './audio.js?v=085619';
+import * as T from './theory.js?v=085807';
+import * as Q from './quiz.js?v=085807';
+import * as S from './store.js?v=085807';
+import { renderQuestion, viewFor } from './staff.js?v=085807';
+import { VoiceAnswer, speechSupported } from './speech.js?v=085807';
+import * as ST from './stats.js?v=085807';
+import { DriveSync, trimRead } from './sync.js?v=085807';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=085807';
+import * as G from './gachan.js?v=085807';
+import * as SH from './shop.js?v=085807';
+import { createTrophies } from './trophy-app.js?v=085807';
+import { createRecitals } from './recital-app.js?v=085807';
+import * as GD from './garden.js?v=085807';
+import * as RM from './room.js?v=085807';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=085807';
+import * as FX from './sparkle.js?v=085807';
+import * as PF from './profile.js?v=085807';
+import * as LT from './letter.js?v=085807';
+import * as QU from './quest.js?v=085807';
+import { LINES, songOf } from './gachan-lines.js?v=085807';
+import * as K from './keyboard.js?v=085807';
+import { PianoMic, micSupported } from './mic.js?v=085807';
+import { Piano } from './audio.js?v=085807';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -47,7 +47,7 @@ const drive = new DriveSync({
     const themeChanged = s2.theme !== settings.theme;
     settings = s2;
     answers = a2;
-    try { localStorage.setItem('pntx_settings_v1', JSON.stringify(settings)); } catch (e) {}
+    try { localStorage.setItem(window.__pre+'settings_v1', JSON.stringify(settings)); } catch (e) {}
     S.saveAnswers(answers);
     piano.setVolume(settings.volume);
     if (themeChanged) applyTheme();
@@ -292,7 +292,7 @@ function renderHome() {
 }
 
 /* ---------------- がちゃん ---------------- */
-const K_GC_RECENT = 'pntx_gc_recent_v1';
+const K_GC_RECENT = window.__pre+'gc_recent_v1';
 function gcRecent() { try { return JSON.parse(localStorage.getItem(K_GC_RECENT)) || []; } catch { return []; } }
 function gcRemember(line) {
   if (!line) return;
@@ -884,7 +884,7 @@ function buddySay(text) {
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /* ---------------- 難易度のおすすめ（提案だけ） ---------------- */
-const K_RECO = 'pntx_reco_dismiss_v1';
+const K_RECO = window.__pre+'reco_dismiss_v1';
 function recoDismissed() { try { return JSON.parse(localStorage.getItem(K_RECO)) || {}; } catch { return {}; } }
 function currentReco() {
   if (settings.level === 'custom') return null;

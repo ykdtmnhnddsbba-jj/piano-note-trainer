@@ -7,14 +7,14 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=085619';
-import { mergeTrophies } from './trophy.js?v=085619';
-import { mergeRecitals } from './recital.js?v=085619';
-import { mergeShop } from './shop.js?v=085619';
+import { mergeAnswers, exportObject } from './store.js?v=085807';
+import { mergeTrophies } from './trophy.js?v=085807';
+import { mergeRecitals } from './recital.js?v=085807';
+import { mergeShop } from './shop.js?v=085807';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
-const K_DRIVE = 'pntx_drive_v1';
+const K_DRIVE = window.__pre+'drive_v1';
 
 function loadState() {
   try { return Object.assign({ linked: false, fileId: null, lastSync: '' }, JSON.parse(localStorage.getItem(K_DRIVE) || '{}')); } catch (e) { return { linked: false, fileId: null, lastSync: '' }; }
@@ -98,7 +98,7 @@ export class DriveSync {
   }
 
   justReturned() {
-    try { return sessionStorage.getItem('pntx_drive_connecting') === '1'; } catch (e) { return false; }
+    try { return sessionStorage.getItem(window.__pre+'drive_connecting') === '1'; } catch (e) { return false; }
   }
 
   /* 「Googleドライブと同期」ボタン */
@@ -107,7 +107,7 @@ export class DriveSync {
     if (this.busy) return false;
     if (await this.GA.ensure(true)) return this.sync(true);   // 画面を動かさずに取り直せたら、そのまま同期
     if (navigator.onLine === false) throw new Error('いまは通信できません。記録はこの端末に残り、つながったら自動で同期します');
-    try { sessionStorage.setItem('pntx_drive_connecting', '1'); } catch (e) {}
+    try { sessionStorage.setItem(window.__pre+'drive_connecting', '1'); } catch (e) {}
     this.st.linked = true; saveState(this.st);
     return this.GA.redirect('');
   }
@@ -141,7 +141,7 @@ export class DriveSync {
       this.st.linked = true;
       this.st.lastSync = new Date().toISOString();
       saveState(this.st);
-      try { sessionStorage.removeItem('pntx_drive_connecting'); } catch (e) {}
+      try { sessionStorage.removeItem(window.__pre+'drive_connecting'); } catch (e) {}
       this.set('ok');
       return true;
     } catch (e) {

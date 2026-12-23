@@ -63,7 +63,7 @@
 .rc-gain { text-align: center; margin: 14px 0 0; font-weight: 800; } .rc-gain b { font-size: 1.4rem; color: var(--accent); margin-left: .3em; }
 
 /* ホームの入口 */
-.rc-home { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius); border: var(--card-border); background: var(--card); color: var(--ink); font: inherit; text-align: left; box-shadow: var(--shadow); }
+.rc-home { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0; padding: 10px 14px; border-radius: var(--radius); border: var(--card-border); background: var(--card); color: var(--ink); font: inherit; text-align: left; box-shadow: var(--shadow); }
 .rc-home img { width: 42px; height: 42px; flex: none; } .rc-home span { flex: 1; min-width: 0; } .rc-home b { display: block; font-weight: 900; font-size: .98rem; line-height: 1.4; } .rc-home small { display: block; font-size: .76rem; color: var(--ink-soft); line-height: 1.5; } .rc-home i { font-style: normal; font-size: 1.5rem; color: var(--ink-soft); }
 .rc-home.now { border: 2px solid var(--accent); }
 /* 弾いている時の、上の幕 */

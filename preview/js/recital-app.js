@@ -1,8 +1,8 @@
 /* 発表会の画面を動かす：発表会のページ（2つのステージとアルバム）、ステージ（開演・拍手）、賞状。
  * きまりと計算は recital.js。弾くところは app.js のふだんの練習の画面を使う（startSession に program を渡す） */
-import * as R from './recital.js?v=085619';
-import { REC_V } from './recital-data.js?v=085619';
-import { grant } from './notes.js?v=085619';
+import * as R from './recital.js?v=085807';
+import { REC_V } from './recital-data.js?v=085807';
+import { grant } from './notes.js?v=085807';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const src = n => `img/recital/${n}.webp?v=${REC_V}`;
@@ -96,8 +96,8 @@ export function createRecitals(deps) {
     const el = $('#rcHome'); if (!el) return;
     const w = stateOf('w'), m = stateOf('m'), open = [w, m].filter(x => x.st === 'open' && !deps.dev()), n = Object.keys(saved()).length;
     const next = [w, m].map(x => (x.st === 'rest' ? x.e.from : null)).filter(Boolean).sort()[0];
-    const title = open.length ? `${open.map(x => (x.e.kind === 'w' ? '週の発表会' : x.e.name)).join('と、')}が開いています` : '発表会';
-    const sub = open.length ? `${R.dayLabel(open.map(x => x.e.to).sort()[0])}まで・がちゃんがステージで待っています` : [n ? `賞状 ${n}枚` : '', next ? `つぎは${R.dayLabel(next)}から` : ''].filter(Boolean).join('・');
+    const title = open.length ? '発表会が開いています' : '発表会';
+    const sub = open.length ? open.map(x => `${x.e.kind === 'w' ? '週の会' : `${x.e.month}月の会`}は${x.e.to.slice(5).split('-').map(Number).join('/')}まで`).join('、') : [n ? `賞状 ${n}枚` : '', next ? `つぎは${R.dayLabel(next)}から` : ''].filter(Boolean).join('・');
     el.innerHTML = `${img('m-' + p2((open[0] || w).e.month))}<span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">›</i>`;
     el.classList.toggle('now', !!open.length);
     const g = $('#gachan'); if (g && g.parentNode) g.parentNode.insertBefore(el, open.length ? g : g.nextSibling);

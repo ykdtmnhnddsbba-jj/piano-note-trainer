@@ -5,9 +5,9 @@
  * 同じ github.io の他のサイトと localStorage を共有するため、キーには必ず pnt_ を付ける。
  */
 
-const K_ANS = 'pntx_answers_v1';
-const K_SET = 'pntx_settings_v1';
-const K_DEV = 'pntx_device';
+const K_ANS = window.__pre+'answers_v1';
+const K_SET = window.__pre+'settings_v1';
+const K_DEV = window.__pre+'device';
 
 export const DEFAULT_SETTINGS = {
   theme: 'night',          // night | retro | pop | imp

@@ -3,8 +3,8 @@
 <head><base href="../"><meta name="robots" content="noindex"><script>
 addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno},'*')});addEventListener('unhandledrejection',function(e){parent.postMessage({log:'拒否: '+(e.reason&&e.reason.stack||e.reason)},'*')});
 (function(){var q=new URLSearchParams(location.search),go=(q.get('go')||'').split(','),RD=Date,now=q.get('now');
- if(now){var off=RD.parse(now+'T13:00:00+09:00')-RD.now();var ND=function(a,b,c,d,e,f,g){return arguments.length===0?new RD(RD.now()+off):arguments.length===1?new RD(a):new RD(a,b,c||1,d||0,e||0,f||0,g||0)};ND.now=function(){return RD.now()+off};ND.parse=RD.parse;ND.UTC=RD.UTC;ND.prototype=RD.prototype;window.Date=ND}
- var pre='pntx_'; Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>localStorage.removeItem(k));
+ if(now){var off=RD.parse(now+'T13:00:00+09:00')-RD.now();var ND=function(a,b,c,d,e,f,g){return arguments.length===0?new RD(RD.now()+off):arguments.length===1?new RD(a):new RD(a,b,c===undefined?1:c,d||0,e||0,f||0,g||0)};ND.now=function(){return RD.now()+off};ND.parse=RD.parse;ND.UTC=RD.UTC;ND.prototype=RD.prototype;window.Date=ND}
+ var pre=window.__pre='pntx'+(q.get('k')||'')+'_'; Object.keys(localStorage).filter(k=>k.startsWith(pre)).forEach(k=>localStorage.removeItem(k));
  var A=[],V=[],r=7,R=function(){r=r*16807%2147483647;return r/2147483647},N=['D4','E4','F4','G4','A4','B4','C5','D5','E5','F5','G5'],B=['A2','B2','C3','D3','E3','F3'],p=x=>String(x).padStart(2,'0'),u=q.get('u')||'normal',ds=x=>x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate());
  if(u!=='new'){ for(var i=45;i>=1;i--){ if(R()<.3||(u==='few'&&i<14&&i!==3))continue; var t0=new Date(); t0.setDate(t0.getDate()-i); t0.setHours(7+Math.floor(R()*14),5,0,0); var d=ds(t0); V.push(d);
    var n=u==='few'&&i===3?6:12+Math.floor(R()*35),bass=R()<.35; for(var k=0;k<n;k++){ var L=bass?B:N,j=Math.floor(R()*L.length); A.push({id:(t0.getTime()+k*5000).toString(36)+'-aaaaaa-'+k,t:t0.getTime()+k*5000,d:d,m:'see',l:'single',c:bass?'bass':'treble',n:L[j],a:0,ok:R()<(j>7?.95-i*.013:.97-i*.004),ms:900+i*25+R()*1500,i:'tap',lv:'beginner'}) } } }
@@ -39,14 +39,14 @@ addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.mes
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="preview/css/style.css?v=085619">
-<link rel="stylesheet" href="preview/css/trophy.css?v=085619">
-<link rel="stylesheet" href="preview/css/recital.css?v=085619">
+<link rel="stylesheet" href="preview/css/style.css?v=085807">
+<link rel="stylesheet" href="preview/css/trophy.css?v=085807">
+<link rel="stylesheet" href="preview/css/recital.css?v=085807">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="preview/js/app.js?v=085619"></script>
+<script type="module" src="preview/js/app.js?v=085807"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
