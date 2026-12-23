@@ -176,7 +176,7 @@ export function growthOf(answers, key, perfIds = new Set(), { style = 'solfege',
   // 同じ音どうしで、読む速さをくらべる
   const a = group(cur), b = group(prev), x = [], y = [];
   for (const [k, l] of a) { const o = timed(b.get(k) || []), c = timed(l); if (o.length >= 2 && c.length >= 2) { x.push(mean(o)); y.push(mean(c)); } }
-  if (x.length >= 3 && mean(x) - mean(y) >= 100 && sec(mean(x)) !== sec(mean(y))) out.push(`1つの音を読む時間 ${sec(mean(x))}秒 → ${sec(mean(y))}秒`);
+  if (x.length >= 3 && mean(x) - mean(y) >= 100 && sec(mean(x)) !== sec(mean(y))) out.push(`1音を読む時間 ${sec(mean(x))}秒 → ${sec(mean(y))}秒`);
   if (cur.length >= 20 && prev.length >= 20 && pct(rate(cur)) - pct(rate(prev)) >= 2) out.push(`ぜんぶの正解率 ${pct(rate(prev))}% → ${pct(rate(cur))}%`);
   const knew = new Set(old.filter(q => q.ok).map(q => q.c + ':' + q.n)), fresh = [...a].filter(([k, l]) => !knew.has(k) && l.some(q => q.ok));
   if (fresh.length) out.push(fresh.length === 1 ? `${N(fresh[0][0])}が、はじめて読めた` : `はじめて読めた音が ${fresh.length}つ`);
