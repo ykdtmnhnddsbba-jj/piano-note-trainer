@@ -55,13 +55,13 @@ test('のびた所は必ず1つ以上。まちがいばかりでも、責める�
   for (const base of cases) for (const k of ['w:2026-12-21', 'm:2026-12']) {
     const perf = many('2026-12-26', TREBLE, 10, () => false, { rc: k }), g = R.growthOf([...base, ...perf], k, new Set(perf.map(a => a.id)));
     assert.ok(g.length >= 1 && g.length <= 3);
-    for (const s of g) { assert.doesNotMatch(s, /下が|へった|だめ|残念|できなかった/); const m = /(\d+)% から (\d+)%/.exec(s); if (m) assert.ok(+m[2] > +m[1]); const q = /([\d.]+)秒 から ([\d.]+)秒/.exec(s); if (q) assert.ok(+q[2] < +q[1]); }
+    for (const s of g) { assert.doesNotMatch(s, /下が|へった|だめ|残念|できなかった/); const m = /(\d+)% → (\d+)%/.exec(s); if (m) assert.ok(+m[2] > +m[1]); const q = /([\d.]+)秒 → ([\d.]+)秒/.exec(s); if (q) assert.ok(+q[2] < +q[1]); }
   }
 });
 test('のびた音・速さ・はじめて読めた音を見つける', () => {
   const a = [...many('2026-12-16', TREBLE, 40, i => i % 8 !== 0, { ms: 3000 }), ...many('2026-12-22', TREBLE, 40, () => true, { ms: 2000 }), add('2026-12-23', 'E5')];
   const g = R.growthOf(a, 'w:2026-12-21', new Set(), { max: 9 });
-  assert.match(g[0], /ト音のド4の正解率が 0% から 100% に/); assert.match(g[1], /3\.0秒 から 2\.0秒/); assert.ok(g.some(s => /はじめて読めた音が 2つ/.test(s)));
+  assert.match(g[0], /ト音のド4の正解率 0% → 100%/); assert.match(g[1], /3\.0秒 → 2\.0秒/); assert.ok(g.some(s => /はじめて読めた音が 2つ/.test(s)));
 });
 test('まとめの数字：その月だけを数え、本番の分は入れない。ふえた分だけ up に', () => {
   const a = [...many('2026-11-20', ['C4', 'D4'], 10), ...many('2026-12-02', TREBLE, 40), ...many('2026-12-03', TREBLE, 8, () => false)], perf = many('2027-01-02', TREBLE, 20);

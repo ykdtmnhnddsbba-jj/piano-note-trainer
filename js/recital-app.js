@@ -20,7 +20,7 @@ export function stageHtml({ kind, month, figure, state = 'closed' }) {
 /* 賞状（月）と記念カード（週）。文字の大きさは紙のはばに合わせてのびちぢみする（css の cqw） */
 export function certHtml(key, rec, { figure, name = '' }) {
   const e = R.eventOf(key), d = rec.d || e.from, date = `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日`;
-  const gain = `<ul class="ct-gain">${(rec.gain || []).slice(0, 3).map(g => `<li>${esc(g)}</li>`).join('')}</ul>`, titles = (rec.title || []).map(t => `「${esc(t)}」`).join('');
+  const gain = `<ul class="ct-gain">${(rec.gain || []).slice(0, 3).map(g => `<li>${esc(g)}</li>`).join('')}</ul>`, titles = (rec.title || []).map(t => `<b>「${esc(t)}」</b>`).join('');
   if (e.kind === 'w') return `<div class="ct ct-w" style="background-image:url(${src('card-w')})">${img('m-' + p2(e.month), 'ct-motif')}
     <span class="ct-fig">${figure}</span><div class="ct-main"><p class="ct-term">${e.term}</p><h3>週の発表会</h3><p class="ct-piece">${titles}</p>${gain}<p class="ct-date">${date}</p></div>${img('stamp', 'ct-stamp')}</div>`;
   const s = rec.sum || {}, num = (v, u, l, up = '') => `<div><b class="num">${v}</b><span>${u}</span>${up}<small>${l}</small></div>`;
@@ -48,7 +48,7 @@ export function applause(ctx, out, dur = 3.4) {
   return s;
 }
 
-const SAMPLE = [['e', 'ト音のファ5の正解率が 42% から 88% に'], ['s', '1つの音を読む時間が 2.8秒 から 2.1秒 に'], ['n', 'はじめて読めた音が 6つ']];
+const SAMPLE = [['e', 'ト音のファ5の正解率 42% → 88%'], ['s', '1つの音を読む時間 2.8秒 → 2.1秒'], ['n', 'はじめて読めた音が 6つ']];
 const sampleRec = (key, i) => ({ d: R.eventOf(key).from, t: 1, title: R.titlesOf(key), seq: 'E4 G4 F4 A4 G4 E4 D4 F4 E4 C4', n: 20, ok: 18, gain: SAMPLE.map(s => s[1]).slice(0, key[0] === 'w' ? 2 : 3), sum: { days: 14 + i, total: 412 + i * 23, rate: 91, ms: 2100, read: 21 + i, up: 5 } });
 
 /* deps:
@@ -141,9 +141,8 @@ export function createRecitals(deps) {
     render();
     cert = { key, rec: mode ? null : saved()[key] || rec, gain, fresh: true };
     enter(e, 'open');
-    const say = mode === 'rehearse' ? ['リハーサル、ばっちり！', `<p>${esc(rec.gain[0])}なったよ。</p><p class="hint">本番は${R.dayLabel(e.from)}から。いつもの練習1回分として記録しました。</p>`]
-      : mode === 'encore' ? ['アンコール、ありがとう！', '<p class="hint">賞状は、はじめに弾いた時のままです。</p>'] : ['ブラボー！', `<p>${program.titles.length > 1 ? '3曲とも' : esc(program.titles[0]) + 'を'}、さいごまで弾ききったね。</p>`];
-    if (mode === 'rehearse') say[1] = `<p>のびた所：${esc(rec.gain[0])}</p><p class="hint">本番は${R.dayLabel(e.from)}から。いまの分は、いつもの練習として記録しました。</p>`;
+    const say = mode === 'rehearse' ? ['リハーサル、ばっちり！', `<p>のびた所：${esc(rec.gain[0])}</p><p class="hint">本番は${R.dayLabel(e.from)}から。いまの分は、いつもの練習として記録しました。</p>`]
+      : mode === 'encore' ? ['アンコール、ありがとう！', '<p class="hint">賞状は、はじめに弾いた時のままです。</p>'] : ['ブラボー！', `<p>${program.titles.length > 1 ? '3曲とも、' : `「${esc(program.titles[0])}」を`}さいごまで弾ききったね。</p>`];
     caption(say[0], say[1], (mode === 'rehearse' ? '<button class="btn-primary" data-rc="page">発表会のページへ</button>' : `<button class="btn-primary" data-rc="${mode ? 'page' : 'getcert'}">${mode ? '発表会のページへ' : '賞状をうけとる'}</button>`));
     face('happy'); act('hop');
     $('#rcScene .rs').classList.add('cheer');

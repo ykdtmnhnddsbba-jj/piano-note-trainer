@@ -1,7 +1,7 @@
 """発表会の絵（ステージ・幕・客席・月ごとの飾りと賞状）。画材は soft.py、花などの部品は items.py / room.py
 python3 stage.py [名前…] → img/recital/ と js/recital-data.js（絵の版）
 ステージは よこ1000×たて1200。うしろから順に重ねる：back-小/大（かべ・ゆか・ピアノ）→ deco-月（花づなと手前の飾り）→（がちゃん）→ curtain-小/大（左の幕。右は裏返して使う）→ front-小/大（わくと上の幕、舞台のはし）→ seats-小/大（客席）
-賞状は よこ900×たて1200（cert-01〜12 が月、card-w が週のカード 900×620）。文字は画面の側（js/recital-ui.js）で重ねる"""
+賞状は よこ900×たて1300（cert-01〜12 が月、card-w が週のカード 900×620）。文字は画面の側（js/recital-ui.js）で重ねる"""
 import math
 import os
 import sys
@@ -20,7 +20,7 @@ from room_shell import boards
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DST = os.path.join(ROOT, 'img', 'recital')
 W, H, FY, EDGE = 1000, 1200, 800, 1046
-GOLD = '#f3cf85'
+GOLD = '#f3cf85'; CH = 1300
 rad = math.radians
 
 
@@ -287,9 +287,8 @@ def cluster(A, m, x, y, s, n, seed=0):
 
 
 def cert(m):
-    A = paper(900, 1200, RIBBON[m], 260 + m)
-    swirl(A, 792, 108, -1, 1, GOLD); swirl(A, 108, 1092, 1, -1, GOLD)
-    cluster(A, m, 82, 84, (1, 1), 6); cluster(A, m, 818, 1116, (-1, -1), 6, 1)
+    A = paper(900, CH, RIBBON[m], 260 + m); swirl(A, 792, 108, -1, 1, GOLD)
+    cluster(A, m, 82, 84, (1, 1), 6); cluster(A, m, 818, CH - 84, (-1, -1), 6, 1)
     # 上のリボンの紋
     x, y = 450, 74; c = RIBBON[m]
     for s in (-1, 1): A.fill(path([(x + s * 12, y + 30, 1), (x + s * 34, y + 96, 1), (x + s * 50, y + 80, 1), (x + s * 74, y + 82, 1), (x + s * 40, y + 14, 1)]), c=c, lw=2.3)
@@ -299,7 +298,8 @@ def cert(m):
 
 
 def card_w():
-    A = paper(900, 620, '#f4b0a6', 281); swirl(A, 108, 108, 1, 1, GOLD); swirl(A, 792, 108, -1, 1, GOLD); swirl(A, 108, 512, 1, -1, GOLD); swirl(A, 792, 512, -1, -1, GOLD)
+    A = paper(900, 620, '#f4b0a6', 281); A.flat(ell(208, 330, 122, 150), c='#fde3dc', soft=3); A.contour(ell(208, 330, 122, 150), mix(GOLD, '#b98a4e', .2), 1.8)
+    for x, y, s, c in ((108, 168, 1.15, BLUE), (312, 176, 1.0, YEL), (206, 128, .95, PINK)): note(A, x, y, s, c, 1.9)
     return A.image()
 
 
