@@ -1,4 +1,4 @@
-/* おみせ・きせかえ・もようがえの画面（#gcStatusOverlay のシート）
+/* おみせ・きせかえ・もようがえの画面（#gcStatusOverlay の画面）
  *
  * どの画面も同じ形：上に大きな絵（#gsStage。いつも見えている）、下に品の絵のカード（#gsBody）、いちばん下にボタン（#gsFoot）。
  *   おみせ   … 品をおすと、上の絵で試せる（服は着る、庭の物は置く、家は大きくなる）。試すだけでは、音符も持ち物も変わらない
@@ -58,7 +58,7 @@ export function fitThumbs(root) {
 /* ctx：settings() own() notes() wear() home() where()（いまいる部屋。'' なら庭） day() dev() save() changed() toast() bought(品) status() close() */
 export function createGachanUi(ctx) {
   const $ = s => document.querySelector(s);
-  const stage = $('#gsStage'), body = $('#gsBody'), foot = $('#gsFoot'), panel = stage.closest('.panel');
+  const stage = $('#gsStage'), body = $('#gsBody'), foot = $('#gsFoot'), panel = stage.closest('.gs-panel');
   let tab = 'shop';
   let place = GD.PLACES.garden, lastRoom = 'main', kind = '';   // place=いま飾っている場所、lastRoom=さいごに見ていた部屋、kind=もようがえのしぼりこみ
   // おみせ：cat=たな、sub=しぼりこみ、sel=えらんだ品、tryOn=試着中の服 {部位: 品 か ''}、at=えらんだ場所、ask=「交換する？」を出しているか
@@ -261,12 +261,13 @@ export function createGachanUi(ctx) {
   const nowState = () => (tab === 'wear' ? ctx.wear() : { garden: GD.PLACES.garden.of(ctx.settings(), ctx.own()), room: RM.roomOf(ctx.settings(), ctx.own()) });
   function undo() {
     if (!same(nowState(), before.view)) { Object.assign(ctx.settings(), clone(before.raw)); ctx.save(); }
+    before = null;
     ctx.close();
   }
 
   /* ---------- 描く ---------- */
   function render() {
-    if ($('#gcStatusOverlay').hidden) return;
+    if (!$('#gcStatusOverlay').classList.contains('on')) return;
     document.querySelectorAll('#gsTabs button').forEach(b => { b.classList.toggle('on', b.dataset.v === tab); b.setAttribute('aria-pressed', b.dataset.v === tab); });
     const bal = ctx.notes();
     $('#gsNotesNum').textContent = bal === Infinity ? '∞' : bal;
@@ -377,7 +378,7 @@ export function createGachanUi(ctx) {
       if (tab === 'garden' && !askUndo && !same(nowState(), before.view)) { askUndo = true; return; }
       undo(); return true;
     },
-    done() { ctx.close(); return true; },
+    done() { before = null; ctx.close(); return true; },
   };
   panel.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -387,5 +388,11 @@ export function createGachanUi(ctx) {
     if (!acts[b.dataset.act](b.dataset.id)) render();
   });
   $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
-  return { open: t => { tab = ''; go(t); }, render };
+  /* 「できた」を押さずに、下のメニューや「戻る」で出た時：変えた分はもう書いてあるので、残っていることを知らせる */
+  function leave() {
+    const changed = before && !same(nowState(), before.view);
+    before = null;
+    return !changed ? '' : tab === 'wear' ? '着がえは、そのまま残っています' : 'もようがえは、そのまま残っています';
+  }
+  return { open: t => { tab = ''; go(t); }, render, leave };
 }
