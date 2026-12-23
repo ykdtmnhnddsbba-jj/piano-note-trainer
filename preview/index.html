@@ -3,7 +3,7 @@
 <head><base href="../"><meta name="robots" content="noindex"><script>
 addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno},'*')});addEventListener('unhandledrejection',function(e){parent.postMessage({log:'拒否: '+(e.reason&&e.reason.stack||e.reason)},'*')});
 (function(){var q=new URLSearchParams(location.search),go=(q.get('go')||'').split(',');
- if(!q.has('keep')){ localStorage.clear&&Object.keys(localStorage).filter(k=>k.startsWith('pntx_')).forEach(k=>localStorage.setItem(k,k.includes('answers')?'[]':'{}'));
+ if(!q.has('keep')){ localStorage.clear&&Object.keys(localStorage).filter(k=>k.startsWith('pntx_')).forEach(k=>localStorage.removeItem(k));
   var A=[],V=[],r=7,R=function(){r=r*16807%2147483647;return r/2147483647},N=['D4','E4','F4','G4','A4','B4','C5','D5','E5','F5','G5'],B=['A2','B2','C3','D3','E3','F3'],p=x=>String(x).padStart(2,'0');
   if(q.get('u')!=='new'){ for(var i=45;i>=1;i--){ if(R()<.3)continue; var t0=new Date(); t0.setDate(t0.getDate()-i); t0.setHours(7+Math.floor(R()*14),5,0,0); var d=t0.getFullYear()+'-'+p(t0.getMonth()+1)+'-'+p(t0.getDate()); V.push(d);
     var n=12+Math.floor(R()*35),bass=R()<.35; for(var k=0;k<n;k++){ var L=bass?B:N; A.push({id:(t0.getTime()+k*5000).toString(36)+'-aaaaaa-'+k,t:t0.getTime()+k*5000,d:d,m:'see',l:'single',c:bass?'bass':'treble',n:L[Math.floor(R()*L.length)],a:0,ok:R()<.9,ms:900+R()*2500,i:'tap',lv:'beginner'}) } } }
@@ -31,13 +31,13 @@ addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.mes
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="preview/css/style.css?v=070903">
-<link rel="stylesheet" href="preview/css/trophy.css?v=070903">
+<link rel="stylesheet" href="preview/css/style.css?v=071030">
+<link rel="stylesheet" href="preview/css/trophy.css?v=071030">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="preview/js/app.js?v=070903"></script>
+<script type="module" src="preview/js/app.js?v=071030"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
