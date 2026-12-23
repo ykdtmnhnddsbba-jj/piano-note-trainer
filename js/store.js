@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS = {
   dailyLetterDay: '',   // 毎朝の手紙を届けた日
   own: {},                 // 買った物 { 品のID: 時刻 }（同期でどちらの端末の分も残す）
   vis: [],                 // アプリを開いた日（ログインボーナス。同期でどちらの端末の分も残す）
+  led: {},                 // 音符の通帳（もらった数・払った数をその時のまま。js/notes.js。同期でどちらの端末の分も残す）
   wear: null,              // がちゃんが身につけている物 { 場所: 品のID }（null なら、前の「そうび」から引きつぐ）
   garden: null,            // 庭に置いている物 { 置き場所: 品のID }（null なら、持っている物からおすすめに並べる）
   autoPlay: true,
@@ -68,6 +69,11 @@ export function loadSettings() {
 
 export function saveSettings(s) {
   s.updated_at = nowIso();
+  lsSet(K_SET, s);
+}
+
+/* 更新日時を変えずに保存する（音符の通帳を書き足したとき。ほかの端末で変えた設定に勝たないように） */
+export function keepSettings(s) {
   lsSet(K_SET, s);
 }
 

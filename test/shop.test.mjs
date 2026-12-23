@@ -26,7 +26,7 @@ test('音符：来た日・7日ごとのスタンプ・おつかい・レベル�
 test('買い物：音符がへる。たりない・持っている・季節外・売り物でない品は買えない', () => {
   const st = { vis: [], own: {} };
   const ans = many('2026-12-24', 60);   // 120 + 20 = 140
-  const bal = () => SH.notesNow(st, ans);
+  const bal = () => { SH.settleNotes(st, ans); return SH.notesNow(st); };
   assert.equal(bal(), 140);
   const day = '2026-06-01';
   assert.equal(SH.buy(st, 'crown', { balance: bal(), owned: SH.ownedSet(st), day }), '音符がたりません');
@@ -49,7 +49,9 @@ test('ログインボーナス：1日1回。7日目に+50。季節に来ると�
   const r7 = SH.visit(st, '2027-02-10');   // 間があいても7日目
   assert.equal(r7.stamp, 7); assert.equal(r7.notes, 60); assert.deepEqual(r7.gifts, []);
   assert.ok(SH.ownedSet(st).has('kagami') && SH.ownedSet(st).has('santa'));
-  assert.equal(SH.notesSpent({ ...st, own: { santa: 't' } }), 0, 'おくり物は音符を使わない');
+  const g = { ...st, own: { santa: 't' } };
+  SH.settleNotes(g, []);
+  assert.equal(SH.notesNow(g), 7 * 10 + 50, 'おくり物は音符を使わない');
 });
 
 test('季節：年をまたぐ季節も判定できる。お店には季節の物がその季節だけ出る', () => {
@@ -65,7 +67,8 @@ test('引きつぎ：前のレベルとおつかいで手に入れていた物�
   for (const id of ['bowtie', 'flowers', 'house', 'swing', 'sign', 'balloon']) assert.ok(l.includes(id), id);
   assert.ok(!l.includes('crown') && !l.includes('piano'));
   const st = { own: { bowtie: 't' } };
-  assert.equal(SH.notesSpent(st, l), 0);
+  SH.settleNotes(st, [], { legacy: l });
+  assert.equal(SH.notesNow(st, l), 0);
   assert.ok(SH.ownedSet(st, { legacy: l }).has('house'));
 });
 

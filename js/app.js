@@ -533,7 +533,7 @@ $('#btnArriveClose').addEventListener('click', hideArrive);
 
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'shop';
-/* ---------- 音符・持ち物（記録から計算する。shop.js） ---------- */
+/* ---------- 音符・持ち物（shop.js・notes.js） ---------- */
 let legacyCache = { n: -1, v: [] };
 /* 新しい仕組みにする前（SWITCH_DAY より前）の記録で、レベルとおつかいで手に入れていた物 */
 function legacyItems() {
@@ -545,8 +545,15 @@ function legacyItems() {
   return legacyCache.v;
 }
 function ownedNow() { return SH.ownedSet(settings, { legacy: legacyItems(), dev: devMode() }); }
-function notesOf(list) { return SH.notesNow(settings, list, { legacy: legacyItems(), questDays: QU.questDays(list).length, level: G.levelOf(gcExp(list)).level }); }
-function notesNow() { return devMode() ? Infinity : notesOf(answers); }
+/* この記録でもらえる音符（結果画面の「♪+いくつ」用） */
+function notesOf(list) { return SH.notesEarned(list, settings.vis || [], QU.questDays(list).length, G.levelOf(gcExp(list)).level); }
+/* 通帳にまだ書いていない分（練習・来た日・レベルなど）を書いて、残りを返す */
+function notesNow() {
+  if (devMode()) return Infinity;
+  const legacy = legacyItems();
+  if (SH.settleNotes(settings, answers, { legacy, level: realLevel().level, day: S.localDate(), questDone: (d, list) => QU.questProgress(d, list).complete })) S.keepSettings(settings);
+  return SH.notesNow(settings, legacy);
+}
 /* 前の「そうび」（gachanLook.equip）から、身につけている物を引きつぐ。きせかえで一度でも変えたら、そちらが勝つ */
 const OLD_EQUIP = { head: 'H', ears: 'H', neck: 'N', chest: 'B', back: 'C', face: 'E' };
 function wearNow() {
@@ -1986,6 +1993,7 @@ function finishSession() {
   session.locked = true;
   show('result');
   renderHome();
+  notesNow();   // きょうの分を通帳に書いてから送る
   drive.schedule();
 }
 

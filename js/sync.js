@@ -27,8 +27,8 @@ export function mergeSettings(local, remote) {
   // 読んだおたよりの週は、どちらの端末で読んだものも残す
   const read = [...new Set([...(local.letterRead || []), ...(remote.letterRead || [])])].sort().reverse().slice(0, 30);
   const extra = read.length ? { letterRead: read } : {};
-  // 買った物と、アプリを開いた日（ログインボーナス）は、どちらの端末の分も残す
-  if (local.own || remote.own || local.vis || remote.vis) Object.assign(extra, mergeShop(local, remote));
+  // 買った物と、アプリを開いた日（ログインボーナス）と、音符の通帳は、どちらの端末の分も残す
+  if (['own', 'vis', 'led'].some(k => local[k] || remote[k])) Object.assign(extra, mergeShop(local, remote));
   if ((remote.updated_at || '') > (local.updated_at || '')) {
     return Object.assign({}, local, remote, { custom: Object.assign({}, local.custom, remote.custom || {}) }, extra);
   }

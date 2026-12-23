@@ -1,15 +1,19 @@
 /* 音符（おかね）・ショップ・ログインボーナス・季節の品・がちゃんの庭のもようがえ
  *
- * 音符の数は保存しない。練習の記録・来た日・買った物から、毎回計算する（notesNow）。
+ * 音符は、もらった数と払った数を1行ずつ残し（settings.led。js/notes.js）、残りはその足し引き。
  * だから2台で同期しても、二重にもらったり消えたりしない。休んでもへらない。
- * もらい方や値段を変えると、今までの分も計算しなおしになる。
+ * もらい方や値段を変えても、前の分は変わらない。
  *
  * 設定（settings）に入るもの。どれも Google ドライブで同期される：
  *   own:    { 品のID: 買った時刻 }       … どちらかの端末で買った物は残す（足し合わせ）
  *   vis:    ['YYYY-MM-DD', …]             … アプリを開いた日（ログインボーナス）。足し合わせ
+ *   led:    { 行の名前: 音符 }            … 音符の通帳（notes.js）。行ごとに足し合わせ
  *   wear:   { 場所: 品のID }               … がちゃんが身につけている物（新しい方の設定が勝つ）
  *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
+
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230633';
+export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
  * 種類（身につける）: H=あたま E=め N=くび B=むね C=せなか G=手
@@ -53,30 +57,17 @@ export function inSeason(key, day) {
 /* お店にならぶ物（季節の物は、その季節だけ） */
 export const shopItems = day => ITEMS.filter(i => typeof i.price === 'number' && i.price > 0 && (!i.season || inSeason(i.season, day)));
 
-/* 音符のもらい方 */
-export const PAY = {
-  ok: 2,          // 正解1問
-  ng: 1,          // まちがえても、がんばった分
-  dayCap: 240,    // 1日に問題でもらえる上限
-  practiceDay: 20,// practiceMin 問以上練習した日
-  practiceMin: 10,
-  visit: 10,      // アプリを開いた日
-  stamp7: 50,     // 7日ごとのスタンプ（つづけてでなくてよい）
-  quest: 30,      // おつかいができた日
-  level: 30,      // がちゃんのレベルが1つ上がるごと（経験値も、むだにならない）
-};
-
-/* もらった音符（記録から計算） */
+/* この記録で、ぜんぶでいくつもらえるか（いまの決まりで）。結果画面の「♪+いくつ」に使う。残りは notesNow */
 export function notesEarned(answers, vis = [], questDays = 0, level = 1) {
   const perDay = new Map();
   for (const a of answers) {
     if (a.v === 'fail' || !a.d) continue;
-    const p = perDay.get(a.d) || { n: 0, pay: 0 };
-    p.n++; p.pay += a.ok ? PAY.ok : PAY.ng;
+    const p = perDay.get(a.d) || { n: 0, ok: 0 };
+    p.n++; if (a.ok) p.ok++;
     perDay.set(a.d, p);
   }
   let total = 0;
-  for (const p of perDay.values()) total += Math.min(PAY.dayCap, p.pay) + (p.n >= PAY.practiceMin ? PAY.practiceDay : 0);
+  for (const p of perDay.values()) total += dayPay(p, PAY);
   const days = new Set(vis).size;
   total += days * PAY.visit + Math.floor(days / 7) * PAY.stamp7;
   total += questDays * PAY.quest;
@@ -107,18 +98,19 @@ export function ownedSet(settings, { legacy = [], dev = false } = {}) {
   for (const id of Object.keys(settings.own || {})) if (ITEM[id]) s.add(id);
   return s;
 }
-export function notesSpent(settings, legacy = []) {
-  const free = new Set([...legacy, ...giftsOwned(settings.vis || [])]);
-  let n = 0;
-  for (const id of Object.keys(settings.own || {})) {
-    const it = ITEM[id];
-    if (it && typeof it.price === 'number' && !free.has(id)) n += it.price;
-  }
-  return n;
+/* 音符を使わずに持っている物（引きつぎと、季節のおくり物） */
+const freeSet = (settings, legacy) => new Set([...legacy, ...giftsOwned(settings.vis || [])]);
+/* 品の値段（通帳に書く数）。売り物でなければ null */
+const priceOf = id => (ITEM[id] && typeof ITEM[id].price === 'number' ? ITEM[id].price : null);
+/* 通帳（settings.led）に、まだ書いていない分を書き足す。書いたら true（そのあと保存する） */
+export function settleNotes(settings, answers, { legacy = [], level = 1, day = '', questDone } = {}) {
+  const free = freeSet(settings, legacy);
+  const led = settle(settings.led || {}, { answers, vis: settings.vis || [], own: settings.own || {}, level, day, questDone, priceOf: id => (free.has(id) ? 0 : priceOf(id)) });
+  if (led) settings.led = led;
+  return !!led;
 }
-export function notesNow(settings, answers, { legacy = [], questDays = 0, level = 1 } = {}) {
-  return notesEarned(answers, settings.vis || [], questDays, level) - notesSpent(settings, legacy);
-}
+/* いまの音符の残り。先に settleNotes を呼んでおく */
+export const notesNow = (settings, legacy = []) => balance(settings.led || {}, freeSet(settings, legacy));
 
 /* 買う。買えないときは理由を返す（settings はそのまま） */
 export function buy(settings, id, { balance, owned, day, now = new Date().toISOString() }) {
@@ -129,6 +121,7 @@ export function buy(settings, id, { balance, owned, day, now = new Date().toISOS
   if (it.season && !inSeason(it.season, day)) return 'いまは売っていません';
   if (balance < it.price) return '音符がたりません';
   settings.own = Object.assign({}, settings.own, { [id]: now });
+  settings.led = Object.assign({}, settings.led, { ['b:' + id]: it.price });
   return null;
 }
 
@@ -167,10 +160,10 @@ export function wearOf(settings, owned) {
   return w;
 }
 
-/* 同期：持ち物と来た日は、どちらの端末の物も残す */
+/* 同期：持ち物と来た日と音符の通帳は、どちらの端末の分も残す */
 export function mergeShop(a = {}, b = {}) {
   const own = Object.assign({}, b.own || {}, a.own || {});
   for (const [k, t] of Object.entries(b.own || {})) if (a.own && a.own[k] && t < a.own[k]) own[k] = t;
   const vis = [...new Set([...(a.vis || []), ...(b.vis || [])])].sort();
-  return { own, vis };
+  return { own, vis, led: mergeLedger(a.led || {}, b.led || {}) };
 }
