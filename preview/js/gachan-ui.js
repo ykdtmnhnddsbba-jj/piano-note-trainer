@@ -7,8 +7,8 @@
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=070647';
-import * as GD from './garden.js?v=070647';
+import * as SH from './shop.js?v=070903';
+import * as GD from './garden.js?v=070903';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
