@@ -2,9 +2,9 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=064953';
-import { GSIZE, GART_V } from './garden-data.js?v=064953';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=064953';
+import { ART } from './gachan-art-data.js?v=065131';
+import { GSIZE, GART_V } from './garden-data.js?v=065131';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=065131';
 
 const V = ART.v;
 const GV = GART_V;
@@ -65,7 +65,7 @@ export function gardenHtml({ garden = {}, wear = {}, home = 1, hour = 12, month 
     .map(sp => [SPOT_XY[sp][1], img(`gd-${sp}${fresh === sp ? ' fresh' : ''}`, itemSrc(garden[sp]), ITEM[garden[sp]] ? ITEM[garden[sp]].name : garden[sp], spotRect(sp, garden[sp]))])
     .concat([[HOME_XY[1], img(`gd-home${fresh === 'home' ? ' fresh' : ''}`, hm.src, HOMES[home - 1] ? HOMES[home - 1].name : 'おうち', [HOME_XY[0] - hm.w / 2, HOME_XY[1] - hm.h, hm.w])]])
     .sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
-  return `<div class="gd gd-${tod} gd-${season}${still ? ' gd-still' : ''}">
+  return `<div class="gd gd-${tod} gd-in-${season}${still ? ' gd-still' : ''}">
     <div class="gd-sky"></div>
     <img class="gd-clouds" src="img/garden-bg/clouds.webp?v=${GV}" alt="" draggable="false">
     <img class="gd-land" src="${landSrc(season)}" alt="" draggable="false">

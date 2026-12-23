@@ -7,8 +7,8 @@
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=064953';
-import * as GD from './garden.js?v=064953';
+import * as SH from './shop.js?v=065131';
+import * as GD from './garden.js?v=065131';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -77,7 +77,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     stage.innerHTML = html.replace(/decoding="async"/g, 'decoding="sync"');   // 服や物をかえたときに、絵がちらつかないように
   }
   const scene = o => `<div class="gs-scene">${place.html({ items: items(), wear: ctx.wear(), home: ctx.home(), hour: 12, month: month(), still: true, ...o })}</div>`;
-  const room = (wear, extra = '') => `<div class="gs-scene gs-room gd-${GD.seasonOf(month())}"><img class="gs-land" src="${GD.landSrc(GD.seasonOf(month()))}" alt="" draggable="false">${GD.figureHtml({ wear, cls: 'gs-big-fig', label: 'がちゃん' })}${extra}</div>`;
+  const room = (wear, extra = '') => `<div class="gs-scene gs-room"><img class="gs-land" src="${GD.landSrc(GD.seasonOf(month()))}" alt="" draggable="false">${GD.figureHtml({ wear, cls: 'gs-big-fig', label: 'がちゃん' })}${extra}</div>`;
   const card = (id, pic, name, note, { on = false, cls = '', act = 'pick' } = {}) =>
     `<button class="gs-card ${cls}" data-act="${act}" data-id="${id}" aria-pressed="${on}">${pic}<b>${esc(name)}</b><em>${note}</em></button>`;
   const chips = (list, cur, act) => `<div class="gs-chips" role="group">${list.map(([k, n]) => `<button data-act="${act}" data-id="${k}" aria-pressed="${k === cur}">${esc(n)}</button>`).join('')}</div>`;
@@ -259,11 +259,12 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
       ctx.save(); render(); ctx.bought(SH.HOMES[hn - 1]);
       return;
     }
-    // 試していた場所。あいていれば、買ってすぐそこに置く（ほかの物があるときは、勝手に入れかえない）
-    const sp = SH.isWear(it) ? '' : tryList(it.id)[at % tryList(it.id).length], free = sp && !items()[sp];
+    // 試していたとおりに、着る・その場所に置く
+    const sp = SH.isWear(it) ? '' : tryList(it.id)[at % tryList(it.id).length];
     const err = SH.buy(st, it.id, { balance: ctx.notes(), owned: ctx.own(), day: ctx.day() });
     if (err) { ctx.toast(err); return render(); }
-    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else if (free) putAt(sp, it.id); else ctx.save();
+    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else putAt(sp, it.id);
+    at = 0;
     render(); hop(); ctx.bought(it);
   }
 
