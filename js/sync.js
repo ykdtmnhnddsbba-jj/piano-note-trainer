@@ -7,8 +7,9 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612230656';
-import { mergeShop } from './shop.js?v=202612230656';
+import { mergeAnswers, exportObject } from './store.js?v=202612230713';
+import { mergeTrophies } from './trophy.js?v=202612230713';
+import { mergeShop } from './shop.js?v=202612230713';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -21,12 +22,20 @@ function saveState(st) {
   try { localStorage.setItem(K_DRIVE, JSON.stringify(st)); } catch (e) {}
 }
 
+/* 読んだ手紙の印。毎朝の手紙（d:日付）は新しい40通、週のおたよりは新しい60通まで残す
+ * （まとめて数を切ると、毎朝の手紙に押されて、週のおたよりの印が先に消えてしまう） */
+export function trimRead(keys) {
+  const all = [...new Set(keys)].sort().reverse(), day = k => k.startsWith('d:');
+  return [...all.filter(day).slice(0, 40), ...all.filter(k => !day(k)).slice(0, 60)];
+}
+
 /* 設定は更新日時の新しい方を使う */
 export function mergeSettings(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
   // 読んだおたよりの週は、どちらの端末で読んだものも残す
-  const read = [...new Set([...(local.letterRead || []), ...(remote.letterRead || [])])].sort().reverse().slice(0, 30);
+  const read = trimRead([...(local.letterRead || []), ...(remote.letterRead || [])]);
   const extra = read.length ? { letterRead: read } : {};
+  if (local.trophies || remote.trophies) extra.trophies = mergeTrophies(local.trophies, remote.trophies);
   // 買った物と、アプリを開いた日（ログインボーナス）と、音符の通帳は、どちらの端末の分も残す
   if (['own', 'vis', 'led'].some(k => local[k] || remote[k])) Object.assign(extra, mergeShop(local, remote));
   if ((remote.updated_at || '') > (local.updated_at || '')) {

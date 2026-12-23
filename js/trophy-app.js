@@ -1,9 +1,9 @@
 /* 実績の画面を動かす（開く・部屋の切りかえ・取ったときのお知らせ）。app.js から createTrophies で使う
  * 判定は trophy.js、HTML は trophy-ui.js。ここは settings.trophies（取った段階と日付）と、通帳 settings.led に書く */
-import { ROOMS } from './trophy-data.js?v=071030';
-import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=071030';
-import * as U from './trophy-ui.js?v=071030';
-import { grant } from './notes.js?v=071030';
+import { ROOMS } from './trophy-data.js?v=202612230713';
+import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=202612230713';
+import * as U from './trophy-ui.js?v=202612230713';
+import { grant } from './notes.js?v=202612230713';
 
 /* deps:
  *   settings() いまの設定 / answers() 記録 / save() 設定を保存して同期 / day() きょう
@@ -72,7 +72,7 @@ export function createTrophies(deps) {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(p.clientY - sy) * 1.5) move(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  $('#btnTrRoom').addEventListener('click', () => { pop.hidden = true; open({ to: last.room, news: last.ids }); });
+  $('#btnTrRoom').addEventListener('click', () => { if (!last) return; pop.hidden = true; open({ to: last.room, news: last.ids }); });
   $('#btnTrophy').addEventListener('click', () => open());
   /* 買い物や手紙のシートを閉じたあとにも、取った物がないか見る */
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) setTimeout(check, 350); });

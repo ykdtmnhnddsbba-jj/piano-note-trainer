@@ -6,7 +6,7 @@
 .tr-dots i { width: 24px; height: 24px; border-radius: 50%; background: var(--rc); box-shadow: inset 0 -3px 5px rgba(40, 40, 90, .22), inset 0 3px 4px rgba(255, 255, 255, .4); }
 .tr-dots small { font-size: .64rem; }
 .tr-dots .on { color: var(--ink); background: var(--chip-bg); } .tr-dots .on i { outline: 2.5px solid var(--rc); outline-offset: 2.5px; } .tr-dots .on small { font-weight: 800; }
-.tr-name { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 6px; font-size: 1rem; font-weight: 900; }
+.tr-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin: 2px 0 6px; font-size: 1rem; font-weight: 900; }
 .tr-name small { font-weight: 500; font-size: .76rem; color: var(--ink-soft); }
 
 .tr-room { position: relative; aspect-ratio: 1000 / 1380; border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--rc) 14%, #fff); touch-action: pan-y; }

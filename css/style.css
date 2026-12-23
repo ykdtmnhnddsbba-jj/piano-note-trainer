@@ -202,7 +202,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .menu {
   position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 10;
   width: 100%; max-width: 560px;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
   padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -216,6 +216,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .78rem;
 }
 .menu-item:active { background: var(--chip-bg); }
+@media (max-width: 420px) { .menu { padding-left: 4px; padding-right: 4px; gap: 0; } .menu-item { padding: 8px 0; font-size: .7rem; white-space: nowrap; } }   /* 練習の設定が2行にならないように */
 .mi-ico { font-size: 1.25rem; color: var(--accent); line-height: 1; }
 #home { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 .whisper { text-align: center; color: var(--ink-soft); font-size: .86rem; margin: 22px 10px 8px; line-height: 1.7; min-height: 1.7em; }

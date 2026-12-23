@@ -142,3 +142,11 @@ test('曲名のひとこと：練習中の言葉は短く、曲名を見つけ�
   assert.equal(songOf('IMP.のみんな'), null);
   assert.ok(IMP_SONGS.length >= 35);
 });
+
+test('毎朝の手紙をたくさん読んでも、週のおたよりを読んだ印は消えない', async () => {
+  const { trimRead } = await import('../js/sync.js');
+  const days = Array.from({ length: 90 }, (_, i) => 'd:' + new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
+  const r = trimRead(['2026-01-05', ...days, '2026-01-12', '2026-01-05']);
+  assert.ok(r.includes('2026-01-05') && r.includes('2026-01-12') && r.includes(days[89]));
+  assert.equal(r.length, 42);
+});
