@@ -1,23 +1,23 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230631';
-import * as Q from './quiz.js?v=202612230631';
-import * as S from './store.js?v=202612230631';
-import { renderQuestion, viewFor } from './staff.js?v=202612230631';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230631';
-import * as ST from './stats.js?v=202612230631';
-import { DriveSync } from './sync.js?v=202612230631';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230631';
-import * as G from './gachan.js?v=202612230631';
-import * as SH from './shop.js?v=202612230631';
-import * as GD from './garden.js?v=202612230631';
-import * as FX from './sparkle.js?v=202612230631';
-import * as PF from './profile.js?v=202612230631';
-import * as LT from './letter.js?v=202612230631';
-import * as QU from './quest.js?v=202612230631';
-import { LINES, songOf } from './gachan-lines.js?v=202612230631';
-import * as K from './keyboard.js?v=202612230631';
-import { PianoMic, micSupported } from './mic.js?v=202612230631';
-import { Piano } from './audio.js?v=202612230631';
+import * as T from './theory.js?v=202612230633';
+import * as Q from './quiz.js?v=202612230633';
+import * as S from './store.js?v=202612230633';
+import { renderQuestion, viewFor } from './staff.js?v=202612230633';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230633';
+import * as ST from './stats.js?v=202612230633';
+import { DriveSync } from './sync.js?v=202612230633';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230633';
+import * as G from './gachan.js?v=202612230633';
+import * as SH from './shop.js?v=202612230633';
+import * as GD from './garden.js?v=202612230633';
+import * as FX from './sparkle.js?v=202612230633';
+import * as PF from './profile.js?v=202612230633';
+import * as LT from './letter.js?v=202612230633';
+import * as QU from './quest.js?v=202612230633';
+import { LINES, songOf } from './gachan-lines.js?v=202612230633';
+import * as K from './keyboard.js?v=202612230633';
+import { PianoMic, micSupported } from './mic.js?v=202612230633';
+import { Piano } from './audio.js?v=202612230633';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -374,6 +374,11 @@ function tryBonus() {
   $('#bonusStamps').innerHTML = Array.from({ length: 7 }, (_, i) => `<li class="${i < r.stamp ? 'on' : ''}${i === r.stamp - 1 ? ' now' : ''}">${i === 6 ? `+${SH.PAY.stamp7}` : i + 1}</li>`).join('');
   $('#bonusNote').textContent = `がちゃんの庭に来たのは、ぜんぶで${r.count}日。お休みしても、スタンプは消えないよ。`;
   $('#bonusGifts').innerHTML = r.gifts.map(id => `<div class="bn-gift">${itemThumb(SH.ITEM[id])}<span>${SH.SEASONS[SH.ITEM[id].season][0]}のプレゼント！<br>「${SH.ITEM[id].name}」</span></div>`).join('');
+  // 季節のおくり物の服は、あいていればすぐ身につける（庭の物は、もようがえをしていなければ自動で並ぶ）
+  const w = wearNow();
+  let changed = false;
+  for (const id of r.gifts) { const it = SH.ITEM[id]; if (SH.isWear(it) && !w[it.kind]) { w[it.kind] = id; changed = true; } }
+  if (changed) { settings.wear = w; persistSettings(); }
   $('#bonusOverlay').hidden = false;
   setTimeout(() => $('#btnBonusOk').focus(), 50);
   gcSceneKey = '';
@@ -573,7 +578,7 @@ function gsShopHtml() {
   const card = it => {
     const have = own.has(it.id);
     return `<div class="gs-card${have ? ' have' : ''}" data-id="${it.id}">${itemThumb(it)}<b>${it.name}</b>
-      ${have ? '<span class="gs-have">持っている</span>' : `<button class="btn ${bal >= it.price ? 'primary' : ''} gs-buy" data-buy="${it.id}" ${bal >= it.price ? '' : 'disabled'}>♪${it.price}</button>`}</div>`;
+      ${have ? '<span class="gs-have">持っている</span>' : `<button class="${bal >= it.price ? 'btn-primary' : 'btn-ghost'} gs-buy" data-buy="${it.id}" ${bal >= it.price ? '' : 'disabled'}>♪${it.price}</button>`}</div>`;
   };
   const gifts = SH.ITEMS.filter(i => i.price === 'gift' && SH.inSeason(i.season, day));
   return `<div class="gs-wallet"><span aria-hidden="true">♪</span><b class="num">${fmtNotes(bal)}</b><small>練習・ログインボーナス・おつかいで、音符がたまるよ</small></div>

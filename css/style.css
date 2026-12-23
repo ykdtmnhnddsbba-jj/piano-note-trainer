@@ -1069,6 +1069,7 @@ html:not([data-theme="pop"]) .bkey {
 .gs-card.have { opacity: .78; }
 .gs-have { font-size: .68rem; color: var(--ink-soft); line-height: 1.3; }
 .gs-buy { padding: 4px 10px; min-height: 0; font-size: .8rem; font-weight: 800; }
+.gs-buy:disabled { opacity: .55; }
 .gs-buy.arm { background: #e8783c; border-color: #e8783c; color: #fff; }
 .gs-fig .gs-big-fig { width: 170px; }
 .gs-garden-prev { border-radius: 14px; overflow: hidden; border: var(--card-border); }
@@ -1094,7 +1095,7 @@ html:not([data-theme="pop"]) .bkey {
 .bn-gift { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--chip-bg); border: var(--card-border); text-align: left; font-size: .82rem; font-weight: 700; }
 .bn-gift img, .bn-gift .gf { width: 52px; height: 52px; object-fit: contain; flex: none; }
 .bn-gift .gf { width: 47px; height: auto; }
-.bonus .btn { width: 100%; }
+.bonus .btn-primary { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .gd *, .bn-fig, .bn-stamps li { animation: none !important; }
