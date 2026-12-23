@@ -1,9 +1,9 @@
 /* 実績の画面を動かす（開く・部屋の切りかえ・取ったときのお知らせ）。app.js から createTrophies で使う
  * 判定は trophy.js、HTML は trophy-ui.js。ここは settings.trophies（取った段階と日付）と、通帳 settings.led に書く */
-import { ROOMS } from './trophy-data.js?v=202612230829';
-import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=202612230829';
-import * as U from './trophy-ui.js?v=202612230829';
-import { grant } from './notes.js?v=202612230829';
+import { ROOMS } from './trophy-data.js?v=202612230832';
+import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=202612230832';
+import * as U from './trophy-ui.js?v=202612230832';
+import { grant } from './notes.js?v=202612230832';
 
 /* deps:
  *   settings() いまの設定 / answers() 記録 / save() 設定を保存して同期 / day() きょう
@@ -17,7 +17,7 @@ export function createTrophies(deps) {
 
   const status = () => statusOf(measure(deps.answers(), deps.counts()), deps.settings().trophies || {}, { all: deps.dev() });
 
-  /* 新しく取った物があれば、記録して、お知らせを出す。ほかのシートが開いているあいだは出さない */
+  /* 新しく取った物があれば、記録して、お知らせを出す。ホームか結果の画面で、ほかのお知らせがない時だけ */
   function check() {
     if (deps.dev() || deps.wait() || !deps.onHome()) return false;
     if ([...document.querySelectorAll('.sheet-overlay')].some(o => !o.hidden)) return false;
@@ -50,13 +50,13 @@ export function createTrophies(deps) {
   function open({ to = null, news = [], select = '' } = {}) {
     tab = 'rooms'; if (to) room = to;
     sel = select; fresh = new Set(news);
-    paint(); sheet.hidden = false; sheet.querySelector('.panel').scrollTop = 0;
+    paint(); deps.show();
   }
   const move = d => { const i = ROOMS.findIndex(r => r.id === room); room = ROOMS[(i + d + ROOMS.length) % ROOMS.length].id; sel = ''; paint(); };
 
   sheet.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.v) { tab = t.dataset.v; sel = ''; paint(); sheet.querySelector('.panel').scrollTop = 0; }
+    if (t.dataset.v) { tab = t.dataset.v; sel = ''; paint(); deps.show(); }
     else if (t.dataset.room) { room = t.dataset.room; sel = ''; paint(); }
     else if (t.dataset.tr) {
       sel = sel === t.dataset.tr ? '' : t.dataset.tr; paint();
@@ -74,7 +74,7 @@ export function createTrophies(deps) {
 
   $('#btnTrRoom').addEventListener('click', () => { if (!last) return; pop.hidden = true; open({ to: last.room, news: last.ids }); });
   $('#btnTrophy').addEventListener('click', () => open());
-  /* 買い物や手紙のシートを閉じたあとにも、取った物がないか見る */
+  /* お知らせを閉じたあとにも、取った物がないか見る（買い物や手紙のあとは、ホームにもどった時に app.js が見る） */
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) setTimeout(check, 350); });
   return { check, open, status, waiting: deps.wait };
 }

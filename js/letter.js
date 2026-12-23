@@ -4,7 +4,7 @@
  * - 「のびた音」は、前の週とくらべられるだけ答えた音（両方の週で MIN_CMP 回以上）だけ
  * - 「苦手な音」は、その週に MIN_WEAK 回以上答えて、正解率が低い音
  * - 練習が少ない週・なかった週も、責めない文面にする */
-import { parseNote, fullName } from './theory.js?v=202612230829';
+import { parseNote, fullName } from './theory.js?v=202612230832';
 
 export const MIN_CMP = 5;     // のびたと言うには、前の週もこの週も、この回数以上
 export const GROW_PT = 15;    // 正解率がこのポイント以上あがったら「のびた」

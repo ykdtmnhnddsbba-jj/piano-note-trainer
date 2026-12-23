@@ -14,10 +14,10 @@ const { createTrophies } = await import('../js/trophy-app.js');
 const $ = s => document.querySelector(s);
 const click = el => { assert.ok(el, '押す物がない'); el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); };
 
-let dev = false, saves = 0;
+let dev = false, saves = 0, shown = 0;
 const settings = { trophies: null, vis: ['2026-12-01'] };
 const answers = Array.from({ length: 30 }, (_, i) => { const t = new Date(2026, 11, 1, 12, 0, i * 4).getTime(); return { id: `${t.toString(36)}-abcdef-${i}`, t, d: '2026-12-01', m: 'see', l: 'single', c: 'treble', n: 'E4', a: 2, ok: true, ms: 1500, i: 'tap', lv: 'beginner' }; });
-const T = createTrophies({ settings: () => settings, answers: () => answers, day: () => '2026-12-01', dev: () => dev, save: () => saves++, counts: () => ({ vis: settings.vis, level: 1 }), figure: () => '<span class="gf"></span>', onHome: () => true, wait: () => false, party() {}, onNotes() {} });
+const T = createTrophies({ settings: () => settings, answers: () => answers, day: () => '2026-12-01', dev: () => dev, save: () => saves++, counts: () => ({ vis: settings.vis, level: 1 }), figure: () => '<span class="gf"></span>', onHome: () => true, show: () => { shown++; }, wait: () => false, party() {}, onNotes() {} });
 
 test('取ったらお知らせが出て、記録と通帳に1回だけ書く', () => {
   assert.equal(T.check(), true);
@@ -34,7 +34,7 @@ test('取ったらお知らせが出て、記録と通帳に1回だけ書く', (
 test('部屋を見る・切りかえ・くわしく・一覧', () => {
   $('#trAwardOverlay').hidden = false;
   click($('#btnTrRoom'));
-  assert.equal($('#trophyOverlay').hidden, false);
+  assert.equal(shown, 1);
   assert.equal($('#trAwardOverlay').hidden, true);
   assert.ok(document.querySelector('.tr-new'));
   click($('[data-room="r"]')); assert.ok($('.tr-name').textContent.includes('赤'));
@@ -43,7 +43,6 @@ test('部屋を見る・切りかえ・くわしく・一覧', () => {
   click($('[data-go="piano-b"]')); assert.ok($('.tr-name').textContent.includes('青'));
 });
 test('開発者モードは全部見えて、記録は変えない', () => {
-  $('#trophyOverlay').hidden = true;
   const before = JSON.stringify(settings); dev = true;
   assert.equal(T.check(), false);
   T.open({ to: 'v' }); assert.equal(document.querySelectorAll('.tr-room .tr-yet').length, 0);
