@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as SH from '../js/shop.js';
 import { GSIZE } from '../js/garden-data.js';
-import { gardenHtml, figureHtml, SPOT_XY, PLACES, homeArt } from '../js/garden.js';
+import { gardenHtml, figureHtml, wearCardSrc, SPOT_XY, PLACES, homeArt } from '../js/garden.js';
+import { AURA } from '../js/aura-data.js';
 import { mergeSettings } from '../js/sync.js';
 
 const rec = (d, ok, extra = {}) => ({ id: Math.random().toString(36), t: 1, d, ok, ms: 1500, c: 'treble', n: 'E4', ...extra });
@@ -114,6 +115,43 @@ test('絵：品にはすべて画像と大きさがあり、庭とがちゃん�
   assert.ok(fig.indexOf('w-cape') < fig.indexOf('gf-smile'), 'マントは体のうしろ');
   assert.ok(fig.indexOf('w-crown') > fig.indexOf('gf-smile'), 'かんむりは顔の上');
   assert.ok(fig.includes('f-happy'));
+});
+
+test('服の重なり：足もと→下の服→上の服→首→胸の順。前後2枚の物は、体のうしろにも出る', () => {
+  const at = (w, ...ids) => { const h = figureHtml({ wear: w }); return ids.map(id => h.indexOf(`/${id}.webp`)); };
+  const up = a => a.every((v, i) => v > 0 && (!i || v > a[i - 1]));
+  assert.ok(up(at({ S: 'sneakers', P: 'jeans', T: 'hoodie', B: 'medal', H: 'cap' }, 'smile', 'w-sneakers', 'w-jeans', 'w-hoodie', 'w-medal', 'w-cap')));
+  assert.ok(up(at({ P: 'jeans', S: 'boots' }, 'w-jeans', 'w-boots')), '長ぐつはズボンの上');
+  assert.ok(up(at({ T: 'tee-stripe', P: 'overalls' }, 'w-tee-stripe', 'w-overalls')), 'オーバーオールはTシャツの上');
+  assert.ok(up(at({ T: 'cardigan', P: 'overalls' }, 'w-overalls', 'w-cardigan')), '前をあけて着る上着は、その上');
+  assert.ok(up(at({ T: 'gown', S: 'boots' }, 'w-boots', 'w-gown')), '長いドレスは、くつの上');
+  assert.ok(up(at({ C: 'backpack', T: 'hoodie' }, 'w-backpack-b', 'smile', 'w-hoodie', 'w-backpack')));
+  assert.ok(up(at({ C: 'angel' }, 'w-angel', 'smile')));
+});
+
+test('上下がつながった服：下の服とはいっしょに着ない。どちらも、あとから着た方が残る', () => {
+  for (const id of SH.FULL) assert.equal(SH.ITEM[id].kind, 'T', id);
+  const on = SH.dressUp({ P: 'jeans', H: 'cap' }, 'T', 'dress');
+  assert.deepEqual([on.T, on.P, on.H], ['dress', '', 'cap']);
+  const off = SH.dressUp({ T: 'dress' }, 'P', 'jeans');
+  assert.deepEqual([off.T, off.P], ['', 'jeans']);
+  assert.equal(SH.dressUp({ T: 'dress' }, 'P', '').T, 'dress', '下の服をぬいでも、そのまま');
+  assert.equal(SH.dressUp({ P: 'jeans' }, 'T', 'hoodie').P, 'jeans', 'ふつうの上の服なら、ズボンはそのまま');
+  assert.deepEqual(SH.wearOf({ wear: { T: 'dress', P: 'jeans' } }, new Set(['dress', 'jeans'])), { T: 'dress' });
+});
+
+test('まわりに漂う物：大きながちゃんではつぶが動き、小さながちゃんでは1枚の絵。使う絵はぜんぶある', () => {
+  const has = h => { for (const m of h.matchAll(/src="([^"?]+)/g)) assert.ok(fs.existsSync(new URL('../' + m[1], import.meta.url)), m[1]); assert.ok(!/NaN|undefined/.test(h)); };
+  const list = SH.ITEMS.filter(i => i.kind === 'A');
+  assert.deepEqual(list.map(i => i.id).sort(), Object.keys(AURA).sort());
+  for (const { id } of list) {
+    const live = figureHtml({ wear: { A: id } }), mini = figureHtml({ wear: { A: id }, faces: ['smile'] });
+    has(live); has(mini);
+    assert.equal(live.split('class="au ').length - 1, AURA[id].parts.length);
+    assert.ok(!mini.includes('class="au ') && mini.includes(`/w-${id}.webp`));
+    for (const [, x, y, s] of AURA[id].parts) assert.ok(Math.abs(x - 47) - s / 2 > 24 || y + s / 2 < 14 || y > 70, `${id}：顔にかからない (${x},${y})`);
+  }
+  for (const it of SH.ITEMS.filter(SH.isWear)) { has(figureHtml({ wear: { [it.kind]: it.id } })); has(`src="${wearCardSrc(it.id)}"`); }
 });
 
 test('季節：一年のどの日にも季節の品があり、季節ごとに服と庭の物がそろっている', () => {

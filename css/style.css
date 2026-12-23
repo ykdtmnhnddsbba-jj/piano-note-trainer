@@ -1035,6 +1035,19 @@ html:not([data-theme="pop"]) .bkey {
 /* 表情が1つだけのときは、いつもそれを見せる */
 .gf > .gf-face:only-of-type { opacity: 1; }
 
+/* まわりに漂うつぶと光（garden.js auraHtml）。形と透け具合だけを動かすので軽い */
+.gf > .au { position: absolute; pointer-events: none; animation: auTwinkle 3s ease-in-out infinite; }
+.gf > .au > img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
+.gf > .au-rise { animation-name: auRise; }
+.gf > .au-fall { animation-name: auFall; animation-timing-function: linear; }
+.gf > .au-wander { animation-name: auWander; }
+.gf > .au-glow { animation: auGlow 3.6s ease-in-out infinite; }
+@keyframes auTwinkle { 0%, 100% { transform: scale(.35) rotate(-12deg); opacity: 0; } 50% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes auRise { 0% { transform: translate(0, 60%) scale(.7); opacity: 0; } 25% { opacity: 1; } 50% { transform: translate(18%, -20%) scale(1); } 75% { opacity: 1; } 100% { transform: translate(-6%, -110%) scale(1.04); opacity: 0; } }
+@keyframes auFall { 0% { transform: translate(-30%, -90%) rotate(-30deg); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(25%, 10%) rotate(40deg); } 80% { opacity: 1; } 100% { transform: translate(-20%, 120%) rotate(110deg); opacity: 0; } }
+@keyframes auWander { 0%, 100% { transform: translate(0, 0); opacity: .25; } 30% { transform: translate(35%, -40%); opacity: 1; } 65% { transform: translate(-30%, -15%); opacity: .8; } }
+@keyframes auGlow { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
+
 /* 練習中・結果・手紙 */
 .gc-buddy .gc-buddy-gf { width: 50px; margin: 0 auto; }
 .gc-result > span { width: 64px; }
@@ -1165,7 +1178,9 @@ html:not([data-theme="pop"]) .bkey {
 .gs-th-shop { display: grid; place-items: center; font-size: 1.8rem; line-height: 1; }
 
 /* きせかえの部位 */
-.gs-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 5px; margin-top: 8px; }
+.gs-parts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; }   /* 11か所：スマホでは6つと5つの2列 */
+@media (min-width: 700px) { .gs-parts { grid-template-columns: repeat(11, 1fr); } }
+@media (max-height: 700px) { .gs-parts { gap: 4px; } .gs-parts .gs-part-pic { width: 26px; height: 26px; border-radius: 7px; } .gs-parts button { padding: 2px 2px 3px; } .gs-tip { margin: 4px 0 2px; } }   /* 背の低い画面では、服のカードが見えるように */
 .gs-parts button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 12px; border: var(--card-border); background: var(--chip-bg); color: var(--ink); font-size: .74rem; font-weight: 800; }
 .gs-parts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .gs-part-pic { width: 34px; height: 34px; border-radius: 9px; background: #fffaf0; border: 1.5px dashed #d8c9ab; overflow: hidden; }
@@ -1230,5 +1245,5 @@ html:not([data-theme="pop"]) .bkey {
 .bonus .btn-primary { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gd *, .gs-big-fig, .gs-spot, .rm-light, .rm-zzz i, .gc-stage-box .gc-scene-wrap, .bn-fig, .bn-stamps li { animation: none !important; }
+  .gd *, .gf > .au, .gf > .au-glow, .gs-big-fig, .gs-spot, .rm-light, .rm-zzz i, .gc-stage-box .gc-scene-wrap, .bn-fig, .bn-stamps li { animation: none !important; }
 }

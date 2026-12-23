@@ -260,14 +260,29 @@ WEAR = {'bowtie': bowtie, 'bell': bell, 'bluescarf': bluescarf, 'scarf': scarf, 
         'momo-pin': momopin, 'flowercrown': flowercrown, 'kabuto': kabuto, 'umbrella': umbrella, 'starwand': starwand, 'uchiwa': uchiwa, 'sensu': sensu, 'strawhat': strawhat,
         'bunny': bunny, 'acorn': acorn, 'witch': witch, 'batwing': batwing}
 BEHIND = {'cape', 'batwing', 'umbrella'}
+BACK = {}                                                     # 前と後ろの2枚に分けて描く物の、後ろの絵（w-名前-b.webp）
+from wear_clothes import CLOTHES, CLOTHES_BACK                # 服と足もと  # noqa: E402
+from wear_more import MORE, MORE_BEHIND, MORE_BACK, HELD            # 小物  # noqa: E402
+WEAR.update(CLOTHES); WEAR.update(MORE); BACK.update(CLOTHES_BACK); BACK.update(MORE_BACK); BEHIND |= MORE_BEHIND
+
+
+def save(im, n, size=None, art=None):
+    im = im.crop(art['crop']).convert('RGBa').resize(size or (art['w'], art['h']), Image.LANCZOS).convert('RGBA')
+    p = os.path.join(DST, f'w-{n}.webp'); im.save(p, 'WEBP', quality=90, method=6, alpha_quality=92)
+    return os.path.getsize(p) // 1024
 
 
 def one(n):
     src = open(os.path.join(ROOT, 'js', 'gachan-art-data.js')).read(); art = json.loads(src[src.index('{'):src.rindex('}') + 1])
-    A = P(1024, 1024, seed=sum(map(ord, n)), k=1.75, ss=1.5); WEAR[n](A)
-    im = A.image().crop(art['crop']).convert('RGBa').resize((art['w'], art['h']), Image.LANCZOS).convert('RGBA')
-    p = os.path.join(DST, f'w-{n}.webp'); im.save(p, 'WEBP', quality=90, method=6, alpha_quality=92)
-    return n, os.path.getsize(p) // 1024
+    A = P(1024, 1024, seed=sum(map(ord, n)), k=1.75, ss=1.5); WEAR[n](A); im = A.image(); kb = save(im, n, art=art)
+    if n in BACK:        # 後ろの絵（-b）と、お店のカード用に2枚を重ねた絵（-t）
+        A = P(1024, 1024, seed=sum(map(ord, n)) + 1, k=1.75, ss=1.5); BACK[n](A); b = A.image(); kb += save(b, n + '-b', art=art); b.alpha_composite(im); save(b, n + '-t', (art['w'] // 2, art['h'] // 2), art)
+    if n in HELD:
+        A = P(1024, 1024, seed=sum(map(ord, n)), k=1.75, ss=1.5); HELD[n](A); save(A.image(), n + '-t', art=art)
+    if n.startswith('ear-'):        # イヤリングのカード用：左右を近づけた絵
+        L, R = im.crop((0, 0, 512, 1024)), im.crop((512, 0, 1024, 1024)); a, b = L.getbbox(), R.getbbox(); g = 14
+        t = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); t.paste(L.crop(a), (512 - g - (a[2] - a[0]), 440)); t.paste(R.crop(b), (512 + g, 440)); save(t, n + '-t', art=art)
+    return n, kb
 
 
 if __name__ == '__main__':

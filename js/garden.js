@@ -1,28 +1,42 @@
 /* がちゃんの庭（ホーム）と、がちゃんの絵（表情・身につける物）
- * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
+ * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise、身につける物 w-名前、まわりに漂うつぶ a-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=202612230809';
-import { GSIZE, GART_V } from './garden-data.js?v=202612230809';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230809';
+import { ART } from './gachan-art-data.js?v=202612230827';
+import { GSIZE, GART_V } from './garden-data.js?v=202612230827';
+import { AURA } from './aura-data.js?v=202612230827';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230827';
 
 const V = ART.v;
 const GV = GART_V;
 export const FACES = ['smile', 'normal', 'happy', 'sad', 'sleep', 'surprise'].filter(f => ART.faces[f]);
-const BEHIND = new Set(['cape', 'batwing', 'umbrella']);           // 体のうしろに重ねる物
-const WEAR_ORDER = ['C', 'N', 'B', 'E', 'H', 'G'];
+const BEHIND = new Set(['cape', 'batwing', 'umbrella', 'angel', 'butterfly', 'balloons']);           // 体のうしろに重ねる物
+const BACKED = new Set(['tailcoat', 'backpack', 'royalcape']);     // 前と後ろの2枚（w-名前 と w-名前-b）がある物
+const HELD = new Set(['baton', 'score', 'mic', 'bouquet', 'tambourine', 'violin']);    // 指を上に重ねて、にぎっている絵にした物（カードでは指なし）
+/* 重なる順（小さいほど下）。場所ごとの順と、品ごとの例外（長ぐつはズボンの上、すその長い服はくつの上、前をあけて着る上着はオーバーオールの上） */
+const WEAR_Z = { S: 10, P: 20, T: 30, C: 40, N: 44, B: 46, R: 50, E: 55, H: 60, G: 70, A: 80 };
+const ITEM_Z = { boots: 25, rainboots: 25, slippers: 25, pajama: 22, stage: 22, chick: 26, dress: 28, gown: 28, overalls: 35, vest: 37, cardigan: 37, denimjacket: 37, tailcoat: 37 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* がちゃんの絵：表情は全部重ねておき、クラス（f-表情）で1つだけ見せる。服は表情の上（マントだけ下） */
 export function figureHtml({ wear = {}, face = 'smile', cls = '', faces = null, label = 'がちゃん' } = {}) {
-  const ids = WEAR_ORDER.map(k => wear[k]).filter(id => id && ITEM[id]);
+  const zOf = id => ITEM_Z[id] || WEAR_Z[ITEM[id].kind];
+  const ids = Object.keys(WEAR_Z).map(k => wear[k]).filter(id => id && ITEM[id] && !AURA[id]).sort((a, b) => zOf(a) - zOf(b));
+  const aura = AURA[wear.A] ? wear.A : '', live = aura && !faces;
   const img = (src, c) => `<img src="img/gachan-art/${src}.webp?v=${V}" class="${c}" alt="" draggable="false" decoding="async">`;
   const list = faces || FACES;
   return `<span class="gf ${cls} f-${face}" role="img" aria-label="${esc(label)}" style="aspect-ratio:${ART.w}/${ART.h}">`
-    + ids.filter(id => BEHIND.has(id)).map(id => img('w-' + id, 'gf-w gf-back')).join('')
+    + (aura && AURA[aura].back ? img(`w-${aura}-b`, `gf-w gf-back${live ? ' au-glow' : ''}`) : '')
+    + ids.filter(id => BEHIND.has(id) || BACKED.has(id)).map(id => img('w-' + id + (BACKED.has(id) ? '-b' : ''), 'gf-w gf-back')).join('')
     + list.map(f => img(f, 'gf-face gf-' + f)).join('')
     + ids.filter(id => !BEHIND.has(id)).map(id => img('w-' + id, 'gf-w')).join('')
+    + (live ? (AURA[aura].front ? img(`w-${aura}-f`, 'gf-w') : '') + auraHtml(aura) : aura ? img('w-' + aura, 'gf-w') : '')
     + '</span>';
+}
+/* まわりに漂う物：つぶを1つずつ動かす（動き方は css の .au-名前。「動きを減らす」設定なら止まったまま見える）
+ * 小さながちゃん（faces を渡した時。練習中・手紙・トロフィー）は、つぶを1枚にまとめた動かない絵を使う */
+function auraHtml(id) {
+  return AURA[id].parts.map(([src, x, y, s, move, delay, dur]) => `<i class="au au-${move}" style="left:${(x - s / 2).toFixed(1)}%;top:${(y - s / 2 * ART.w / ART.h).toFixed(1)}%;width:${s}%;animation-delay:${delay}s;animation-duration:${dur}s"><img src="img/gachan-art/a-${src}.webp?v=${V}" alt="" draggable="false" decoding="async"></i>`).join('');
 }
 
 /* 置き場所 [よこのまん中, 下のはし, 大きさ, 印]（庭を 1200×900 としたときの px）。奥の物から先に描く
@@ -47,6 +61,8 @@ const homeTop = n => Math.max(110, HOME_XY[1] - homeArt(n).h - 58);
 export const landSrc = season => `img/garden-bg/land-${season}.webp?v=${GV}`;
 export const itemSrc = id => `img/garden/${id}.webp?v=${GV}`;
 export const wearSrc = id => `img/gachan-art/w-${id}.webp?v=${V}`;
+/* カードの絵：前と後ろの2枚がある物は重ねた絵、まわりに漂う物はがちゃんといっしょの絵、イヤリングは左右を近づけた絵、手に持つ物は指のない絵（-t） */
+export const wearCardSrc = id => wearSrc(AURA[id] || BACKED.has(id) || HELD.has(id) || /^ear-/.test(id) ? id + '-t' : id);
 /* その置き場所に物を置いたときの、絵の場所 [左, 上, よこ, たて]。id がなければ、印の場所 */
 export function spotRect(sp, id) {
   const [x, y, s, pad] = SPOT_XY[sp];

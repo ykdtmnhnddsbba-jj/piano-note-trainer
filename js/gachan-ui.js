@@ -9,9 +9,9 @@
  * 飾る場所（place）は、庭（garden.js の PLACES.garden）か、家の中の部屋（room.js の roomPlace）。setPlace で切りかえ、あとは同じ動き。
  * かべ紙とゆか（place.whole の場所）は印を出さず、品をおすと、その部屋ぜんたいに使う。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=202612230809';
-import * as GD from './garden.js?v=202612230809';
-import * as RM from './room.js?v=202612230809';
+import * as SH from './shop.js?v=202612230827';
+import * as GD from './garden.js?v=202612230827';
+import * as RM from './room.js?v=202612230827';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -39,7 +39,7 @@ export function thumb(it) {
   if (SH.isRoom(it)) return `<span class="gs-th${it.kind === 'r-wall' || it.kind === 'r-floor' ? ' gs-th-paper' : ''}"><img src="${RM.roomSrc(it.id)}" alt="" draggable="false" loading="lazy"></span>`;
   if (!SH.isWear(it)) return `<span class="gs-th"><img src="${GD.itemSrc(it.id)}" alt="" draggable="false"></span>`;
   const b = boxes.get(it.id);
-  return `<span class="gs-th gs-th-w"><img src="${GD.wearSrc(it.id)}" alt="" draggable="false" ${b ? `style="${boxStyle(b)}"` : `data-box="${it.id}"`}></span>`;
+  return `<span class="gs-th gs-th-w"><img src="${GD.wearCardSrc(it.id)}" alt="" draggable="false" loading="lazy" ${b ? `style="${boxStyle(b)}"` : `data-box="${it.id}"`}></span>`;
 }
 export function fitThumbs(root) {
   for (const img of root.querySelectorAll('img[data-box]')) {
@@ -85,6 +85,8 @@ export function createGachanUi(ctx) {
   /* いま置いてある所。この部屋を先に見て、なければ、ほかの部屋（かべ紙とゆかは、この部屋だけ） */
   const whereIs = (id, g = items()) => { const l = Object.keys(g).filter(sp => g[sp] === id), here = l.find(sp => place.spots.some(s => s[0] === sp)); return here || (l[0] && !whole(l[0]) ? l[0] : ''); };
   const homeN = id => (/^home-\d+$/.test(id) ? +id.slice(5) : 0);
+  /* 試着中の服を、いま着ている服に重ねる（えらんだ順。いっしょに着られない物は、ぬぐ） */
+  const tryWear = () => Object.entries(tryOn).reduce((w, [k, id]) => SH.dressUp(w, k, id), ctx.wear());
   const usedParts = () => SH.WEAR_SLOTS.filter(([k]) => SH.ITEMS.some(i => i.kind === k));
 
   /* ---------- 上の絵 ---------- */
@@ -154,6 +156,9 @@ export function createGachanUi(ctx) {
         { on: sel === i.id || trying.includes(i.id), cls: (own.has(i.id) ? 'have' : '') + (typeof i.price === 'number' && i.price > bal && !own.has(i.id) ? ' far' : '') });
       // 季節限定（早く終わる物から）を上、いつでも買える物を下に
       const limited = show.filter(i => i.season).sort((a, b) => left(a) - left(b)), always = show.filter(i => !i.season);
+      // 服は、場所ごとに安い順（上下がつながった服は、上の服のあと）
+      const slot = i => SH.WEAR_SLOTS.findIndex(([k]) => k === i.kind) + (SH.FULL.has(i.id) ? 0.5 : 0);
+      if (cat === 'wear') always.sort((a, b) => slot(a) - slot(b) || a.price - b.price);
       const tier = (name, list) => (list.length ? `<h3 class="gs-shelf">${name}</h3>${grid(list.map(item))}` : '');
       shelf = tier('季節限定', limited) + tier('いつでも', always);
     }
@@ -166,7 +171,7 @@ export function createGachanUi(ctx) {
     return fit.includes(at) ? at : fit.includes(now) ? now : fit.find(sp => !g[sp]) || fit[0];
   }
   function shopStage() {
-    const it = SH.ITEM[sel], hn = homeN(sel), bal = ctx.notes(), own = ctx.own(), wear = { ...ctx.wear(), ...tryOn };
+    const it = SH.ITEM[sel], hn = homeN(sel), bal = ctx.notes(), own = ctx.own(), wear = tryWear();
     const price = p => (bal >= p ? `<span class="gs-price">${notes(p)}</span>と交換できるよ` : `<span class="gs-price">${notes(p)}</span>あと${notes(p - bal)}で交換できるよ`);
     const buyB = p => (ask ? btn('no', 'やめる') + btn('buy', '交換する', true) : bal >= p ? btn('ask', '交換', true) : '');
     const askText = p => `${notes(p)}と交換する？<br>のこりは${notes(bal === Infinity ? '∞' : bal - p)}`;
@@ -181,7 +186,7 @@ export function createGachanUi(ctx) {
       const changed = Object.keys(tryOn).length > 0;
       const has = it && own.has(it.id), worn = it && ctx.wear()[it.kind] === it.id;
       setStage(room(wear) + (it ? info(it.name,
-        ask ? askText(it.price) : worn ? 'いま、着ているよ' : has ? '持っているよ。着てみた姿だよ' : it.price === 'gift' ? 'この季節に来ると、もらえるよ' : price(it.price),
+        (SH.FULL.has(it.id) && !ask ? '上下でひとつの服。' : '') + (ask ? askText(it.price) : worn ? 'いま、着ているよ' : has ? '持っているよ。着てみた姿だよ' : it.price === 'gift' ? 'この季節に来ると、もらえるよ' : price(it.price)),
         ask ? buyB(it.price) : (changed ? btn('reset', 'もとの服') : '') + (has ? (worn ? '' : btn('wear', '着る', true)) : typeof it.price === 'number' ? buyB(it.price) : ''))
         : info('試着', '服をおすと、着てみられるよ。試すだけなら、音符はへらないよ', changed ? btn('reset', 'もとの服') : '')));
       return;
@@ -210,8 +215,8 @@ export function createGachanUi(ctx) {
     if (!parts.some(p => p[0] === part)) part = parts[0][0];
     const have = SH.ITEMS.filter(i => i.kind === part && own.has(i.id));
     return `<div class="gs-parts" role="group">${parts.map(([k, n]) => `<button data-act="part" data-id="${k}" aria-pressed="${k === part}"><span class="gs-part-pic">${w[k] ? thumb(SH.ITEM[w[k]]) : ''}</span>${n}</button>`).join('')}</div>
-      <p class="gs-tip">${have.length ? (w[part] ? '着ている物をもう一度おすと、はずせるよ' : 'おすと、すぐ着るよ') : 'ここにつける物は、まだ持っていないよ'}</p>
-      <div class="gs-grid">${have.map(i => card(i.id, thumb(i), i.name, w[part] === i.id ? '着ているよ' : '', { on: w[part] === i.id })).join('')}${shopCard()}</div>`;
+      <p class="gs-tip">${have.length ? (w[part] ? '着ている物をもう一度おすと、はずせるよ' : part === 'P' && SH.FULL.has(w.T) ? `はくと、「${esc(SH.ITEM[w.T].name)}」はぬぐよ` : 'おすと、すぐ着るよ') : 'ここにつける物は、まだ持っていないよ'}</p>
+      <div class="gs-grid">${have.map(i => card(i.id, thumb(i), i.name, w[part] === i.id ? '着ているよ' : SH.FULL.has(i.id) ? '上と下でひとつ' : '', { on: w[part] === i.id })).join('')}${shopCard()}</div>`;
   }
   const shopCard = () => card('', '<span class="gs-th gs-th-shop" aria-hidden="true">🛍</span>', 'おみせで見る', '', { act: 'toshop', cls: 'to-shop' });
 
@@ -248,7 +253,7 @@ export function createGachanUi(ctx) {
 
   /* ---------- 書きこみ ---------- */
   function setWear(k, id) {
-    ctx.settings().wear = { ...ctx.wear(), [k]: id };
+    ctx.settings().wear = SH.dressUp(ctx.wear(), k, id);
     ctx.save();
   }
   function putAt(sp, id, g = items()) {
@@ -332,7 +337,10 @@ export function createGachanUi(ctx) {
       if (it && SH.isWear(it)) {
         if (sel === id && tryOn[it.kind] === id) { delete tryOn[it.kind]; sel = ''; return; }   // もう一度おすと、もとの服にもどる
         sel = id;
-        if (ctx.wear()[it.kind] === id) delete tryOn[it.kind]; else tryOn[it.kind] = id;
+        const c = SH.clashOf(tryWear(), it.kind, id);
+        delete tryOn[it.kind];                                     // 入れ直して、いちばん新しくする
+        if (c) delete tryOn[c];
+        if (ctx.wear()[it.kind] !== id || SH.clashOf(ctx.wear(), it.kind, id)) tryOn[it.kind] = id;
         render(); hop(); return true;
       }
       sel = sel === id ? '' : id;

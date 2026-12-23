@@ -14,11 +14,12 @@
  *   家の大きさは own の 'home-2'〜'home-5'（下の HOMES）。持ち物と同じく足し合わせなので、同期で小さくもどらない
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230809';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230827';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
- * 種類（身につける）: H=あたま E=め N=くび B=むね C=せなか G=手
+ * 種類（身につける）: H=あたま E=め R=みみ N=くび B=むね C=せなか T=上の服 P=下の服 S=足 G=手 A=まわり（オーラ・きらきら）
+ *   上下がつながった服は T で、FULL にも書く（下の服とはいっしょに着られない。dressUp）
  * 種類（庭）: house=おうち（左の奥）tree=木（右の奥）big=大きな物（まん中の奥）small=小さな物（手前）sky=空の物 fence=さく
  * 種類（家の中）: r-big=大きな家具 r-tall=せの高い家具 r-small=小物 r-art=かべの物 r-win=まど r-rug=ラグ r-hang=天井からつるす物 r-wall=かべ紙 r-floor=ゆか
  * 値段：数は音符。'gift' はその季節に来たらもらえる物。0 ははじめから持っている物 */
@@ -35,6 +36,18 @@ export const ITEMS = [
   ['starwand', '星のステッキ', 'G', 120, 'tanabata'], ['strawhat', '麦わらぼうし', 'H', 140, 'summer'], ['uchiwa', '朝顔のうちわ', 'G', 70, 'summer'],
   ['bunny', '月のうさぎの耳', 'H', 140, 'tsukimi'], ['acorn', 'どんぐりのぼうし', 'H', 130, 'autumn'], ['checkscarf', '秋のチェックマフラー', 'N', 140, 'autumn'],
   ['witch', '魔法使いのぼうし', 'H', 'gift', 'halloween'], ['batwing', 'こうもりのはね', 'C', 220, 'halloween'],
+  // 身につける物（2026-12-23。季節に関係なく買える。値段の安い順）
+  ['notepin', '音符のかみどめ', 'H', 80], ['headbow', 'リボンのカチューシャ', 'H', 90], ['cap', '音符のキャップ', 'H', 120], ['buckethat', '花のバケットハット', 'H', 130], ['silkhat', 'シルクハット', 'H', 260], ['tiara', '宝石のティアラ', 'H', 350],
+  ['squareglasses', '青いしかくめがね', 'E', 90], ['eyepatch', '星の眼帯', 'E', 110], ['monocle', '金の片めがね', 'E', 130], ['sunglasses', 'サングラス', 'E', 140], ['starglasses', '星のめがね', 'E', 160], ['noteglasses', '音符のめがね', 'E', 180], ['mask', '仮面ぶとう会の仮面', 'E', 240],
+  ['earribbon', '耳の水玉リボン', 'R', 80], ['ear-cherry', 'さくらんぼのイヤリング', 'R', 90], ['ear-star', '星のイヤリング', 'R', 110], ['ear-heart', 'ハートのイヤリング', 'R', 110], ['ear-pearl', 'しんじゅのイヤリング', 'R', 120], ['ear-hoop', '金の輪のイヤリング', 'R', 150], ['ear-note', '音符のイヤリング', 'R', 160], ['ear-drop', '月のしずくのイヤリング', 'R', 280],
+  ['bandana', '水玉のバンダナ', 'N', 70], ['redbow', '大きな赤いリボン', 'N', 90], ['lei', '花の首かざり', 'N', 130], ['frillcollar', 'フリルのえり', 'N', 140], ['noteneck', '音符のペンダント', 'N', 150], ['keytie', 'けんばんのネクタイ', 'N', 160], ['pearlneck', 'しんじゅのネックレス', 'N', 240],
+  ['nametag', 'がちゃんの名札', 'B', 50], ['starbadge', 'にこにこ星のバッジ', 'B', 100], ['corsage', '花のコサージュ', 'B', 110], ['rosette', '音符のロゼット', 'B', 140], ['clefpin', 'ト音記号のブローチ', 'B', 180], ['medal', '金メダル', 'B', 260], ['gembrooch', 'むらさきの宝石のブローチ', 'B', 320],
+  ['balloons', '三つの風船', 'C', 150], ['backpack', '赤いリュック', 'C', 180], ['angel', '白い羽', 'C', 320], ['butterfly', 'ちょうの羽', 'C', 360], ['royalcape', '王さまのマント', 'C', 450],
+  ['tee-stripe', 'しましまTシャツ', 'T', 120], ['tee-keys', 'けんばんのTシャツ', 'T', 160], ['vest', '茶色のベスト', 'T', 180], ['cardigan', 'ラベンダーのカーディガン', 'T', 200], ['hoodie', '黄色いパーカー', 'T', 220], ['sweater', '音符のセーター', 'T', 240], ['sailor', 'セーラーの上着', 'T', 260], ['denimjacket', 'デニムジャケット', 'T', 280], ['tailcoat', 'えんび服の上着', 'T', 480], ['pajama', '星と月のパジャマ', 'T', 300], ['dress', '水色のワンピース', 'T', 320], ['chick', 'ひよこの着ぐるみ', 'T', 420], ['gown', '音楽会のドレス', 'T', 700], ['stage', 'きらきらのステージ衣装', 'T', 900],
+  ['shorts', 'ベージュの半ズボン', 'P', 110], ['jeans', 'デニムのズボン', 'P', 160], ['skirt', '赤いプリーツスカート', 'P', 160], ['checkpants', 'チェックのズボン', 'P', 180], ['slacks', '紺のスラックス', 'P', 220], ['pianoskirt', 'けんばんのスカート', 'P', 240], ['overalls', 'デニムのオーバーオール', 'P', 260], ['tutu', '星くずのチュチュ', 'P', 280],
+  ['socks', 'しましまのくつ下', 'S', 60], ['rainboots', '黄色い長ぐつ', 'S', 120], ['sneakers', '赤いスニーカー', 'S', 130], ['slippers', 'うさぎのスリッパ', 'S', 140], ['ballet', 'バレエシューズ', 'S', 150], ['boots', '茶色のブーツ', 'S', 170], ['loafers', 'ぴかぴかの紺のくつ', 'S', 200], ['wingboots', '羽のはえたくつ', 'S', 380],
+  ['score', '楽譜', 'G', 90], ['baton', '指揮棒', 'G', 100], ['tambourine', 'タンバリン', 'G', 130], ['bouquet', '花たば', 'G', 140], ['mic', 'マイク', 'G', 160], ['violin', 'バイオリン', 'G', 420],
+  ['a-bubble', 'しゃぼん玉', 'A', 160], ['a-kira', 'きらきら', 'A', 200], ['a-note', 'ふわふわの音符', 'A', 220], ['a-heart', 'ふわふわのハート', 'A', 220], ['a-petal', '花びら', 'A', 240], ['a-firefly', 'ほたるの光', 'A', 280], ['a-star', '星空のオーラ', 'A', 400], ['a-staff', '五線譜のリボン', 'A', 450], ['a-gold', '金色のオーラ', 'A', 500], ['a-rainbow', '7色のオーラ', 'A', 800],
   // 庭
   ['kennel', '小さな木のおうち', 'house', 150], ['house', '赤い屋根のおうち', 'house', 420],
   ['tree', '大きな木', 'tree', 160],
@@ -68,8 +81,18 @@ export const ITEMS = [
   ['susuki', 'すすきのかびん', 'r-small', 70, 'tsukimi'], ['ghosts', 'おばけのガーランド', 'r-hang', 100, 'halloween'],
 ].map(([id, name, kind, price, season]) => ({ id, name, kind, price, season: season || null }));
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['N', 'くび'], ['B', 'むね'], ['C', 'せなか'], ['G', '手']];
-export const isWear = it => 'HENBCG'.includes(it.kind) && it.kind.length === 1;
+export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['R', 'みみ'], ['N', 'くび'], ['B', 'むね'], ['C', 'せなか'], ['T', '上の服'], ['P', '下の服'], ['S', '足'], ['G', '手'], ['A', 'まわり']];
+export const isWear = it => it.kind.length === 1;
+/* 上下がつながった服。着ると下の服をぬぎ、下の服をはくと、この服をぬぐ */
+export const FULL = new Set(['pajama', 'dress', 'chick', 'gown', 'stage']);
+/* それを着ると、いっしょに着られない場所（なければ ''） */
+export const clashOf = (wear, k, id) => (k === 'T' && FULL.has(id) && wear.P ? 'P' : k === 'P' && id && FULL.has(wear.T) ? 'T' : '');
+/* 着る・ぬぐ（id が ''）。いっしょに着られない物は、ぬぐ */
+export function dressUp(wear, k, id) {
+  const c = clashOf(wear, k, id), w = { ...wear, [k]: id };
+  if (c) w[c] = '';
+  return w;
+}
 export const isRoom = it => it.kind.startsWith('r-');
 /* 部屋ぜんたいに使う物。いくつの部屋にも同じ品を使える */
 const isWholeKind = id => !!ITEM[id] && (ITEM[id].kind === 'r-wall' || ITEM[id].kind === 'r-floor');
@@ -245,6 +268,7 @@ export function placeAt(g, sp, id, fits = spotFits) {
 export function wearOf(settings, owned) {
   const w = {};
   for (const [sl, id] of Object.entries(settings.wear || {})) if (id && owned.has(id) && ITEM[id] && ITEM[id].kind === sl) w[sl] = id;
+  if (w.P && FULL.has(w.T)) delete w.P;
   return w;
 }
 
