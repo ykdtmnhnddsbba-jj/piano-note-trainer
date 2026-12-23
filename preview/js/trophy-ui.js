@@ -1,7 +1,7 @@
 /* 「実績」の画面のHTML（部屋・一覧・くわしく・取ったときのお知らせ）。判定は trophy.js、一覧は trophy-data.js
  * トロフィーは、実績を取ると決まった場所に自動で飾られる（並べる・外す操作はない） */
-import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=073328';
-import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=073328';
+import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=073504';
+import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=073504';
 
 const TV = '202612234';
 const src = n => `img/trophy/${n}.webp?v=${TV}`;
