@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;font:12px monospace}iframe{width:375px;height:667px;border:0}</style><pre id="o">RUN</pre><iframe id="f" aria-hidden="true"></iframe><script>
+const log=[],w=ms=>new Promise(r=>setTimeout(r,ms)),D=()=>f.contentDocument,$=s=>D().querySelector(s),st=()=>JSON.parse(localStorage.getItem('pntx_settings_v1'));
+const ok=(n,c,x)=>log.push((c?'ok   ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));
+const load=u=>new Promise(r=>{f.onload=()=>setTimeout(r,2500);f.src=u.replace('?','?t='+Date.now()+'&')});
+const click=async s=>{const e=typeof s==='string'?$(s):s;if(!e){log.push('FAIL none '+s);return}e.click();await w(350)};
+const act=(a,id)=>`#gcStatusOverlay [data-act="${a}"][data-id="${id}"]`;
+const pe=(t,x,y,el)=>el.dispatchEvent(new f.contentWindow.PointerEvent(t,{bubbles:true,cancelable:true,pointerId:7,isPrimary:true,button:0,clientX:x,clientY:y,pointerType:'touch'}));
+const swipe=async(dx,dy=0,sel='#gcStage',ms=250)=>{const el=$(sel),r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;pe('pointerdown',x,y,el);for(let i=1;i<=6;i++){pe('pointermove',x+dx*i/6,y+dy*i/6,el);await w(ms/6)}const mid=D().querySelectorAll('.rm-side').length,tx=$('#gcScene').style.getPropertyValue('--dx');pe('pointerup',x+dx,y+dy,el);el.click();await w(450);return [mid,tx]};
+const at=n=>!!$('#gcScene > .rm-'+n)&&!$('.rm-side')&&!$('#gcScene').style.getPropertyValue('--dx');
+(async()=>{try{const errs=[];await load('index.html?home=4&n=500&hour=12');f.contentWindow.addEventListener('error',e=>errs.push(e.message));
+await w(1200);D().querySelectorAll('button').forEach(b=>{if(b.offsetParent&&b.textContent==='とじる')b.click()});await w(400);
+await swipe(-200);ok('庭ではスライドしない',!!$('#gcScene .gd-land'));ok('庭に矢印は出ない',[...D().querySelectorAll('.gc-side')].every(b=>b.hidden));
+await click('#btnHouse');await w(1500);ok('リビングは右の矢印だけ',$('.gc-side.prev').hidden&&!$('.gc-side.next').hidden);log.push('     '+$('.gc-side.next').getAttribute('aria-label'));
+let r=await swipe(-200);ok('左へスライドで、おんがくの部屋',at('music'),r);ok('スライド中は、となりの部屋が見える',r[0]===1&&r[1]==='-200px',r);
+r=await swipe(-40,0,'#gcStage',400);ok('少しだけなら、もどる',at('music'),r);r=await swipe(-60,0,'#gcStage',70);ok('はやくはじくと、しんしつ',at('bed'),r);
+r=await swipe(-220);ok('右はしでは、もどる',at('bed')&&r[0]===0,r);r=await swipe(220);ok('右へスライドで、おんがくの部屋',at('music'));
+r=await swipe(200,0,'#btnHouse');ok('扉の上からスライドしても、外に出ずリビングへ',at('main'),r);r=await swipe(220);ok('左はしでも、庭に出ない',at('main'));
+r=await swipe(-20,-150);ok('たての動きでは、うつらない',at('main'),r);
+await click('.gc-side.next');await w(900);ok('矢印で、おんがくの部屋',at('music'));await click('#gcRooms [data-room="main"]');await w(900);ok('名前のボタンで、リビング',at('main'));
+const lab=$('#gcRooms [aria-pressed="true"]').textContent;ok('ボタンの印も動く',lab==='リビング',lab);const q=$('.gc-side.next').getBoundingClientRect(),dd=$('#btnHouse').getBoundingClientRect();await click('.gc-side.next');await w(900);const pv=$('.gc-side.prev').getBoundingClientRect();ok('矢印と扉が重ならない',pv.right<=dd.left+1,[pv.right,dd.left]);
+await click('#btnGarden');ok('もようがえは、いまの部屋',!!$('#gsStage .rm-music'));await click(act('done',''));await click('#btnHouse');await w(500);ok('扉を押すと庭へ',!!$('#gcScene > .gd > .gd-land'));
+ok('エラーなし',!errs.length,errs);log.push('DONE');
+}catch(e){log.push('EXC '+e.stack)}f.remove();o.textContent=log.join('\n');})();
+</script>
