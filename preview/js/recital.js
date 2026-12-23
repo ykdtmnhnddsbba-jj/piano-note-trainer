@@ -9,9 +9,9 @@
  * - 弾いた問題は、ふだんの練習の記録に1回だけ入る（lv='stage', rc=会の名前）。発表会のごほうびは、通帳の a:rc:会の名前 の1行
  * - 記録 settings.recitals = { 会の名前: {…} }。会の名前は 'w:月曜の日付' か 'm:YYYY-MM' で、公開したら変えない。
  *   同期はどちらの端末の分も残し、同じ会を2台で弾いたら先の方。ごほうびも、通帳の行の名前が同じなので1回 */
-import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=090208';
-import { addDays, weekStart, weekLabel } from './letter.js?v=090208';
-import { decorate, fixBarAccidentals } from './quiz.js?v=090208';
+import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=100307';
+import { addDays, weekStart, weekLabel } from './letter.js?v=100307';
+import { decorate, fixBarAccidentals } from './quiz.js?v=100307';
 
 export const REWARD = { w: 50, m: 150 };
 export const WEEK_NOTES = 10;
@@ -170,7 +170,7 @@ export function noteName(key, style = 'solfege') { const [c, n] = key.split(':')
 export function growthOf(answers, key, perfIds = new Set(), { style = 'solfege', max = 3 } = {}) {
   const e = eventOf(key), all = valid(answers), perf = all.filter(a => perfIds.has(a.id)), rest = all.filter(a => !perfIds.has(a.id));
   const cur = within(rest, e.start, e.end), old = rest.filter(a => a.d < e.start), prev = before(rest, e), out = [], N = k => noteName(k, style);
-  if (!cur.length) out.push('ひと休みのあとでも、おぼえていた音で弾けた');
+  if (!cur.length) out.push(rest.length ? 'ひと休みのあとでも、おぼえていた音で弾けた' : 'はじめてのステージで、さいごまで弾けた');
   const g = grown(rest, e)[0];
   if (g) out.push(`${N(g.key)}の正解率 ${g.x}% → ${g.y}%`);
   // 同じ音どうしで、読む速さをくらべる
