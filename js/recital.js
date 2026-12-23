@@ -170,7 +170,7 @@ export function noteName(key, style = 'solfege') { const [c, n] = key.split(':')
 export function growthOf(answers, key, perfIds = new Set(), { style = 'solfege', max = 3 } = {}) {
   const e = eventOf(key), all = valid(answers), perf = all.filter(a => perfIds.has(a.id)), rest = all.filter(a => !perfIds.has(a.id));
   const cur = within(rest, e.start, e.end), old = rest.filter(a => a.d < e.start), prev = before(rest, e), out = [], N = k => noteName(k, style);
-  if (!cur.length) out.push('ひと休みのあとでも、おぼえていた音で弾けた');
+  if (!cur.length) out.push(rest.length ? 'ひと休みのあとでも、おぼえていた音で弾けた' : 'はじめてのステージで、さいごまで弾けた');
   const g = grown(rest, e)[0];
   if (g) out.push(`${N(g.key)}の正解率 ${g.x}% → ${g.y}%`);
   // 同じ音どうしで、読む速さをくらべる

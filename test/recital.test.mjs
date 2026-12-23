@@ -58,6 +58,10 @@ test('のびた所は必ず1つ以上。まちがいばかりでも、責める�
     for (const s of g) { assert.doesNotMatch(s, /下が|へった|だめ|残念|できなかった/); const m = /(\d+)% → (\d+)%/.exec(s); if (m) assert.ok(+m[2] > +m[1]); const q = /([\d.]+)秒 → ([\d.]+)秒/.exec(s); if (q) assert.ok(+q[2] < +q[1]); }
   }
 });
+test('はじめての人と、ひと休みした人の言葉', () => {
+  assert.match(R.growthOf([], 'w:2026-12-21')[0], /はじめてのステージ/);
+  assert.match(R.growthOf(many('2026-11-02', TREBLE, 9), 'w:2026-12-21')[0], /ひと休みのあと/);
+});
 test('のびた音・速さ・はじめて読めた音を見つける', () => {
   const a = [...many('2026-12-16', TREBLE, 40, i => i % 8 !== 0, { ms: 3000 }), ...many('2026-12-22', TREBLE, 40, () => true, { ms: 2000 }), add('2026-12-23', 'E5')];
   const g = R.growthOf(a, 'w:2026-12-21', new Set(), { max: 9 });
