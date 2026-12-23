@@ -4,9 +4,9 @@
  * 1200×900 の絵として考え、うしろから かべ紙 → まどの空 → ゆか → 骨組み → 家具 の順に重ねる
  * 並べ方は settings.room に { '部屋-場所': 品のID } で入る（部屋ごとに分けず1つ）。場所の名前は、公開したら変えない
  * トロフィーは家の中には置かない（「実績」の画面にある） */
-import { RSIZE, ROOM_V } from './room-data.js?v=075621';
-import { ITEM, HOMES } from './shop.js?v=075621';
-import { figureHtml, pct, timeOf, seasonOf } from './garden.js?v=075621';
+import { RSIZE, ROOM_V } from './room-data.js?v=075741';
+import { ITEM, HOMES } from './shop.js?v=075741';
+import { figureHtml, pct, timeOf, seasonOf } from './garden.js?v=075741';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const roomSrc = id => `img/room/${id}.webp?v=${ROOM_V}`;

@@ -1,7 +1,7 @@
-<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;font:12px monospace}iframe{width:375px;height:667px;border:0}</style><pre id="o">RUN</pre><iframe id="f"></iframe><script>
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;font:12px monospace}iframe{width:375px;height:667px;border:0}</style><pre id="o">RUN</pre><iframe id="f" aria-hidden="true"></iframe><script>
 const log=[],w=ms=>new Promise(r=>setTimeout(r,ms)),D=()=>f.contentDocument,$=s=>D().querySelector(s),st=()=>JSON.parse(localStorage.getItem('pntx_settings_v1'));
 const ok=(n,c,x)=>log.push((c?'ok   ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));
-const load=u=>new Promise(r=>{f.onload=()=>setTimeout(r,2500);f.src=u});
+const load=u=>new Promise(r=>{f.onload=()=>setTimeout(r,2500);f.src=u.replace('?','?t='+Date.now()+'&')});
 const click=async s=>{const e=typeof s==='string'?$(s):s;if(!e){log.push('FAIL none '+s);return}e.click();await w(350)};
 const act=(a,id)=>`#gcStatusOverlay [data-act="${a}"][data-id="${id}"]`;
 (async()=>{try{
