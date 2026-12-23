@@ -332,6 +332,21 @@ def acc_front(name):
         b = C3.ell((0, front_y - 0.7, nz - 1.4), (1.35, 1.25, 1.3), gold(), seg=28)
         C3.torus((0, front_y - 0.7, nz - 1.4), 1.25, 0.12, C3.mat('#d89a1c', rough=0.3, metal=0.8, name='gold2'), scale=(1, 1, 0.2), line=False)
         C3.ell((0, front_y - 1.9, nz - 1.9), (0.35, 0.2, 0.35), C3.mat('#5a3a10', name='slot'), seg=10, line=False)
+    elif name == 'glasses':
+        # まるいめがね：両目のまわりの細い金ぶち、まんなかのブリッジ、耳へのつる（レンズは描かない＝目が見える）
+        Ey = G['front']['eye']; ez = Z(Ey['y'])
+        m = C3.mat('#c9962e', rough=0.3, metal=0.8, name='frame')
+        R = max(Ey['rx'], Ey['ry']) * 1.45
+        ys = []
+        for k in (-1, 1):
+            ex = k * Ey['dx']
+            u = Vector((ex / hr.x, 0, (ez - hc.z) / hr.z))
+            yy = hc.y - hr.y * math.sqrt(max(0.0, 1 - u.x ** 2 - u.z ** 2)) - 0.55
+            ys.append(yy)
+            ring(Vector((ex, yy, ez)), R, R, 0.22, m, Vector((0, -1, 0)))
+            C3.tube([(ex + k * R, yy + 0.2, ez + 0.2), (k * (hr.x - 0.2), hc.y - 0.6, ez + 0.6), (k * (hr.x + 0.1), hc.y + 1.2, ez + 0.8)], 0.16, m)
+        yb = min(ys)
+        C3.tube([(-Ey['dx'] + R, yb, ez + 0.3), (0, yb - 0.25, ez + 0.6), (Ey['dx'] - R, yb, ez + 0.3)], 0.2, m, 1.0)
     elif name == 'bowtie':
         m = acc_mat(AC1, 0.5, name='bow')
         for k in (-1, 1):
@@ -430,6 +445,17 @@ def acc_side(name):
         ring(n, nr, br.y * 0.95, 0.4, acc_mat('#e2474f', 0.5, name='collar'), ax)
         p = n + down * (nr + 1.0)
         C3.ell(tuple(p), (1.15, 1.1, 1.1), gold(), seg=24)
+    elif name == 'glasses':
+        ex, ez = hc.x + hr.x * 0.38, hc.z + hr.z * 0.08
+        u = Vector(((ex - hc.x) / hr.x, 0, (ez - hc.z) / hr.z))
+        yy = -hr.y * math.sqrt(max(0.0, 1 - u.x ** 2 - u.z ** 2)) - 0.55
+        m = C3.mat('#c9962e', rough=0.3, metal=0.8, name='frame')
+        R = hr.z * 0.36
+        ring(Vector((ex, yy, ez)), R * 0.8, R, 0.22, m, Vector((0, -1, 0)))
+        def on_head(x, z, lift=0.3):   # 頭の表面にそわせる
+            ux, uz = (x - hc.x) / hr.x, (z - hc.z) / hr.z
+            return (x, -hr.y * math.sqrt(max(0.0, 1 - ux * ux - uz * uz)) - lift, z)
+        C3.tube([(ex - R * 0.8, yy + 0.2, ez + 0.2)] + [on_head(hc.x + hr.x * t, ez + 0.3 + 0.5 * (0.2 - t)) for t in (0.1, -0.1, -0.3, -0.5)], 0.17, m)
     elif name == 'bowtie':
         p = n + down * (nr + 0.3) + Vector((0.4, -br.y * 0.55, 0))
         m = acc_mat(AC1, 0.5, name='bow')
@@ -493,7 +519,7 @@ def acc_side(name):
 
 
 FRONTS = ('front', 'blink', 'happy', 'sad')
-ACCS = ['scarf', 'bluescarf', 'bell', 'bowtie', 'badge', 'badge-s', 'phones', 'beret', 'beret-p', 'crown', 'crown-p', 'cape']
+ACCS = ['scarf', 'bluescarf', 'bell', 'bowtie', 'badge', 'badge-s', 'glasses', 'phones', 'beret', 'beret-p', 'crown', 'crown-p', 'cape']
 
 
 # ------------------------------------------------------------------ 書き出し
@@ -533,8 +559,9 @@ if __name__ == '__main__':
                 if view == 'walk1' and a.startswith('badge'):
                     continue
                 jobs.append((f'{st}-{"front" if view == "front" else "side"}-{a}', st, view, False, a))
-    for k in ('front', 'blink', 'walk1', 'walk2', 'happy', 'sad'):
-        jobs.append((f'adult-{k}-gold', 'adult', k, True, None))
+    for st in ('young', 'adult'):   # 金の縞もよう（着せ替え）。いまの姿は young
+        for k in ('front', 'blink', 'walk1', 'walk2', 'happy', 'sad'):
+            jobs.append((f'{st}-{k}-gold', st, k, True, None))
     for name, st, k, leg, a in jobs:
         if ONLY and not any(name.startswith(o) for o in ONLY):
             continue

@@ -1,21 +1,21 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612220643';
-import * as Q from './quiz.js?v=202612220643';
-import * as S from './store.js?v=202612220643';
-import { renderQuestion, viewFor } from './staff.js?v=202612220643';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612220643';
-import * as ST from './stats.js?v=202612220643';
-import { DriveSync } from './sync.js?v=202612220643';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612220643';
-import * as G from './gachan.js?v=202612220643';
-import * as FX from './sparkle.js?v=202612220643';
-import * as PF from './profile.js?v=202612220643';
-import * as LT from './letter.js?v=202612220643';
-import * as QU from './quest.js?v=202612220643';
-import { LINES, songOf } from './gachan-lines.js?v=202612220643';
-import * as K from './keyboard.js?v=202612220643';
-import { PianoMic, micSupported } from './mic.js?v=202612220643';
-import { Piano } from './audio.js?v=202612220643';
+import * as T from './theory.js?v=202612230604';
+import * as Q from './quiz.js?v=202612230604';
+import * as S from './store.js?v=202612230604';
+import { renderQuestion, viewFor } from './staff.js?v=202612230604';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230604';
+import * as ST from './stats.js?v=202612230604';
+import { DriveSync } from './sync.js?v=202612230604';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230604';
+import * as G from './gachan.js?v=202612230604';
+import * as FX from './sparkle.js?v=202612230604';
+import * as PF from './profile.js?v=202612230604';
+import * as LT from './letter.js?v=202612230604';
+import * as QU from './quest.js?v=202612230604';
+import { LINES, songOf } from './gachan-lines.js?v=202612230604';
+import * as K from './keyboard.js?v=202612230604';
+import { PianoMic, micSupported } from './mic.js?v=202612230604';
+import { Piano } from './audio.js?v=202612230604';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -493,7 +493,7 @@ $('#btnArriveClose').addEventListener('click', hideArrive);
 
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
 let gsTab = 'status';
-const KIND_LABEL = { acc: '身につけるもの', hut: 'おうち', food: 'ごはん', garden: '庭のもの', tiger: 'すがた' };
+const KIND_LABEL = { acc: '身につけるもの', hut: 'おうち', food: 'ごはん', garden: '庭のもの' };
 function gcLook() { return settings.gachanLook || {}; }
 function saveLook(patch) {
   settings.gachanLook = { ...gcLook(), ...patch };
@@ -566,7 +566,7 @@ function gsGardenHtml() {
 function gsItemsHtml() {
   const lv = gcLevel().level;
   const qi = questInfo();
-  const groups = ['acc', 'hut', 'food', 'garden', 'tiger'];
+  const groups = ['acc', 'hut', 'food', 'garden'];
   const list = k => G.UNLOCKS.filter(u => u.kind === k).sort((a, b) => a.lv - b.lv)
     .map(u => `<li class="${u.lv <= lv ? '' : 'locked'}"><span class="gs-k num">Lv ${u.lv}</span>${u.lv <= lv ? u.name : '？？？'}</li>`).join('');
   return groups.map(k => `<div class="field"><div class="label">${KIND_LABEL[k]}</div><ul class="gs-list">${list(k)}</ul></div>`).join('')

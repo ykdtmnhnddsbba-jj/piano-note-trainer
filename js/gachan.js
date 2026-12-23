@@ -1,9 +1,10 @@
-/* がちゃん：青い虎のドット絵と、経験値・レベル・庭の成長
+/* がちゃん：青い虎の絵と、経験値・レベル・着せ替えと庭のごほうび
+ * がちゃん本人は育たない（姿は1つ）。レベルが上がると、身につけるもの・おうち・ごはん・庭のものがふえる
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612220643';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612220643';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612230604';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612230604';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -48,7 +49,6 @@ export function levelOf(exp) {
 /* ===================== レベルで増えるもの ===================== */
 
 export const UNLOCKS = [
-  { lv: 1, kind: 'tiger', id: 'baby', name: '子どものがちゃん' },
   { lv: 1, kind: 'hut', id: 'box', name: '段ボールのおうち' },
   { lv: 1, kind: 'food', id: 'milk', name: 'ミルクのお皿' },
   { lv: 2, kind: 'acc', id: 'bowtie', name: '青い蝶ネクタイ' },
@@ -58,7 +58,6 @@ export const UNLOCKS = [
   { lv: 6, kind: 'garden', id: 'fence', name: '白い柵' },
   { lv: 7, kind: 'acc', id: 'beret', name: '青いベレー帽' },
   { lv: 8, kind: 'hut', id: 'kennel', name: '小さな木のおうち' },
-  { lv: 10, kind: 'tiger', id: 'young', name: '少し大きくなったがちゃん' },
   { lv: 10, kind: 'garden', id: 'tree', name: '季節で色が変わる木' },
   { lv: 12, kind: 'food', id: 'bowl', name: '骨つき肉のボウル' },
   { lv: 13, kind: 'acc', id: 'bluescarf', name: '青いマフラー' },
@@ -69,7 +68,7 @@ export const UNLOCKS = [
   { lv: 20, kind: 'acc', id: 'phones', name: 'ヘッドホン' },
   { lv: 22, kind: 'food', id: 'stand', name: '木の餌台' },
   { lv: 24, kind: 'acc', id: 'badge', name: '7色のバッジ' },
-  { lv: 25, kind: 'tiger', id: 'adult', name: 'おとなのがちゃん' },
+  { lv: 25, kind: 'acc', id: 'glasses', name: 'まるいめがね' },
   { lv: 26, kind: 'garden', id: 'swing', name: '木のブランコ' },
   { lv: 28, kind: 'hut', id: 'house', name: '赤い屋根の家' },
   { lv: 33, kind: 'garden', id: 'lamps', name: '夜に灯るランプ' },
@@ -84,17 +83,20 @@ export const UNLOCKS = [
   { lv: 65, kind: 'hut', id: 'manor', name: '鍵盤の柵のお屋敷' },
   { lv: 70, kind: 'acc', id: 'aura', name: 'きらきら' },
   { lv: 80, kind: 'garden', id: 'rainbow', name: '虹' },
-  { lv: 99, kind: 'tiger', id: 'legend', name: '伝説の金の縞' },
-];
+  { lv: 99, kind: 'acc', id: 'goldfur', name: '金の縞もよう' },
+].sort((a, b) => a.lv - b.lv);
 
+/* がちゃんの姿は1つだけ。新しい絵が届いたら、ここの名前と img/g3d/ の画像を差しかえる
+ * 画像の名前：{FORM}-front / -blink / -happy / -sad / -walk1 / -walk2（体）、{FORM}-front-{小物} / {FORM}-side-{小物}（重ねる小物）。
+ * 小物を着た絵を丸ごと用意するときは {FORM}-front+{小物} のように名前をつければ、重ねる代わりにその絵を使う */
+export const FORM = 'young';
 export function stateAt(level) {
-  const st = { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [], huts: [], foods: [] };
+  const st = { tiger: FORM, hut: 'box', food: 'milk', acc: [], garden: [], huts: [], foods: [] };
   for (const u of UNLOCKS) {
     if (u.lv > level) continue;
     if (u.kind === 'hut') st.huts.push(u.id);
     if (u.kind === 'food') st.foods.push(u.id);
     if (u.kind === 'acc' || u.kind === 'garden') st[u.kind].push(u.id);
-    else if (u.kind === 'tiger' && u.id === 'legend') st.legend = true;
     else st[u.kind] = u.id;
   }
   return st;
@@ -107,9 +109,11 @@ export const SLOTS = [
   { id: 'head', name: 'あたま', items: ['beret', 'crown'] },
   { id: 'ears', name: 'みみ', items: ['phones'] },
   { id: 'neck', name: 'くび', items: ['bowtie', 'bell', 'bluescarf', 'scarf'] },
+  { id: 'face', name: 'かお', items: ['glasses'] },
   { id: 'chest', name: 'むね', items: ['badge'] },
   { id: 'back', name: 'せなか', items: ['cape'] },
   { id: 'effect', name: 'まわり', items: ['aura'] },
+  { id: 'fur', name: 'もよう', items: ['goldfur'] },
 ];
 export const slotOf = id => (SLOTS.find(s => s.items.includes(id)) || {}).id || null;
 export const nameOf = id => (UNLOCKS.find(u => u.id === id) || {}).name || id;
@@ -129,6 +133,7 @@ export function applyLook(st, look) {
   const out = { ...st, acc: [...st.acc], garden: [...st.garden], style: styleOf(look && look.style) };
   const eq = { ...defaultEquip(st.acc), ...((look && look.equip) || {}) };
   out.acc = Object.values(eq).filter(id => id && st.acc.includes(id));
+  out.legend = out.acc.includes('goldfur');   // 金の縞もようは、体の色をかえる着せ替え
   if (look && look.hut && st.huts && st.huts.includes(look.hut)) out.hut = look.hut;
   if (look && look.food && st.foods && st.foods.includes(look.food)) out.food = look.food;
   const hide = new Set((look && look.hide) || []);
@@ -951,11 +956,15 @@ const VEC = s => `<g shape-rendering="geometricPrecision" stroke-linejoin="round
 
 /* なめらか版・立体版（正面） */
 /* 立体版（正面）：体・まばたき・身につけるもの（どれも Blender で写した画像） */
+export const dressedKey = acc => accLayers(acc, false).filter(a => a !== 'aura').join('+');
 function drawTiger3d(cv, st) {
-  cv.group('gc-eyes-open', () => cv.raw(img3(tigerName(st.tiger, 'front', st.legend))));
-  cv.group('gc-eyes-closed', () => cv.raw(img3(tigerName(st.tiger, 'blink', st.legend))));
-  if (st.faces) for (const f of ['happy', 'sad']) cv.group(`gc-face gc-face-${f}`, () => cv.raw(img3(tigerName(st.tiger, f, st.legend))));
-  for (const a of accLayers(st.acc, false)) cv.raw(img3(`${st.tiger}-front-${a}`));
+  // 小物を着た絵が丸ごとあれば、それを使う（無ければ体に小物を重ねる）
+  const key = dressedKey(st.acc), dressed = key && has3d(`${st.tiger}-front+${key}`);
+  const body = k => (dressed && has3d(`${st.tiger}-${k}+${key}`) ? `${st.tiger}-${k}+${key}` : tigerName(st.tiger, k, st.legend));
+  cv.group('gc-eyes-open', () => cv.raw(img3(body('front'))));
+  cv.group('gc-eyes-closed', () => cv.raw(img3(body('blink'))));
+  if (st.faces) for (const f of ['happy', 'sad']) cv.group(`gc-face gc-face-${f}`, () => cv.raw(img3(body(f))));
+  if (!dressed) for (const a of accLayers(st.acc, false)) cv.raw(img3(`${st.tiger}-front-${a}`));
   if (st.acc.includes('aura')) cv.group('gc-sparkle', () => cv.raw(VEC(auraFront(frontGeo(st.tiger)))));
 }
 function drawTigerSide3d(cv, st) {
@@ -987,6 +996,29 @@ function drawTigerSideVec(cv, st) {
   if (p.aura) cv.group('gc-sparkle', () => cv.raw(VEC(p.aura)));
 }
 const stageFor = style => (style === 'classic' ? STAGE : STAGE_NEW);
+
+/* ドット絵の目のまわり（めがね用）：左右それぞれの目の四角 [x0, y0, x1, y1] */
+function eyeBoxes(sp, split = true) {
+  const mid = sp[0].length / 2, boxes = [null, null];
+  sp.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'e' && ch !== 's') return;
+    const i = split && x >= mid ? 1 : 0, b = boxes[i];
+    boxes[i] = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+  }));
+  return boxes.filter(Boolean);
+}
+const GLASS = '#c9962e';
+function drawGlasses(cv, boxes, x0, y0, side = false) {
+  for (const [a, b, c, d] of boxes) {
+    const X0 = x0 + a - 1, Y0 = y0 + b - 1, X1 = x0 + c + 1, Y1 = y0 + d + 1;
+    cv.r(X0 + 1, Y0, X1 - X0 - 1, 1, GLASS).r(X0 + 1, Y1, X1 - X0 - 1, 1, GLASS).r(X0, Y0 + 1, 1, Y1 - Y0 - 1, GLASS).r(X1, Y0 + 1, 1, Y1 - Y0 - 1, GLASS);
+    if (side) cv.r(X0 - 4, Y0 + 1, 4, 1, GLASS);   // 横向き：耳へのつる
+  }
+  if (!side && boxes.length === 2) {
+    const [l, r] = boxes;
+    cv.r(x0 + l[2] + 2, y0 + l[1], r[0] - l[2] - 3, 1, GLASS);   // ブリッジ
+  }
+}
 
 function drawTiger(cv, st) {
   if (isVec(st.style)) { drawTigerVec(cv, st); return; }
@@ -1026,6 +1058,7 @@ function drawTiger(cv, st) {
     const by = ny + (acc.includes('scarf') || acc.includes('bluescarf') ? 4 : 3), bx = cx - 6;
     ['#e46a6a', '#ef9a5c', '#eccd62', '#69bf8c', '#6c9de6', '#a78ae0', '#e0479a'].forEach((c, i) => cv.px(bx + (i % 4), by + Math.floor(i / 4), c));
   }
+  if (acc.includes('glasses')) drawGlasses(cv, eyeBoxes(sp), x0, y0);
   if (acc.includes('phones')) {
     cv.r(x0 + 3, y0 - 2, w - 6, 1, 'phone').px(x0 + 2, y0 - 1, 'phone').px(x0 + w - 3, y0 - 1, 'phone');
     for (const x of [x0 - 1, x0 + w - 2]) cv.r(x, y0 + a.eye - 2, 3, 5, 'phone').px(x + 1, y0 + a.eye, 'y');
@@ -1067,6 +1100,7 @@ function drawTigerSide(cv, st) {
   if (scarfC) cv.r(nx - 3, ny + 1, 3, 2, scarfC[0]).px(nx - 3, ny + 2, scarfC[1]);
   if (acc.includes('bowtie')) cv.r(nx + 1, ny + Math.round(hry) - 3, 2, 3, 'ac1').px(nx + 1, ny + Math.round(hry) - 2, 'ac2');
   if (acc.includes('bell')) cv.r(nx + 1, ny + Math.round(hry) - 2, 2, 1, 'y').r(nx + 1, ny + Math.round(hry) - 1, 2, 1, 'Y');
+  if (acc.includes('glasses')) drawGlasses(cv, eyeBoxes(frames[0], false), x0, y0, true);
   const top = y0 + Math.round(hy - hry);
   if (acc.includes('phones')) {
     cv.r(x0 + Math.round(hx - hrx) + 2, top - 1, Math.round(hrx * 2) - 4, 1, 'phone');

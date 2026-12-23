@@ -1,7 +1,7 @@
 /* がちゃんの庭（立体版）：Blender で作った画像を、庭の座標（横128×縦64）に重ねて並べる。
  * 画像と置き場所は tools/gachan3d/ で作る（garden3d-data.js は自動で書き出したもの）。
  * 空・雲・月・星・虹・煙は、画像ではなく線と色のグラデーションで描く（時間で変わるため）。 */
-import { G3D } from './garden3d-data.js?v=202612220643';
+import { G3D } from './garden3d-data.js?v=202612230604';
 
 const DIR = 'img/g3d/';
 const f = n => +(+n).toFixed(3);
@@ -102,7 +102,7 @@ export function glow3d(lights, moon) {
 export function accLayers(acc, side) {
   const out = [];
   const phones = acc.includes('phones'), scarf = acc.includes('scarf') || acc.includes('bluescarf');
-  for (const id of ['cape', 'scarf', 'bluescarf', 'bell', 'bowtie', 'badge', 'phones', 'beret', 'crown']) {
+  for (const id of ['cape', 'scarf', 'bluescarf', 'bell', 'bowtie', 'badge', 'glasses', 'phones', 'beret', 'crown']) {
     if (!acc.includes(id)) continue;
     if (id === 'badge') { if (!side) out.push(scarf ? 'badge-s' : 'badge'); continue; }
     if ((id === 'beret' || id === 'crown') && phones) { out.push(id + '-p'); continue; }
@@ -111,6 +111,6 @@ export function accLayers(acc, side) {
   return out;
 }
 export function tigerName(stage, kind, legend) {
-  const n = `${stage}-${kind}${legend && stage === 'adult' ? '-gold' : ''}`;
+  const n = `${stage}-${kind}${legend ? '-gold' : ''}`;
   return has3d(n) ? n : `${stage}-${kind}`;
 }

@@ -27,15 +27,20 @@ test('レベル：必要経験値は100から25ずつ増える。最大99', () =
   assert.equal(G.levelOf(10 ** 9).need, 0);
 });
 
-test('ごほうび：レベルごとに見た目・家・ごはん・庭が変わる', () => {
-  assert.deepEqual(G.stateAt(1), { tiger: 'baby', hut: 'box', food: 'milk', acc: [], garden: [], huts: ['box'], foods: ['milk'] });
+test('ごほうび：レベルごとに身につけるもの・家・ごはん・庭がふえる（がちゃん本人は育たない）', () => {
+  assert.deepEqual(G.stateAt(1), { tiger: G.FORM, hut: 'box', food: 'milk', acc: [], garden: [], huts: ['box'], foods: ['milk'] });
   const s30 = G.stateAt(30);
-  assert.equal(s30.tiger, 'adult');
+  assert.equal(s30.tiger, G.FORM);
+  for (const lv of [1, 10, 25, 50, 99]) assert.equal(G.stateAt(lv).tiger, G.FORM);
+  assert.ok(!G.UNLOCKS.some(u => u.kind === 'tiger'), '姿が変わるごほうびはない');
+  for (let i = 1; i < G.UNLOCKS.length; i++) assert.ok(G.UNLOCKS[i - 1].lv <= G.UNLOCKS[i].lv, 'レベル順');
   assert.equal(s30.hut, 'house');
   assert.equal(s30.food, 'stand');
-  assert.deepEqual(s30.acc, ['bowtie', 'bell', 'beret', 'bluescarf', 'scarf', 'phones', 'badge']);
+  assert.deepEqual(s30.acc, ['bowtie', 'bell', 'beret', 'bluescarf', 'scarf', 'phones', 'badge', 'glasses']);
   assert.ok(s30.garden.includes('pond') && !s30.garden.includes('lamps'));
-  assert.equal(G.stateAt(99).legend, true);
+  assert.equal(G.applyLook(G.stateAt(99), null).legend, true);
+  assert.equal(G.applyLook(G.stateAt(99), { equip: { fur: '' } }).legend, false, '金の縞もようははずせる');
+  assert.equal(G.applyLook(G.stateAt(98), { equip: { fur: 'goldfur' } }).legend, false, 'まだ持っていない');
   assert.equal(G.nextUnlock(30).lv, 33);
   assert.equal(G.nextUnlock(99), null);
   assert.deepEqual(G.unlocksBetween(14, 16).map(u => u.id), ['scarf', 'hut']);
@@ -173,9 +178,9 @@ test('ボスの台詞とIMP.カラーの台詞がある', async () => {
 test('着せ替え：場所ごとに1つ。手に入れていないものは身につけない。庭のものは隠せる', () => {
   const st = G.stateAt(30);
   const d = G.applyLook(st, null);
-  assert.deepEqual(d.acc.sort(), ['badge', 'beret', 'phones', 'scarf'].sort());   // くびは、いちばん新しいマフラー
+  assert.deepEqual(d.acc.sort(), ['badge', 'beret', 'glasses', 'phones', 'scarf'].sort());   // くびは、いちばん新しいマフラー
   const l = G.applyLook(st, { equip: { neck: 'bowtie', head: '', ears: 'phones', chest: '' } });
-  assert.deepEqual(l.acc.sort(), ['bowtie', 'phones'].sort());
+  assert.deepEqual(l.acc.sort(), ['bowtie', 'glasses', 'phones'].sort());
   const c = G.applyLook(st, { equip: { head: 'crown' } });                       // 王冠はまだ持っていない
   assert.ok(!c.acc.includes('crown'));
   const g = G.applyLook(st, { hut: 'kennel', food: 'milk', hide: ['tree', 'pond'] });
@@ -205,7 +210,7 @@ test('がちゃんの見た目：なめらか版と立体版も、どのレベ�
   assert.equal(G.applyLook(G.stateAt(5), { style: 'new' }).style, '3d', '「新しいドット」も選べなくなったので立体');
   assert.equal(G.applyLook(G.stateAt(5), { style: '3d' }).style, '3d');
   assert.equal(G.applyLook(G.stateAt(5), { style: 'へんな値' }).style, '3d');
-  const all = { equip: { head: 'crown', ears: 'phones', neck: 'scarf', chest: 'badge', back: 'cape', effect: 'aura' } };
+  const all = { equip: { head: 'crown', ears: 'phones', neck: 'scarf', chest: 'badge', back: 'cape', effect: 'aura', face: 'glasses', fur: 'goldfur' } };
   for (const style of ['3d']) {
     for (const lv of [1, 10, 30, 60, 99]) {
       for (const look of [{}, all]) {
@@ -221,6 +226,24 @@ test('がちゃんの見た目：なめらか版と立体版も、どのレベ�
   assert.ok(G.sceneSvg(99, { hour: 12, month: 6, look: { style: '3d' } }).includes('-gold.webp'));
   // 立体版：庭も画像。冬は雪の地面、夜は窓の光を重ねる。身につけるものは体に合わせた画像
   const w = G.sceneSvg(40, { hour: 21, month: 1, look: { style: '3d', equip: { neck: 'scarf', head: 'beret', ears: 'phones' } } });
-  assert.ok(w.includes('land-snow') && w.includes('-light.webp') && w.includes('adult-front-scarf') && w.includes('adult-front-beret-p') && w.includes('adult-side-phones'));
+  assert.ok(w.includes('land-snow') && w.includes('-light.webp') && w.includes(G.FORM + '-front-scarf') && w.includes(G.FORM + '-front-beret-p') && w.includes(G.FORM + '-side-phones'));
+  assert.ok(G.sceneSvg(40, { hour: 12, month: 6, look: { style: '3d' } }).includes(G.FORM + '-front-glasses'));
   assert.ok(!G.sceneSvg(40, { hour: 12, month: 7, look: { style: '3d' } }).includes('<rect x="0" y="50"'));
+});
+
+test('新しい絵への差しかえ：小物を着た絵が丸ごとあれば、重ねずにその絵を使う', async () => {
+  const fs = await import('node:fs');
+  const spec = fs.readFileSync(new URL('../js/garden3d.js', import.meta.url), 'utf8').match(/from '\.\/(garden3d-data\.js[^']*)'/)[1];
+  const { G3D } = await import('../js/' + spec);   // がちゃんの絵と同じ読みこみ先（?v= つき）
+  const look = { style: '3d', equip: { neck: 'bowtie', head: '', ears: '', chest: '', face: '', fur: '' } };
+  const before = G.tigerSvg(30, 'x', look);
+  assert.ok(before.includes(G.FORM + '-front-bowtie'));
+  const r = G3D.items[G.FORM + '-front'];
+  for (const k of ['front', 'blink']) G3D.items[`${G.FORM}-${k}+bowtie`] = r;
+  try {
+    const after = G.tigerSvg(30, 'x', look);
+    assert.ok(after.includes(`${G.FORM}-front+bowtie`) && !after.includes(G.FORM + '-front-bowtie'));
+  } finally {
+    for (const k of ['front', 'blink']) delete G3D.items[`${G.FORM}-${k}+bowtie`];
+  }
 });
