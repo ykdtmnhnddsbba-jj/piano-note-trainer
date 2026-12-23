@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;background:#888;display:flex;gap:10px;font:12px sans-serif}iframe{border:0;display:block}pre{white-space:pre-wrap;margin:2px}</style><body><script>
+var Q=new URLSearchParams(location.search),S=Q.getAll('s'),w=Q.get('w')||390;document.head.insertAdjacentHTML('beforeend','<style>iframe,pre{width:'+w+'px}iframe{height:'+(Q.get('h')||844)+'px}</style>');
+/* 記録の置き場所を分けるため、1つずつ順に開く（前の画面は、もう記録を読まない） */
+S.forEach(function(s,i){var d=document.createElement('div');d.innerHTML='<iframe></iframe><pre></pre>';document.body.appendChild(d);setTimeout(function(){d.firstChild.src='index.html?'+s.replace(/#/g,'%23')+'&k='+i+'&t='+Date.now()},i*(+Q.get('gap')||1500))});
+addEventListener('message',function(e){if(e.data&&e.data.log)[].forEach.call(document.querySelectorAll('iframe'),function(f){if(f.contentWindow===e.source)f.nextSibling.textContent+=e.data.log+'\n'})});</script>
