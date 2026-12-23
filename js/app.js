@@ -1,26 +1,26 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230840';
-import * as Q from './quiz.js?v=202612230840';
-import * as S from './store.js?v=202612230840';
-import { renderQuestion, viewFor } from './staff.js?v=202612230840';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230840';
-import * as ST from './stats.js?v=202612230840';
-import { DriveSync, trimRead } from './sync.js?v=202612230840';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230840';
-import * as G from './gachan.js?v=202612230840';
-import * as SH from './shop.js?v=202612230840';
-import { createTrophies } from './trophy-app.js?v=202612230840';
-import * as GD from './garden.js?v=202612230840';
-import * as RM from './room.js?v=202612230840';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230840';
-import * as FX from './sparkle.js?v=202612230840';
-import * as PF from './profile.js?v=202612230840';
-import * as LT from './letter.js?v=202612230840';
-import * as QU from './quest.js?v=202612230840';
-import { LINES, songOf } from './gachan-lines.js?v=202612230840';
-import * as K from './keyboard.js?v=202612230840';
-import { PianoMic, micSupported } from './mic.js?v=202612230840';
-import { Piano } from './audio.js?v=202612230840';
+import * as T from './theory.js?v=202612230844';
+import * as Q from './quiz.js?v=202612230844';
+import * as S from './store.js?v=202612230844';
+import { renderQuestion, viewFor } from './staff.js?v=202612230844';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230844';
+import * as ST from './stats.js?v=202612230844';
+import { DriveSync, trimRead } from './sync.js?v=202612230844';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230844';
+import * as G from './gachan.js?v=202612230844';
+import * as SH from './shop.js?v=202612230844';
+import { createTrophies } from './trophy-app.js?v=202612230844';
+import * as GD from './garden.js?v=202612230844';
+import * as RM from './room.js?v=202612230844';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230844';
+import * as FX from './sparkle.js?v=202612230844';
+import * as PF from './profile.js?v=202612230844';
+import * as LT from './letter.js?v=202612230844';
+import * as QU from './quest.js?v=202612230844';
+import { LINES, songOf } from './gachan-lines.js?v=202612230844';
+import * as K from './keyboard.js?v=202612230844';
+import { PianoMic, micSupported } from './mic.js?v=202612230844';
+import { Piano } from './audio.js?v=202612230844';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1369,14 +1369,16 @@ function renderStats() {
 /* 苦手克服モード：まちがいが多い・遅い音を中心に出題 */
 function startWeak() {
   const ear = settings.mode === 'hear';
-  const keys = ST.weakKeys(answers, { clefs: ear ? ['ear'] : ['treble', 'bass'] });
-  if (keys.length < 2) {
-    toast(ear ? '音を聴くモードの苦手な音は、まだ見つかっていません' : 'まだ苦手な音は見つかっていません。もう少し練習してからどうぞ', 4000);
-    return;
+  let keys = ST.weakKeys(answers, { clefs: ear ? ['ear'] : ['treble', 'bass'] });
+  // 苦手な音がまだ少ないときは、いまの設定の範囲から、あまり読んでいない音を足す（「苦手克服で10問」のおつかいが、いつでもできるように）
+  const few = keys.length < 2;
+  if (few) {
+    const all = Q.buildPool(sessionConfig());
+    keys = [...new Set([...keys, ...ST.rareKeys(answers, (ear ? earPool(all) : all).map(p => p.key))])];
   }
   const pool = keys.map(k => { const [clef, id] = k.split(':'); return { clef, note: T.parseNote(id), key: k }; });
   const grand = pool.some(p => p.clef === 'treble') && pool.some(p => p.clef === 'bass');
-  chooseInput('苦手克服（まちがいが多い音を20問）', () => startSession({
+  chooseInput(few ? '苦手克服（苦手な音がまだ少ないので、あまり読んでいない音を20問）' : '苦手克服（まちがいが多い音を20問）', () => startSession({
     pool, weak: true, count: 20,
     score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
     mode: ear ? 'hear' : (settings.mode === 'hear' ? 'see' : settings.mode),

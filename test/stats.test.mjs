@@ -80,3 +80,10 @@ test('おすすめ：よくできていれば次の段階、苦戦していれ�
   // タイムアタックの記録は数えない
   assert.equal(ST.recommend(many(40, true, 1000, { lv: 'beginner', l: 'single', ta: 'x' }), s), null);
 });
+
+test('苦手な音がまだないときのかわりの音：範囲の中から、読んだ回数の少ない順', () => {
+  const keys = ['treble:C4', 'treble:D4', 'treble:E4', 'treble:F4'];
+  const a = [mk('C4', true, 900), mk('C4', true, 900), mk('E4', true, 900), mk('F4', false, 0, { v: 'fail' }), mk('C4', true, 900, { c: 'bass' })];
+  assert.deepEqual(ST.rareKeys(a, keys), ['treble:D4', 'treble:F4', 'treble:E4', 'treble:C4']);
+  assert.deepEqual(ST.rareKeys([], keys, 2), ['treble:C4', 'treble:D4']);
+});
