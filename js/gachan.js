@@ -3,15 +3,9 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-<<<<<<< HEAD
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612231009';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612231009';
-import { ART } from './gachan-art-data.js?v=202612231009';
-=======
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612231009';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612231009';
-import { ART } from './gachan-art-data.js?v=202612231009';
->>>>>>> origin/main
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612231011';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612231011';
+import { ART } from './gachan-art-data.js?v=202612231011';
 
 /* ===================== 経験値とレベル ===================== */
 

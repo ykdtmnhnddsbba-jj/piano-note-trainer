@@ -1,9 +1,5 @@
 /* マイクでピアノの音を聞く（ブラウザのマイク＋Web Audio） */
-<<<<<<< HEAD
-import { NoteDetector } from './pitch.js?v=202612231009';
-=======
-import { NoteDetector } from './pitch.js?v=202612231009';
->>>>>>> origin/main
+import { NoteDetector } from './pitch.js?v=202612231011';
 
 export const micSupported = () => typeof navigator !== 'undefined' && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 

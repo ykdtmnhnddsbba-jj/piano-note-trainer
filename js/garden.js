@@ -2,17 +2,10 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise、身につける物 w-名前、まわりに漂うつぶ a-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-<<<<<<< HEAD
-import { ART } from './gachan-art-data.js?v=202612231009';
-import { GSIZE, GART_V } from './garden-data.js?v=202612231009';
-import { AURA } from './aura-data.js?v=202612231009';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612231009';
-=======
-import { ART } from './gachan-art-data.js?v=202612231009';
-import { GSIZE, GART_V } from './garden-data.js?v=202612231009';
-import { AURA } from './aura-data.js?v=202612231009';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612231009';
->>>>>>> origin/main
+import { ART } from './gachan-art-data.js?v=202612231011';
+import { GSIZE, GART_V } from './garden-data.js?v=202612231011';
+import { AURA } from './aura-data.js?v=202612231011';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612231011';
 
 const V = ART.v;
 const GV = GART_V;

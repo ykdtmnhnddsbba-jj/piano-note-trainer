@@ -5,11 +5,7 @@
  * ・Google のログインやドライブの通信には触らない
  * ・VERSION が変わると古い保存は削除する（tools/bump-version.sh が更新する）
  */
-<<<<<<< HEAD
-const VERSION = 'v202612231009';
-=======
-const VERSION = 'v202612231009';
->>>>>>> origin/main
+const VERSION = 'v202612231011';
 const CODE = 'pnt-code-' + VERSION;
 const ASSETS = 'pnt-assets-v1';   // 音源などは中身が変わらないので版をまたいで使い回す
 

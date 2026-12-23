@@ -14,11 +14,7 @@
  *   家の大きさは own の 'home-2'〜'home-5'（下の HOMES）。持ち物と同じく足し合わせなので、同期で小さくもどらない
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-<<<<<<< HEAD
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612231009';
-=======
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612231009';
->>>>>>> origin/main
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612231011';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
