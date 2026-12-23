@@ -20,14 +20,15 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612231012">
-<link rel="stylesheet" href="css/trophy.css?v=202612231012">
-<link rel="stylesheet" href="css/guests.css?v=202612231012">
+<link rel="stylesheet" href="css/style.css?v=202612232307">
+<link rel="stylesheet" href="css/trophy.css?v=202612232307">
+<link rel="stylesheet" href="css/guests.css?v=202612232307">
+<link rel="stylesheet" href="css/recital.css?v=202612232307">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612231012"></script>
+<script type="module" src="js/app.js?v=202612232307"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -99,6 +100,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     <div class="gc-quest" id="gcQuest"><span class="gcq-label">きょうのおつかい</span><b id="gcqText"></b><div class="gcq-bar"><i id="gcqBar"></i></div><span class="num" id="gcqNum"></span><span class="gcq-meta hint" id="gcqMeta" style="grid-column:1/-1"></span></div>
   </section>
 
+  <button class="rc-home" id="rcHome" data-rc="open"></button>
+
   <section class="card reco" id="recoHome" hidden></section>
 
 
@@ -122,6 +125,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     <div class="progress"><div class="progress-bar" id="progBar"></div></div>
     <div class="play-meta"><span id="progText" class="num">1/20</span><span id="comboText" class="combo"></span></div>
   </div>
+
+  <div class="rc-strip" id="rcStrip" hidden></div>
 
   <div class="stand">
     <div class="sheet" id="sheet">
@@ -374,6 +379,20 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     <div class="row-btns"><button class="btn-ghost" data-close>とじる</button><button class="btn-primary" id="btnTrRoom">部屋を見る</button></div>
   </section>
 </div>
+
+<!-- ================= 発表会 ================= -->
+<main class="screen page" id="recitalOverlay" aria-labelledby="recitalTitle">
+  <header class="panel-head"><button class="icon-btn page-back" data-back aria-label="もどる" hidden>‹</button><h2 id="recitalTitle" tabindex="-1">発表会</h2></header>
+  <div id="rcBody"></div>
+</main>
+<main class="screen page" id="certOverlay" aria-labelledby="certTitle">
+  <header class="panel-head"><button class="icon-btn page-back" data-back aria-label="もどる" hidden>‹</button><h2 id="certTitle" tabindex="-1">賞状</h2></header>
+  <div id="certBody"></div>
+</main>
+<main class="screen" id="rcStage">
+  <div id="rcScene"></div>
+  <div id="rcCap" aria-live="polite"></div>
+</main>
 
 <main class="screen page" id="installOverlay" aria-labelledby="installTitle">
   <header class="panel-head"><button class="icon-btn page-back" data-back aria-label="もどる" hidden>‹</button><h2 id="installTitle" tabindex="-1">ホーム画面に追加</h2></header>

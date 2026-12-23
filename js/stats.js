@@ -1,7 +1,7 @@
 /* 成績の集計（画面に依存しない。test/stats.test.mjs で検証） */
-import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612231012';
-import { addDays, localDate } from './store.js?v=202612231012';
-import { noteStats } from './quiz.js?v=202612231012';
+import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=202612232307';
+import { addDays, localDate } from './store.js?v=202612232307';
+import { noteStats } from './quiz.js?v=202612232307';
 
 const valid = list => list.filter(a => a.v !== 'fail');
 
@@ -87,6 +87,13 @@ export function weakKeys(answers, { clefs = ['treble', 'bass'], limit = 12 } = {
   }
   arr.sort((a, b) => b.score - a.score);
   return arr.slice(0, limit).map(x => x.key);
+}
+
+/* 苦手な音がまだ2つないときの、かわりの音：keys（出題の範囲の音）から、読んだ回数の少ない順。同じ回数なら keys の並びのまま */
+export function rareKeys(answers, keys, limit = 8) {
+  const n = new Map();
+  for (const a of answers) if (a.v !== 'fail' && a.c && a.n) n.set(a.c + ':' + a.n, (n.get(a.c + ':' + a.n) || 0) + 1);
+  return keys.map((k, i) => [k, n.get(k) || 0, i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, limit).map(x => x[0]);
 }
 
 export function weakRanking(answers, limit = 6) {

@@ -1,6 +1,6 @@
 /* 庭のお客さんを動かす（来た分を数える・庭に出す・話す・図鑑の画面）。app.js から createGuests で使う */
-import * as R from './guests.js?v=202612231012';
-import * as U from './guests-ui.js?v=202612231012';
+import * as R from './guests.js?v=202612232307';
+import * as U from './guests-ui.js?v=202612232307';
 
 /* deps:
  *   settings() / answers() / save() 保存して同期 / day() きょう / dev() 開発者モード
@@ -95,5 +95,5 @@ export function createGuests(deps) {
   strip.addEventListener('click', () => open());
   $('#btnGvBook').addEventListener('click', () => { pop.hidden = true; open(sel); });
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { setTimeout(check, 340); setTimeout(greet, 900); } });
-  return { check, paint, open, range, today, quiet };
+  return { check, paint, open, range, today, quiet, refresh: paintBook };
 }

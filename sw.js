@@ -5,7 +5,7 @@
  * ・Google のログインやドライブの通信には触らない
  * ・VERSION が変わると古い保存は削除する（tools/bump-version.sh が更新する）
  */
-const VERSION = 'v202612231012';
+const VERSION = 'v202612232307';
 const CODE = 'pnt-code-' + VERSION;
 const ASSETS = 'pnt-assets-v1';   // 音源などは中身が変わらないので版をまたいで使い回す
 
@@ -28,7 +28,7 @@ self.addEventListener('activate', e => {
 });
 
 function isAsset(url) {
-  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') || url.pathname.includes('/img/g3d/') || /\/img\/(gachan-art|garden|garden-bg|trophy|room|guest)\//.test(url.pathname) ||
+  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') || url.pathname.includes('/img/g3d/') || /\/img\/(gachan-art|garden|garden-bg|trophy|room|recital|guest)\//.test(url.pathname) ||
     url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.gstatic.com';
 }
 function isCode(url) {

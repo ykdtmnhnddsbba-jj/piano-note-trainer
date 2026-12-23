@@ -6,9 +6,9 @@
  *   2台で別々に来ていたら、どちらも残す（同じ日の同じ子は1回と数える）。来ない日が続いても、なかよしは下がらない
  * ・なかよしの段階が上がると音符をくれる。通帳（notes.js）の a:g:id:段階 の行なので、2台でも1回だけ
  * ・アプリを開かなかった日の分や、ほかの端末で練習した日の分は、あとから数える */
-import { grant } from './notes.js?v=202612231012';
-import { questOf } from './quest.js?v=202612231012';
-import { GUESTS, GUEST } from './guests-data.js?v=202612231012';
+import { grant } from './notes.js?v=202612232307';
+import { questOf } from './quest.js?v=202612232307';
+import { GUESTS, GUEST } from './guests-data.js?v=202612232307';
 
 export const GUEST_FROM = '2026-12-23';   // この日の練習から来る
 export const NEED = 10;

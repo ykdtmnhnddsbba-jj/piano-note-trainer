@@ -17,11 +17,19 @@ export const QUESTS = [
   { id: 'weak10', text: '苦手克服で10問', target: 10, w: 1, count: a => a.filter(x => x.lv === 'weak').length },
   { id: 'fast10', text: '2秒以内の正解を10問', target: 10, w: 2, count: a => a.filter(x => x.ok && x.ms > 0 && x.ms <= 2000).length },
 ];
+/* 「音を聴いて10問」のかわりのお題。上の一覧に足すと、ほかの日のくじの結果まで変わるので、分けておく */
+const RUN5 = { id: 'run5x3', text: '5問連続の正解を3回', target: 3, count: a => runsOf(a, 5) };
 
 function maxCombo(a) {
   let best = 0, run = 0;
   for (const x of [...a].sort((p, q) => p.t - q.t)) { run = x.ok ? run + 1 : 0; best = Math.max(best, run); }
   return best;
+}
+/* n問つづけて正解した回数（10問つづけば、5問連続が2回） */
+function runsOf(a, n) {
+  let times = 0, run = 0;
+  for (const x of [...a].sort((p, q) => p.t - q.t)) { run = x.ok ? run + 1 : 0; if (run && run % n === 0) times++; }
+  return times;
 }
 /* 最後まで答えたメロディ・和音の数（1つの問題の音がそろっているもの） */
 function fullGroups(a, qt) {
@@ -33,6 +41,8 @@ function fullGroups(a, qt) {
 
 /* タイムアタックは画面から隠してあるので、この日からは出さない。前の日のお題は変えない（できた日・連続日数・音符がずれないように） */
 const NO_TA_FROM = '2026-12-24';
+/* 音を聴くお題も、この日からは RUN5 に替える（前の日はそのまま） */
+const NO_EAR_FROM = '2026-12-24';
 
 function draw(list, seed) {
   let h = 2166136261;
@@ -43,6 +53,10 @@ function draw(list, seed) {
 }
 /* 日付（YYYY-MM-DD）から、その日のお題を決める */
 export function questOf(day) {
+  const q = drawn(day);
+  return q.id === 'ear10' && day >= NO_EAR_FROM ? RUN5 : q;
+}
+function drawn(day) {
   const q = draw(QUESTS, 'gachan:' + day);
   if (q.id !== 'ta1' || day < NO_TA_FROM) return q;
   // タイムアタックが当たった日だけ、前の日・次の日とちがうお題から引き直す（ほかの日のお題は、そのまま）

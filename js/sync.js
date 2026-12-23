@@ -7,10 +7,11 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612231012';
-import { mergeTrophies } from './trophy.js?v=202612231012';
-import { mergeShop } from './shop.js?v=202612231012';
-import { mergeGuests } from './guests.js?v=202612231012';
+import { mergeAnswers, exportObject } from './store.js?v=202612232307';
+import { mergeTrophies } from './trophy.js?v=202612232307';
+import { mergeRecitals } from './recital.js?v=202612232307';
+import { mergeShop } from './shop.js?v=202612232307';
+import { mergeGuests } from './guests.js?v=202612232307';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -37,6 +38,7 @@ export function mergeSettings(local, remote) {
   const read = trimRead([...(local.letterRead || []), ...(remote.letterRead || [])]);
   const extra = read.length ? { letterRead: read } : {};
   if (local.trophies || remote.trophies) extra.trophies = mergeTrophies(local.trophies, remote.trophies);
+  if (local.recitals || remote.recitals) extra.recitals = mergeRecitals(local.recitals, remote.recitals);   // 発表会の賞状
   // 買った物と、アプリを開いた日（ログインボーナス）と、音符の通帳は、どちらの端末の分も残す
   if (['own', 'vis', 'led'].some(k => local[k] || remote[k])) Object.assign(extra, mergeShop(local, remote));
   if (local.guests || remote.guests) extra.guests = mergeGuests(local.guests, remote.guests);   // お客さんに会った記録も、どちらの分も残す
