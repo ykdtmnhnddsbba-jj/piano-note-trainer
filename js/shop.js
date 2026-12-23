@@ -12,7 +12,7 @@
  *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230644';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230652';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
@@ -25,6 +25,13 @@ export const ITEMS = [
   ['beret', '青いベレーぼう', 'H', 100], ['crown', '金のかんむり', 'H', 400], ['phones', 'ヘッドホン', 'H', 180],
   ['glasses', 'まるいめがね', 'E', 90], ['badge', '7色のバッジ', 'B', 150], ['cape', 'むらさきのマント', 'C', 260],
   ['santa', 'サンタのぼうし', 'H', 'gift', 'xmas'], ['muff-snow', '雪もようのマフラー', 'N', 140, 'winter'], ['kadomatsu-pin', '松のかみかざり', 'H', 'gift', 'newyear'],
+  // 身につける物（季節。1年の順）
+  ['tonakai', 'トナカイのつの', 'H', 140, 'xmas'], ['knitcap', 'ポンポンのニットぼう', 'H', 130, 'winter'], ['sensu', 'お正月のせんす', 'G', 90, 'newyear'],
+  ['oni', 'おにのつの', 'H', 90, 'setsubun'], ['heartglasses', 'ハートのめがね', 'E', 120, 'valentine'], ['momo-pin', '桃の花のかみかざり', 'H', 90, 'hina'],
+  ['flowercrown', '花かんむり', 'H', 140, 'spring'], ['kabuto', '紙のかぶと', 'H', 'gift', 'kodomo'], ['umbrella', '雨の日のかさ', 'G', 150, 'rainy'],
+  ['starwand', '星のステッキ', 'G', 120, 'tanabata'], ['strawhat', '麦わらぼうし', 'H', 140, 'summer'], ['uchiwa', '朝顔のうちわ', 'G', 70, 'summer'],
+  ['bunny', '月のうさぎの耳', 'H', 140, 'tsukimi'], ['acorn', 'どんぐりのぼうし', 'H', 130, 'autumn'], ['checkscarf', '秋のチェックマフラー', 'N', 140, 'autumn'],
+  ['witch', '魔法使いのぼうし', 'H', 'gift', 'halloween'], ['batwing', 'こうもりのはね', 'C', 220, 'halloween'],
   // 庭
   ['kennel', '小さな木のおうち', 'house', 150], ['house', '赤い屋根のおうち', 'house', 420],
   ['tree', '大きな木', 'tree', 160],
@@ -33,6 +40,14 @@ export const ITEMS = [
   ['fence', '白いさく', 'fence', 80],
   ['balloon', '空の気球', 'sky', 240],
   ['xmastree', 'クリスマスツリー', 'big', 'gift', 'xmas'], ['snowman', '雪だるま', 'small', 100, 'winter'], ['kagami', 'かがみもち', 'small', 'gift', 'newyear'],
+  ['bench', 'クッションのベンチ', 'small', 110], ['hedge', '花のいけがき', 'fence', 140], ['rosearch', 'バラのアーチ', 'big', 300], ['fountain', '音符のふんすい', 'big', 420], ['rainbow', 'にじ', 'sky', 320],
+  // 庭（季節。1年の順）
+  ['presents', 'プレゼントの山', 'small', 90, 'xmas'], ['kamakura', 'かまくら', 'big', 280, 'winter'], ['kadomatsu', '門松', 'small', 120, 'newyear'], ['kite', 'がちゃんのたこ', 'sky', 140, 'newyear'],
+  ['mame', '節分の豆', 'small', 60, 'setsubun'], ['choco', 'ハートのチョコの箱', 'small', 90, 'valentine'], ['hina', 'ひな人形', 'small', 220, 'hina'],
+  ['tulip', 'チューリップ', 'small', 80, 'spring'], ['sakura', 'さくらの木', 'tree', 260, 'sakura'], ['koinobori', 'こいのぼり', 'big', 240, 'kodomo'],
+  ['ajisai', 'あじさい', 'small', 90, 'rainy'], ['sasa', '七夕のささ', 'tree', 'gift', 'tanabata'],
+  ['himawari', 'ひまわり', 'small', 90, 'summer'], ['pool', 'あひるのプール', 'small', 180, 'summer'], ['hanabi', '花火', 'sky', 240, 'summer'],
+  ['tsukimi', 'お月見だんご', 'small', 100, 'tsukimi'], ['momiji', 'もみじの木', 'tree', 240, 'autumn'], ['jack', 'かぼちゃのランタン', 'small', 'gift', 'halloween'],
 ].map(([id, name, kind, price, season]) => ({ id, name, kind, price, season: season || null }));
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['N', 'くび'], ['B', 'むね'], ['C', 'せなか'], ['G', '手']];
@@ -47,6 +62,10 @@ export const SPOTS = [
 /* 季節 [名前, はじまり, おわり]（月日の数）。のがしても次の年にまた来る */
 export const SEASONS = {
   xmas: ['クリスマス', 1201, 1225], winter: ['冬', 1201, 228], newyear: ['お正月', 1229, 115],
+  setsubun: ['節分', 125, 203], valentine: ['バレンタイン', 201, 214], hina: ['ひな祭り', 215, 303],
+  spring: ['春', 301, 531], sakura: ['お花見', 320, 420], kodomo: ['こどもの日', 420, 505],
+  rainy: ['梅雨', 601, 715], tanabata: ['七夕', 625, 707], summer: ['夏', 701, 831],
+  tsukimi: ['お月見', 901, 1010], autumn: ['秋', 901, 1130], halloween: ['ハロウィン', 1010, 1031],
 };
 export function inSeason(key, day) {
   const s = SEASONS[key];

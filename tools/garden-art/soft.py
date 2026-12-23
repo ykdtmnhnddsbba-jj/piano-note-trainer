@@ -222,8 +222,9 @@ class P:
         base = rgb(c); S = shade_of(c) if sh is None else rgb(sh); L = light_of(c) if hi is None else rgb(hi)
         st = self._tex('streak', win, int(round(ang / 10)) * 10)
         out = 1 - m
-        up = np.ones_like(m); up[:hh - off, :ww - off] = out[off:, off:]          # 右下のふち
-        dn = np.ones_like(m); dn[off:, off:] = out[:hh - off, :ww - off]           # 左上のふち
+        pad = np.pad(out, off, mode='edge')        # 絵のはしまで続く形は、はしに影を付けない
+        up = pad[2 * off:2 * off + hh, 2 * off:2 * off + ww]          # 右下のふち
+        dn = pad[:hh, :ww]                                            # 左上のふち
         s = self._blur(up, d * .75); l = self._blur(dn, d * .7)
         s = np.clip((s + (st - .5) * .55 * tex - .30) * 2.1, 0, 1)
         l = np.clip((l + (st - .5) * .55 * tex - .42) * 1.8, 0, 1) * (1 - s)

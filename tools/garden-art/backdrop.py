@@ -1,131 +1,62 @@
-"""がちゃんの庭の背景（地面・丘・小道）を、水彩と色えんぴつのタッチで描く。空は CSS で時間ごとに色を変えるので、ここでは透明。
-python3 backdrop.py 出力フォルダ  →  land-green.png / land-autumn.png / land-snow.png / clouds.png"""
-import sys, os, math
+"""がちゃんの庭の背景（遠くの山・丘・草原・小道）と雲。空は CSS で時間ごとに色を変えるので、ここでは透明。
+python3 backdrop.py → img/garden-bg/land-green・land-autumn・land-snow・clouds.webp（1200×900。物の置き場所は変わらない）"""
+import os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from concurrent.futures import ProcessPoolExecutor
+from soft import P, path, ell, cloudy, line_of, mix
+from homes import flower
 
+DST = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')), 'img', 'garden-bg')
 W, H = 1200, 900
-rng = np.random.default_rng(7)
+PAL = {
+    'green': dict(far='#c3dbe6', far2='#cfe5da', hill='#c2e2ad', mead='#cdeaae', path='#f6e6c6', grass='#8fc083', bush='#a9d69c', fl=['#f8b4c6', '#ffe08c', '#fffaf2', '#c9b8f0']),
+    'autumn': dict(far='#cbd3e0', far2='#e3d6cc', hill='#ecd6a0', mead='#e9dfab', path='#f5e4c8', grass='#bda766', bush='#f0b98c', fl=['#f59a78', '#fbd07e', '#fbe7b2', '#e9b3b0']),
+    'snow': dict(far='#cddcf0', far2='#dbe7f5', hill='#eef4fc', mead='#f8fbff', path='#e6eefa', grass='#b4c6e0', bush='#f4f9ff', fl=['#ffffff', '#e4eefb']),
+}
 
-def noise(h, w, scale, seed):
-    g = np.random.default_rng(seed)
-    n = g.random((max(2, h // scale + 2), max(2, w // scale + 2))).astype('f4')
-    return np.asarray(Image.fromarray((n * 255).astype('u1')).resize((w, h), Image.BICUBIC), 'f4') / 255
 
-def blur(a, r):
-    return np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).filter(ImageFilter.GaussianBlur(r)), 'f4') / 255
+def band(top, bottom=H + 30):
+    return path([(-30, bottom, 1), (-30, top[0][1], 1)] + top + [(W + 30, top[-1][1], 1), (W + 30, bottom, 1)])
 
-def hexc(h):
-    return np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)], 'f4')
 
-def wash(canvas, alpha, mask, color, color2=None, seed=1, pool=0.22, gran=0.06, edge_soft=1.5):
-    """水彩の1色ぬり：むら・粒・ふちのたまり。mask は 0〜1"""
-    h, w = mask.shape
-    m = blur(mask, edge_soft) * (0.9 + 0.1 * noise(h, w, 6, seed + 9))
-    m = np.clip((m - 0.12) / 0.8, 0, 1)
-    c1 = hexc(color); c2 = hexc(color2 or color)
-    t = noise(h, w, 90, seed)[..., None]
-    col = c1 * (1 - t) + c2 * t
-    col = col * (0.93 + 0.09 * noise(h, w, 30, seed + 1))[..., None]
-    col = col * (1 - gran / 2 + gran * noise(h, w, 2, seed + 2))[..., None]
-    inner = blur((mask > 0.5).astype('f4'), 6)
-    pl = np.clip((1 - inner) * 2.5, 0, 1) * (mask > 0.3)
-    col = col * (1 - pool * pl[..., None])
-    a = m[..., None]
-    canvas[:] = canvas * (1 - a) + col * a
-    alpha[:] = np.maximum(alpha, m)
-
-def poly_mask(pts):
-    im = Image.new('L', (W, H), 0)
-    ImageDraw.Draw(im).polygon([tuple(p) for p in pts], fill=255)
-    return np.asarray(im, 'f4') / 255
-
-def ridge(y0, amp, waves, seed, jag=4):
-    g = np.random.default_rng(seed)
-    xs = np.linspace(-10, W + 10, 120)
-    ph = g.uniform(0, 6.3, len(waves))
-    ys = y0 + sum(a * np.sin(xs / l + p) for (a, l), p in zip(waves, ph)) * amp + g.normal(0, jag, len(xs))
-    return list(zip(xs, ys))
-
-def pencil(canvas, alpha, lines, color, width=2, opacity=0.55, seed=3):
-    """色えんぴつの線：少しゆれて、かすれる"""
-    im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
-    g = np.random.default_rng(seed)
-    for pts in lines:
-        p = [(x + g.normal(0, .8), y + g.normal(0, .8)) for x, y in pts]
-        d.line(p, fill=255, width=width, joint='curve')
-    m = np.asarray(im, 'f4') / 255 * (0.45 + 0.55 * noise(H, W, 2, seed + 5)) * opacity
-    m = blur(m, .5)
-    c = hexc(color)
-    canvas[:] = canvas * (1 - m[..., None]) + c * m[..., None]
-    alpha[:] = np.maximum(alpha, m)
-
-def land(season):
-    canvas = np.ones((H, W, 3), 'f4'); alpha = np.zeros((H, W), 'f4')
-    P = {
-        'green': dict(far=('#a9c9d6', '#bcd6cf'), hill=('#a8d39a', '#cfe3a6'), mead=('#b9de9a', '#d9ecae'), path=('#ecdcbc', '#f3e8cf'), grass='#6f9e63', line='#5b7d8f', fl=['#f4a7b9', '#ffe08a', '#f7c6d8', '#c8b6ff']),
-        'autumn': dict(far=('#b9c4cf', '#cdd3cc'), hill=('#d8c690', '#e6d3a1'), mead=('#d6d79b', '#e9dfb0'), path=('#ead8b8', '#f2e5cc'), grass='#9a8a52', line='#6f6a7f', fl=['#f2a66b', '#e98b6b', '#f4c86a', '#d9a0c8']),
-        'snow': dict(far=('#c6d6e6', '#dbe6f0'), hill=('#eef3fa', '#dfe9f4'), mead=('#f5f8fd', '#e6eef8'), path=('#e1e8f2', '#edf2f9'), grass='#93a7bf', line='#7088a6', fl=['#ffffff', '#dfe9f5', '#f4f8fd', '#e6eef8']),
-    }[season]
-    # 遠くの山（うすい）
-    far = ridge(470, 1, [(30, 170), (10, 70)], 11, 1.2)
-    wash(canvas, alpha, poly_mask(far + [(W + 10, H), (-10, H)]), *P['far'], seed=21, pool=.12)
-    # 丘
-    hill = ridge(560, 1, [(34, 210), (10, 80)], 12, 1.0)
-    wash(canvas, alpha, poly_mask(hill + [(W + 10, H), (-10, H)]), *P['hill'], seed=22, pool=.18)
-    # 手前の草原（がちゃんが歩くところ）
-    mead = ridge(650, 1, [(16, 260), (5, 90)], 13, .8)
-    wash(canvas, alpha, poly_mask(mead + [(W + 10, H), (-10, H)]), *P['mead'], seed=23, pool=.16)
-    # 小道（手前から奥へ、細くなる）
-    path = [(520, 660), (680, 660), (760, 760), (820, 905), (380, 905), (450, 760)]
-    wash(canvas, alpha, poly_mask(path), *P['path'], seed=24, pool=.2, edge_soft=3)
-    # りんかくの線（丘のふち）
-    pencil(canvas, alpha, [hill[::3], mead[::3]], P['line'], 2, .35, 31)
-    # 草のふさ（色えんぴつ）
-    g = np.random.default_rng(40)
+def land(s):
+    c = PAL[s]; A = P(W, H, 77, k=1.5, ss=1.5); g = np.random.default_rng(40)
+    A.fill(band([(60, 486), (220, 432), (380, 470), (540, 440), (720, 478), (900, 426), (1080, 466), (1160, 452)]), c=c['far'], line=mix(c['far'], '#8d9fc4', .55), lw=1.6, depth=.7, ang=-20)
+    A.fill(band([(40, 520), (260, 500), (480, 526), (700, 498), (960, 522), (1160, 502)]), c=c['far2'], line=False, depth=.5, ang=-10)
+    for i in range(26):      # 丘の向こうの小さな木
+        x = i * 50 + g.uniform(-14, 14); r = g.uniform(13, 25); A.fill(cloudy(x, 560 - r * .4 - 18 * np.sin(x / 190), r, r * .9, 6, .16, i + 1), c=mix(c['bush'], c['far2'], .45), line=mix(line_of(c['bush']), c['bush'], .55), lw=1.3, tex=.6)
+    A.fill(band([(40, 566), (240, 536), (460, 572), (700, 548), (940, 574), (1160, 540)]), c=c['hill'], line=mix(line_of(c['hill']), c['hill'], .45), lw=1.9, depth=.8, ang=-12)
+    A.fill(band([(60, 652), (300, 630), (600, 654), (880, 632), (1140, 650)]), c=c['mead'], line=mix(line_of(c['mead']), c['mead'], .45), lw=1.9, depth=.8, ang=-8)
+    road = path([(556, 652, 1), (520, 704), (462, 780), (380, 860), (330, 930, 1), (880, 930, 1), (826, 860), (744, 780), (678, 704), (644, 652, 1)])
+    A.fill(road, c=c['path'], line=mix(line_of(c['path']), c['path'], .5), lw=1.8, depth=.6, ang=80)
+    for x, y, r in ((566, 720, 9), (620, 752, 12), (520, 806, 14), (668, 822, 15), (590, 862, 18), (740, 876, 16), (470, 880, 16)): A.fill(ell(x, y, r, r * .42), c=mix(c['path'], '#cfc4c4', .35), line=mix(line_of(c['path']), c['path'], .5), lw=1.1)
+    on = lambda x, y: abs(x - 602) < 60 + (y - 652) * .9
     tufts = []
-    for _ in range(220):
-        x = g.uniform(0, W); y = g.uniform(640, 890)
-        if 420 < x < 800 and y > 700 and abs(x - 600) < (y - 600) * 0.6: continue
-        s = 6 + (y - 640) / 30
-        for k in (-1, 0, 1):
-            tufts.append([(x + k * s * .4, y), (x + k * s * .9 + g.normal(0, 1), y - s * (1.2 + .4 * (k == 0)))])
-    pencil(canvas, alpha, tufts, P['grass'], 2, .5, 41)
-    # 小さな花の点（雪のときは雪のかたまり）
-    dots = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(dots)
-    for i in range(70):
-        x = g.uniform(20, W - 20); y = g.uniform(600, 880)
-        if 420 < x < 800 and y > 700: continue
-        r = 2 + (y - 600) / 90
-        c = P['fl'][i % len(P['fl'])]
-        d.ellipse((x - r, y - r * .8, x + r, y + r * .8), fill=c + 'cc')
-    da = np.asarray(dots.filter(ImageFilter.GaussianBlur(.7)), 'f4') / 255
-    canvas[:] = canvas * (1 - da[..., 3:]) + da[..., :3] * da[..., 3:]
-    # 紙の目
-    canvas *= (0.985 + 0.03 * noise(H, W, 1, 99))[..., None]
-    return Image.fromarray((np.dstack([np.clip(canvas, 0, 1), np.clip(alpha, 0, 1)]) * 255).astype('u1'), 'RGBA')
+    for _ in range(150):
+        x, y = g.uniform(0, W), g.uniform(664, 892); q = 7 + (y - 640) / 22
+        if on(x, y): continue
+        tufts += [[(x - q * .4, y), (x - q * .5, y - q * .6), (x - q * .9, y - q)], [(x, y), (x, y - q * .7), (x + q * .1, y - q * 1.35)], [(x + q * .4, y), (x + q * .6, y - q * .6), (x + q * .95, y - q)]]
+    A.line(*tufts, c=c['grass'], w=1.7, op=.75, wob=.3)
+    for i in range(54):
+        x, y = g.uniform(10, W - 10), g.uniform(672, 888); q = 3 + (y - 660) / 60
+        if on(x, y): continue
+        if s == 'snow': A.fill(ell(x, y, q * 2.6, q * 1.1), c='#ffffff', line=False)
+        else: flower(A, x, y, q, c['fl'][i % len(c['fl'])], lw=.8)
+    if s == 'autumn':
+        for i in range(26):
+            x, y = g.uniform(10, W - 10), g.uniform(690, 890); A.fill(ell(x, y, 9, 5, g.uniform(-60, 60)), c=c['fl'][i % 2], lw=1)
+    A.image().save(os.path.join(DST, f'land-{s}.webp'), 'WEBP', quality=86, method=6, alpha_quality=90); return s
 
-def clouds():
-    canvas = np.ones((H, W, 3), 'f4'); alpha = np.zeros((H, W), 'f4')
-    g = np.random.default_rng(5)
-    for i, (cx, cy, s) in enumerate([(200, 150, 1.0), (760, 90, .8), (1040, 230, .7), (470, 300, .55)]):
-        m = np.zeros((H, W), 'f4'); im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
-        for k in range(8):
-            rx = g.uniform(45, 85) * s; ry = rx * g.uniform(.55, .75)
-            x = cx + g.uniform(-100, 100) * s; y = cy - ry * .35 + g.uniform(-10, 4) * s
-            d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=255)
-        d.ellipse((cx - 150 * s, cy - 25 * s, cx + 150 * s, cy + 22 * s), fill=255)
-        im = im.filter(ImageFilter.GaussianBlur(3))
-        m = np.asarray(im, 'f4') / 255
-        tmp_c = np.ones_like(canvas); tmp_a = np.zeros_like(alpha)
-        wash(tmp_c, tmp_a, m, '#ffffff', '#eef4fb', seed=60 + i, pool=.05, edge_soft=6)
-        a = tmp_a[..., None] * .9
-        canvas[:] = canvas * (1 - a) + tmp_c * a; alpha[:] = np.maximum(alpha, tmp_a * .9)
-    return Image.fromarray((np.dstack([np.clip(canvas, 0, 1), np.clip(alpha, 0, 1)]) * 255).astype('u1'), 'RGBA')
+
+def clouds(_=None):
+    A = P(W, H, 5, k=1.6, ss=1.5)
+    for x, y, r, sd in ((196, 150, 120, 3), (760, 98, 92, 7), (1046, 236, 84, 11), (470, 296, 66, 15)):
+        A.flat(cloudy(x, y + r * .06, r * 1.12, r * .52, 9, .17, sd, flat=.5), c='#ffffff', op=.35, soft=9)
+        for dx, dy, q in ((-.42, .06, .62), (.45, .08, .6), (0, -.12, .8)): A.fill(cloudy(x + dx * r, y + dy * r, r * q, r * q * .56, 7, .15, sd + int(dx * 10) + 9, flat=.5), c='#fdfeff', sh='#d5e2f4', line=False, depth=1.2)
+        A.fill(cloudy(x, y + r * .2, r * 1.02, r * .3, 9, .12, sd, flat=.5), c='#fdfeff', sh='#d5e2f4', line=False, depth=1.2)
+    A.image().save(os.path.join(DST, 'clouds.webp'), 'WEBP', quality=86, method=6, alpha_quality=90); return 'clouds'
+
 
 if __name__ == '__main__':
-    out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/garden-art'
-    os.makedirs(out, exist_ok=True)
-    for s in ('green', 'autumn', 'snow'):
-        land(s).save(os.path.join(out, f'land-{s}.png')); print('land', s)
-    clouds().save(os.path.join(out, 'clouds.png')); print('clouds')
+    with ProcessPoolExecutor(4) as ex:
+        for f in [ex.submit(land, s) for s in PAL] + [ex.submit(clouds)]: print(f.result())

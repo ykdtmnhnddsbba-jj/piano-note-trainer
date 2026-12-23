@@ -115,3 +115,14 @@ test('絵：品にはすべて画像と大きさがあり、庭とがちゃん�
   assert.ok(fig.indexOf('w-crown') > fig.indexOf('gf-smile'), 'かんむりは顔の上');
   assert.ok(fig.includes('f-happy'));
 });
+
+test('季節：一年のどの日にも季節の品があり、季節ごとに服と庭の物がそろっている', () => {
+  for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 864e5) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    const now = SH.ITEMS.filter(i => i.season && SH.inSeason(i.season, day));
+    assert.ok(now.some(SH.isWear) && now.some(i => !SH.isWear(i)), day);
+  }
+  for (const i of SH.ITEMS) if (i.season) assert.ok(SH.SEASONS[i.season], i.id);
+  for (const k of Object.keys(SH.SEASONS)) assert.ok(SH.ITEMS.some(i => i.season === k), k);
+  assert.equal(new Set(SH.ITEMS.map(i => i.id)).size, SH.ITEMS.length, 'IDは重ならない');
+});
