@@ -4,6 +4,7 @@
  *   おみせ   … 品をおすと、上の絵で試せる（服は着る、庭の物は置く、家は大きくなる）。試すだけでは、音符も持ち物も変わらない
  *   きせかえ … 部位をえらぶ → 持っている服の絵をおすと、すぐ着る。もう一度おすと、はずす
  *   もようがえ … 庭の絵に、置ける場所の印を出す。場所をおす → そこに置ける物、または、物をおす → 置ける場所
+ * 庭の物は、おみせでも もようがえでも同じ操作で置く：物をえらぶ → 置ける場所の印が出る → 絵の印をおすと、そこへうつる
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
@@ -56,11 +57,11 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
   const $ = s => document.querySelector(s);
   const stage = $('#gsStage'), body = $('#gsBody'), foot = $('#gsFoot'), panel = stage.closest('.panel');
   let tab = 'shop';
-  // おみせ：cat=たな、sub=しぼりこみ、sel=えらんだ品、tryOn=試着中の服 {部位: 品 か ''}、at=何番めの場所か、ask=「交換する？」を出しているか
-  let cat = '', sub = '', sel = '', tryOn = {}, at = 0, ask = false;
-  // きせかえ：part=部位、もようがえ：spot=えらんだ場所、hold=置く場所をえらんでいる物。before=画面を開いた時のようす（もどす用）
-  let part = 'H', spot = '', hold = '', before = null, askUndo = false;
-  let stageKey = '';
+  // おみせ：cat=たな、sub=しぼりこみ、sel=えらんだ品、tryOn=試着中の服 {部位: 品 か ''}、at=えらんだ場所、ask=「交換する？」を出しているか
+  let cat = '', sub = '', sel = '', tryOn = {}, at = '', ask = false;
+  // きせかえ：part=部位、もようがえ：spot=えらんだ場所、hold=置く場所をえらんでいる物（base=その前の並び）。before=画面を開いた時のようす（もどす用）
+  let part = 'H', spot = '', hold = '', base = null, before = null, askUndo = false;
+  let stageKey = '', shown = {};   // shown=いま絵に出している並び
 
   const items = () => place.of(ctx.settings(), ctx.own());
   const month = () => +ctx.day().slice(5, 7);
@@ -78,6 +79,29 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
   }
   const scene = o => `<div class="gs-scene">${place.html({ items: items(), wear: ctx.wear(), home: ctx.home(), hour: 12, month: month(), still: true, ...o })}</div>`;
   const room = (wear, extra = '') => `<div class="gs-scene gs-room"><img class="gs-land" src="${GD.landSrc(GD.seasonOf(month()))}" alt="" draggable="false">${GD.figureHtml({ wear, cls: 'gs-big-fig', label: 'がちゃん' })}${extra}</div>`;
+  /* 庭の絵に重ねる印。pick＝いま置こうとしている物があるとき（置ける所だけを出す） */
+  function marks(g, { pick = '', on = '', extra = '' } = {}) {
+    const [W, H] = place.size;
+    shown = g;
+    return `<div class="gs-spots">${place.spots.filter(([sp]) => !pick || place.fits(sp, pick)).map(([sp, , name]) => {
+      const [x, y, w, h] = place.rect(sp), id = g[sp], here = sp === on, was = pick && !here && id;
+      const what = id ? SH.ITEM[id].name : 'なにも置いていない';
+      return `<button class="gs-spot${id ? ' has' : ''}${here ? ' on' : ''}${pick ? ' pick' : ''}${was ? ' was' : ''}" data-act="spot" data-id="${sp}" aria-pressed="${here}"
+        aria-label="${esc(name)}：${pick ? (here ? 'ここに置いている' : id ? `${esc(what)}と入れかえ` : 'ここに置く') : esc(what)}"
+        style="left:${GD.pct(x, W)};top:${GD.pct(y, H)};width:${GD.pct(w, W)};height:${GD.pct(h, H)}">${was ? '<i aria-hidden="true">⇄</i>' : id ? '' : '<i aria-hidden="true">＋</i>'}<span>${pick && here ? 'ここ' : was ? '入れかえ' : esc(name)}</span></button>`;
+    }).join('')}${extra}</div>`;
+  }
+  /* 印の外をおしたとき：おした所にある物の場所。なければ、すぐ近くの印 */
+  function spotAt(e) {
+    const box = stage.querySelector('.gs-spots');
+    if (!box || !e.target.closest('.gs-scene')) return '';
+    const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * place.size[0], y = (e.clientY - r.top) / r.height * place.size[1];
+    const list = [...box.querySelectorAll('[data-act="spot"]')].map(b => b.dataset.id);
+    const hit = list.filter(sp => shown[sp]).map(sp => [sp, place.rect(sp, shown[sp])]).filter(([, [l, t, w, h]]) => x >= l && x <= l + w && y >= t && y <= t + h).sort((a, b) => a[1][2] * a[1][3] - b[1][2] * b[1][3]);
+    if (hit.length) return hit[0][0];
+    const near = list.map(sp => { const [l, t, w, h] = place.rect(sp); return [sp, Math.hypot(Math.max(l - x, 0, x - l - w), Math.max(t - y, 0, y - t - h))]; }).sort((a, b) => a[1] - b[1])[0];
+    return near && near[1] < 60 ? near[0] : '';
+  }
   const card = (id, pic, name, note, { on = false, cls = '', act = 'pick' } = {}) =>
     `<button class="gs-card ${cls}" data-act="${act}" data-id="${id}" aria-pressed="${on}">${pic}<b>${esc(name)}</b><em>${note}</em></button>`;
   const chips = (list, cur, act) => `<div class="gs-chips" role="group">${list.map(([k, n]) => `<button data-act="${act}" data-id="${k}" aria-pressed="${k === cur}">${esc(n)}</button>`).join('')}</div>`;
@@ -112,10 +136,10 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     }
     return `${chips(cats, cat, 'cat')}${subs}<div class="gs-grid">${grid}</div>`;
   }
-  /* 試し置きの場所：いま置いてある所、なければ、あいている所から順に */
-  function tryList(id) {
-    const g = items(), w = whereIs(id, g);
-    return w ? [w] : fitSpots(id).sort((a, b) => (g[a] ? 1 : 0) - (g[b] ? 1 : 0));
+  /* 試し置きの場所：絵でえらんだ所。まだなら、いま置いてある所か、あいている所 */
+  function trySpot(id) {
+    const g = items(), fit = fitSpots(id);
+    return fit.includes(at) ? at : whereIs(id, g) || fit.find(sp => !g[sp]) || fit[0];
   }
   function shopStage() {
     const it = SH.ITEM[sel], hn = homeN(sel), bal = ctx.notes(), own = ctx.own(), wear = { ...ctx.wear(), ...tryOn };
@@ -139,11 +163,13 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
       return;
     }
     if (it) {
-      const list = tryList(it.id), sp = list[at % list.length], g = items(), has = own.has(it.id), placed = whereIs(it.id, g) === sp;
-      const was = !placed && g[sp] ? `（いまの「${esc(SH.ITEM[g[sp]].name)}」と入れかえ）` : '';
-      setStage(scene({ wear, items: SH.placeAt(g, sp, it.id, place.fits), fresh: sp }) + info(it.name,
+      const sp = trySpot(it.id), g = items(), has = own.has(it.id), placed = whereIs(it.id, g) === sp, many = fitSpots(it.id).length > 1;
+      const view = SH.placeAt(g, sp, it.id, place.fits), old = !placed && g[sp];
+      const was = !old ? '' : Object.values(view).includes(old) ? `（「${esc(SH.ITEM[old].name)}」と入れかえ）` : `（「${esc(SH.ITEM[old].name)}」はしまうよ）`;
+      const over = marks(view, { pick: it.id, on: sp, extra: many ? '<p class="gs-hint">絵の印をおすと、置く場所をえらべるよ</p>' : '' });
+      setStage(scene({ wear, items: view, fresh: sp, over }) + info(it.name,
         ask ? askText(it.price) : placed ? `いま、「${spotName(sp)}」に置いてあるよ` : `「${spotName(sp)}」に置いた所${was}。${has ? '持っているよ' : it.price === 'gift' ? 'この季節に来ると、もらえるよ' : price(it.price)}`,
-        ask ? buyB(it.price) : (list.length > 1 ? btn('next', 'べつの場所') : '') + (has ? (placed ? '' : btn('put', 'ここに置く', true)) : typeof it.price === 'number' ? buyB(it.price) : '')));
+        ask ? buyB(it.price) : (has ? (placed ? '' : btn('put', 'ここに置く', true)) : typeof it.price === 'number' ? buyB(it.price) : '')));
       return;
     }
     setStage(scene({ wear }) + info('がちゃんのおみせ', '品をおすと、ここで試せるよ。試すだけなら、音符はへらないよ'));
@@ -166,41 +192,27 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
 
   /* ---------- もようがえ ---------- */
   function decoStage() {
-    const g = items(), [W, H] = place.size, home = ctx.home();
-    const marks = place.spots.map(([sp, , name]) => {
-      const id = g[sp], [x, y, w, h] = place.rect(sp, id), can = !hold || place.fits(sp, hold);
-      const wide = id && w > W * 0.5;   // さくのように横に長い物は、印だけを出す
-      let [mx, my, mw, mh] = wide ? place.rect(sp) : [x, y, w, h];
-      if (mw < 160) { mx -= (160 - mw) / 2; mw = 160; }   // 小さい物でも、指でおしやすい大きさに
-      if (mh < 140) { my -= 140 - mh; mh = 140; }
-      const L = Math.max(6, mx), R = Math.min(W - 6, mx + mw);
-      return `<button class="gs-spot${id ? ' has' : ''}${spot === sp ? ' on' : ''}${hold ? (can ? ' can' : ' cannot') : ''}" data-act="spot" data-id="${sp}" ${can ? '' : 'disabled'}
-        aria-label="${esc(name)}：${id ? esc(SH.ITEM[id].name) : 'なにも置いていない'}" aria-pressed="${spot === sp}"
-        style="left:${GD.pct(L, W)};top:${GD.pct(my, H)};width:${GD.pct(R - L, W)};height:${GD.pct(mh, H)}">${id && !hold ? '' : '<i aria-hidden="true">＋</i>'}<span>${esc(name)}</span></button>`;
-    }).join('');
-    const up = place.homeTop && home < SH.HOMES.length ? `<button class="gs-homeup" data-act="homeup" data-id="" style="top:${GD.pct(place.homeTop(home), H)}">おうちを大きく ›</button>` : '';
-    setStage(scene({ over: `<div class="gs-spots">${marks}${up}</div>`, wear: ctx.wear() }).replace('gs-scene', 'gs-scene gs-edit'));
+    const g = items(), home = ctx.home(), on = hold ? whereIs(hold, g) : spot;
+    const up = !hold && place.homeTop && home < SH.HOMES.length ? `<button class="gs-homeup" data-act="homeup" data-id="" style="top:${GD.pct(place.homeTop(home), place.size[1])}">おうちを大きく ›</button>` : '';
+    setStage(scene({ over: marks(g, { pick: hold, on, extra: up }), fresh: on, marked: true }));
   }
   function decoHtml() {
     const own = ctx.own(), g = items();
     const kinds = [...new Set(place.spots.flatMap(s => s[1]))];
     const mine = SH.ITEMS.filter(i => kinds.includes(i.kind) && own.has(i.id));
     const note = i => { const sp = whereIs(i.id, g); return sp ? `「${esc(spotName(sp))}」に` : 'しまってある'; };
-    if (hold) {
-      const it = SH.ITEM[hold], sp = whereIs(hold, g);
-      return `<div class="gs-head gs-hold">${thumb(it)}<div><b>「${esc(it.name)}」を、どこに置く？</b><span>絵の中で、光っている所をおしてね</span></div></div>
-        <div class="gs-row">${btn('unhold', 'やめる')}${sp ? btn('away', '片づける') : ''}</div>`;
-    }
     if (spot) {
       const [, ks, name] = place.spots.find(s => s[0] === spot), fit = mine.filter(i => ks.includes(i.kind));
       const kind = ks.map(k => SH.KIND_NAMES[k]).join('・');
       return `<div class="gs-head"><b>「${esc(name)}」に置く物</b><span>${fit.length ? `${kind}を置けるよ` : `ここには${kind}を置けるよ。まだ持っていないよ`}</span></div>
         <div class="gs-grid">${g[spot] ? card('', '<span class="gs-th gs-th-shop" aria-hidden="true">∅</span>', 'なにも置かない', '', { act: 'set' }) : ''}
           ${fit.map(i => card(i.id, thumb(i), i.name, g[spot] === i.id ? 'ここにあるよ' : note(i), { on: g[spot] === i.id, act: 'set' })).join('')}${shopCard()}</div>
-        <div class="gs-row">${btn('unspot', '持っている物をぜんぶ見る')}</div>`;
+        <div class="gs-row">${g[spot] && fitSpots(g[spot]).length > 1 ? btn('move', 'ほかの場所へうつす') : ''}${btn('unspot', '物をぜんぶ見る')}</div>`;
     }
-    return `<div class="gs-head"><b>絵の印をおすと、そこに置く物をえらべるよ</b><span>下の物をおして、置く場所をえらんでもいいよ</span></div>
-      <div class="gs-grid">${mine.map(i => card(i.id, thumb(i), i.name, note(i), { act: 'hold', cls: whereIs(i.id, g) ? '' : 'away' })).join('')}${shopCard()}</div>`;
+    const it = SH.ITEM[hold], sp = hold && whereIs(hold, g);
+    const head = !it ? '<div class="gs-head"><b>絵の印をおすと、そこに置く物をえらべるよ</b><span>下の物をおして、置く場所をえらんでもいいよ</span></div>'
+      : `<div class="gs-head gs-hold"><div><b>${esc(it.name)}</b><span>${!sp ? '絵の印をおすと、置けるよ' : fitSpots(hold).length > 1 ? '絵の印をおすと、うつせるよ' : `「${esc(spotName(sp))}」に置いてあるよ`}</span></div>${sp ? btn('away', '片づける') : ''}${btn('unhold', 'えらび直す')}</div>`;
+    return `${head}<div class="gs-grid">${mine.map(i => card(i.id, thumb(i), i.name, note(i), { on: hold === i.id, act: 'hold', cls: whereIs(i.id, g) ? '' : 'away' })).join('')}${shopCard()}</div>`;
   }
 
   /* ---------- 書きこみ ---------- */
@@ -208,8 +220,8 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     ctx.settings().wear = { ...ctx.wear(), [k]: id };
     ctx.save();
   }
-  function putAt(sp, id) {
-    ctx.settings()[place.key] = SH.placeAt(items(), sp, id, place.fits);
+  function putAt(sp, id, g = items()) {
+    ctx.settings()[place.key] = SH.placeAt(g, sp, id, place.fits);
     ctx.save();
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -238,7 +250,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
   }
   function go(t) {
     tab = t;
-    sel = ''; tryOn = {}; at = 0; ask = false; spot = ''; hold = ''; askUndo = false; stageKey = '';
+    sel = ''; tryOn = {}; at = ''; ask = false; spot = ''; hold = ''; askUndo = false; stageKey = '';
     before = t === 'wear' ? { raw: clone(ctx.settings().wear), view: clone(ctx.wear()) } : t === 'garden' ? { raw: clone(ctx.settings()[place.key]), view: clone(items()) } : null;
     if (t === 'wear') part = (usedParts().find(([k]) => ctx.wear()[k]) || usedParts()[0])[0];
     render();
@@ -258,23 +270,23 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
       ctx.save(); render(); ctx.bought(SH.HOMES[hn - 1]);
       return;
     }
-    // 試していたとおりに、着る・その場所に置く
-    const sp = SH.isWear(it) ? '' : tryList(it.id)[at % tryList(it.id).length];
+    // 試していたとおりに、着る・えらんだ場所に置く
+    const sp = SH.isWear(it) ? '' : trySpot(it.id), g = items();   // 並びは、買う前のもの（買うと、おまかせの並びが変わることがある）
     const err = SH.buy(st, it.id, { balance: ctx.notes(), owned: ctx.own(), day: ctx.day() });
     if (err) { ctx.toast(err); return render(); }
-    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else putAt(sp, it.id);
-    at = 0;
+    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else putAt(sp, it.id, g);
+    at = '';
     render(); hop(); ctx.bought(it);
   }
 
   const acts = {
     /* おみせ */
-    cat(id) { cat = id; sub = ''; ask = false; at = 0; sel = id === 'home' && ctx.home() < SH.HOMES.length ? SH.HOMES[ctx.home()].id : ''; if (id !== 'wear') tryOn = {}; body.scrollTop = 0; },
+    cat(id) { cat = id; sub = ''; ask = false; at = ''; sel = id === 'home' && ctx.home() < SH.HOMES.length ? SH.HOMES[ctx.home()].id : ''; if (id !== 'wear') tryOn = {}; body.scrollTop = 0; },
     sub(id) { sub = id; },
     pick(id) {
       if (tab === 'wear') { const w = ctx.wear(); setWear(part, w[part] === id ? '' : id); render(); if (w[part] !== id) hop(); return true; }
       const it = SH.ITEM[id];
-      ask = false; at = 0;
+      ask = false; at = '';
       if (it && SH.isWear(it)) {
         if (sel === id && tryOn[it.kind] === id) { delete tryOn[it.kind]; sel = ''; return; }   // もう一度おすと、もとの服にもどる
         sel = id;
@@ -283,13 +295,12 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
       }
       sel = sel === id ? '' : id;
     },
-    next() { at++; ask = false; },
     ask() { ask = true; },
     no() { ask = false; },
     buy() { buyNow(); return true; },
     reset() { tryOn = {}; sel = ''; ask = false; },
     wear() { const it = SH.ITEM[sel]; delete tryOn[it.kind]; setWear(it.kind, it.id); render(); hop(); return true; },
-    put() { const l = tryList(sel); putAt(l[at % l.length], sel); at = 0; },
+    put() { putAt(trySpot(sel), sel); at = ''; },
     /* きせかえ・もようがえ */
     part(id) { part = id; body.scrollTop = 0; },
     toshop() {
@@ -298,16 +309,15 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     },
     homeup() { toShop('home', '', SH.HOMES[ctx.home()].id); return true; },
     spot(id) {
-      if (hold) { putAt(id, hold); hold = ''; spot = id; } else spot = spot === id ? '' : id;
+      if (tab === 'shop') { at = id; ask = false; return; }
+      if (hold) { putAt(id, hold, base); return; }   // えらぶ前の並びから置き直すので、いくつ試しても、ほかの物はずれない
+      spot = spot === id ? '' : id;
       body.scrollTop = 0;
     },
     unspot() { spot = ''; },
     set(id) { const g = items(); putAt(spot, g[spot] === id ? '' : id); },
-    hold(id) {
-      const fit = fitSpots(id), g = items(), sp = whereIs(id, g);
-      body.scrollTop = 0;
-      if (fit.length === 1) { if (!sp && !g[fit[0]]) putAt(fit[0], id); spot = fit[0]; } else hold = id;   // 置ける所が1つだけなら、そこを開く（あいていれば置く）
-    },
+    hold(id) { hold = hold === id ? '' : id; spot = ''; base = items(); },
+    move() { hold = items()[spot]; spot = ''; base = items(); body.scrollTop = 0; },
     unhold() { hold = ''; },
     away() { putAt(whereIs(hold), ''); hold = ''; },
     undo() {
@@ -318,7 +328,8 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
   };
   panel.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
-    if (!b || b.disabled) return;
+    if (!b) { const sp = spotAt(e); if (sp) { askUndo = false; acts.spot(sp); render(); } return; }
+    if (b.disabled) return;
     if (b.dataset.act !== 'undo') askUndo = false;
     if (!acts[b.dataset.act](b.dataset.id)) render();
   });

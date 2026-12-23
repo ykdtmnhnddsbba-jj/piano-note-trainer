@@ -25,11 +25,13 @@ export function figureHtml({ wear = {}, face = 'smile', cls = '', faces = null, 
     + '</span>';
 }
 
-/* 置き場所 [よこのまん中, 下のはし, 大きさ, まだ何もない時の印の よこ, たて, （ちがう所に出すなら）まん中]（庭を 1200×900 としたときの px）。奥の物から先に描く
+/* 置き場所 [よこのまん中, 下のはし, 大きさ, 印]（庭を 1200×900 としたときの px）。奥の物から先に描く
+ * 印 [左, 上, よこ, たて] は、もようがえと おみせで指でおす所。物の大きさに関係なくいつも同じ場所で、どの印どうしも重ならず、
+ * スマホでも指の先より小さくならない（よこ170・たて150 より小さくしない）。はみ出た絵の部分をおしても選べる（gachan-ui.js spotAt）
  * 家（HOME_XY）は動かない。がちゃんは手前の道（よこ 46〜66%）を歩くので、家にも置き場所にも重ならない */
 export const SPOT_XY = {
-  sky: [640, 322, 0.6, 180, 180], fence: [600, 602, 1, 180, 110, 558], big: [760, 622, 0.62, 200, 200], tree: [1030, 664, 0.8, 230, 260],
-  s3: [318, 775, 0.75, 210, 130], s1: [130, 868, 0.7, 210, 150], s2: [1070, 868, 0.7, 210, 150],
+  sky: [640, 322, 0.6, [545, 128, 190, 160]], fence: [600, 602, 1, [452, 384, 178, 160]], big: [760, 622, 0.62, [670, 384, 196, 160]], tree: [1030, 664, 0.8, [926, 424, 208, 200]],
+  s3: [340, 775, 0.75, [246, 622, 190, 156]], s1: [130, 868, 0.7, [18, 712, 192, 160]], s2: [1070, 868, 0.7, [974, 712, 200, 160]],
 };
 const HOME_XY = [232, 652], HOME_MAX = [450, 480];
 /* 家の絵（home-1〜5 は同じ縮尺で描いてある）。いちばん大きい home-5 が HOME_MAX に収まる割合で、どの段階も同じだけ縮める */
@@ -43,10 +45,10 @@ const homeTop = n => Math.max(110, HOME_XY[1] - homeArt(n).h - 58);
 export const landSrc = season => `img/garden-bg/land-${season}.webp?v=${GV}`;
 export const itemSrc = id => `img/garden/${id}.webp?v=${GV}`;
 export const wearSrc = id => `img/gachan-art/w-${id}.webp?v=${V}`;
-/* その置き場所に物を置いたときの、絵の場所 [左, 上, よこ, たて]。id がなければ、何もない時の印の場所 */
+/* その置き場所に物を置いたときの、絵の場所 [左, 上, よこ, たて]。id がなければ、印の場所 */
 export function spotRect(sp, id) {
-  const [x, y, s, ew, eh, ex = x] = SPOT_XY[sp];
-  if (!id || !GSIZE[id]) return [ex - ew / 2, y - eh, ew, eh];
+  const [x, y, s, pad] = SPOT_XY[sp];
+  if (!id || !GSIZE[id]) return pad;
   const w = GSIZE[id][0] * s, h = GSIZE[id][1] * s;
   return [x - w / 2, y - h, w, h];
 }
@@ -55,14 +57,14 @@ export function seasonOf(month) { return month === 12 || month <= 2 ? 'snow' : m
 export function timeOf(hour) { return hour >= 5 && hour < 7 ? 'morning' : hour >= 7 && hour < 16 ? 'day' : hour >= 16 && hour < 19 ? 'evening' : 'night'; }
 
 /* 庭のHTML。garden は { 置き場所: 品のID }、wear は { 場所: 品のID }、home は家の段階
- * fresh：ためしに置いている物（光らせる置き場所。'home' なら家）、over：上に重ねる印（もようがえ）、still：動かさない */
-export function gardenHtml({ garden = {}, wear = {}, home = 1, hour = 12, month = 6, face = 'smile', fresh = '', over = '', still = false } = {}) {
+ * fresh：えらんでいる物（強く光らせる置き場所。'home' なら家）、marked：置いてある物をうすく光らせる、over：上に重ねる印、still：動かさない */
+export function gardenHtml({ garden = {}, wear = {}, home = 1, hour = 12, month = 6, face = 'smile', fresh = '', marked = false, over = '', still = false } = {}) {
   const tod = timeOf(hour), season = seasonOf(month);
   const img = (cls, src, alt, [x, y, w]) => `<img class="gd-item ${cls}" src="${src}" alt="${esc(alt)}" draggable="false" decoding="async"
       style="left:${pct(x, 1200)};top:${pct(y, 900)};width:${pct(w, 1200)}">`;
   const hm = homeArt(home);
   const items = Object.keys(SPOT_XY).filter(sp => garden[sp] && GSIZE[garden[sp]])
-    .map(sp => [SPOT_XY[sp][1], img(`gd-${sp}${fresh === sp ? ' fresh' : ''}`, itemSrc(garden[sp]), ITEM[garden[sp]] ? ITEM[garden[sp]].name : garden[sp], spotRect(sp, garden[sp]))])
+    .map(sp => [SPOT_XY[sp][1], img(`gd-${sp}${fresh === sp ? ' fresh' : marked ? ' marked' : ''}`, itemSrc(garden[sp]), ITEM[garden[sp]] ? ITEM[garden[sp]].name : garden[sp], spotRect(sp, garden[sp]))])
     .concat([[HOME_XY[1], img(`gd-home${fresh === 'home' ? ' fresh' : ''}`, hm.src, HOMES[home - 1] ? HOMES[home - 1].name : 'おうち', [HOME_XY[0] - hm.w / 2, HOME_XY[1] - hm.h, hm.w])]])
     .sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
   return `<div class="gd gd-${tod} gd-in-${season}${still ? ' gd-still' : ''}">

@@ -158,7 +158,13 @@ test('家と置き場所：いちばん大きい家も、がちゃんの道（�
   for (let i = 2; i <= 5; i++) assert.ok(homeArt(i).w * homeArt(i).h > homeArt(i - 1).w * homeArt(i - 1).h);
   const right = 232 + homeArt(5).w / 2;
   assert.ok(right <= 0.46 * 1200 - 92, `家の右はし ${right}`);   // がちゃんの体のはば（しっぽと手をのぞく）
-  for (const sp of ['big', 'tree', 'sky']) assert.ok(SPOT_XY[sp][0] - SPOT_XY[sp][3] / 2 > right - 1 || sp === 'sky', sp);
+  for (const sp of ['big', 'tree', 'sky']) assert.ok(SPOT_XY[sp][3][0] > right - 1, sp);
+  // 指でおす印：どれも十分に大きく、見えている庭（上の100は切れる）の中にあり、となりの印と間があいている
+  const pads = Object.entries(SPOT_XY).map(([sp, v]) => [sp, v[3]]);
+  for (const [sp, [x, y, w, h]] of pads) {
+    assert.ok(w >= 170 && h >= 150 && x >= 0 && y >= 100 && x + w <= 1200 && y + h <= 900, sp);
+    for (const [q, [x2, y2, w2, h2]] of pads) if (q !== sp) assert.ok(Math.max(x2 - x - w, x - x2 - w2, y2 - y - h, y - y2 - h2) >= 30, `${sp} と ${q}`);
+  }
   assert.ok(gardenHtml({ home: 4 }).includes('home-4'));
 });
 
