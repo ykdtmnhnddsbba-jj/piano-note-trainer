@@ -33,7 +33,7 @@
 .rc-tile { display: block; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: center; } .rc-tile > small { display: block; font-size: .72rem; color: var(--ink-soft); padding-top: 3px; }
 
 /* 賞状の文字は、紙のはばの何％か（cqw）で決める。小さなアルバムの絵でも、大きな画面でも、同じ並びになる */
-.ct { container-type: inline-size; position: relative; background-size: 100% 100%; color: #4a4560; text-align: center; line-height: 1.5; font-weight: 700; overflow: hidden; }
+.ct { /* 行の高さは、どれも cqw の文字の大きさから決める（16px のままの行があると、小さな絵でずれる） */ container-type: inline-size; position: relative; background-size: 100% 100%; color: #4a4560; text-align: center; line-height: 1.5; font-weight: 700; overflow: hidden; }
 .ct-m { aspect-ratio: 900 / 1300; } .ct-w { aspect-ratio: 900 / 620; text-align: left; }
 .ct > *, .ct p, .ct h3, .ct ul { margin: 0; padding: 0; }
 .ct .num { font-size: inherit; }
@@ -41,11 +41,11 @@
 .ct-m > h3 { font-size: 9.4cqw; letter-spacing: .5em; text-indent: .5em; line-height: 1.25; font-weight: 900; color: #3f3a5c; }
 .ct-m > .ct-name { font-size: 4.8cqw; font-weight: 900; margin: .6cqw 14cqw 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-m > .ct-body { font-size: 3.45cqw; line-height: 1.6; margin: 1.2cqw 11cqw 0; }
-.ct-m > .ct-head { display: inline-block; font-size: 3.1cqw; font-weight: 900; color: #9a6a3a; margin-top: 2.6cqw; padding: 0 3cqw .2cqw; border-bottom: .35cqw solid #ecd3a0; }
+.ct-m > .ct-head { display: block; width: fit-content; line-height: 1.5; font-size: 3.1cqw; font-weight: 900; color: #9a6a3a; margin: 3cqw auto 0; padding: 0 3cqw .2cqw; border-bottom: .35cqw solid #ecd3a0; }
 .ct-gain { list-style: none; } .ct-body b { display: inline-block; font-weight: inherit; }
 .ct-m > .ct-gain { width: 74cqw; margin: 1.3cqw auto 0; text-align: left; font-size: 3.35cqw; line-height: 1.55; }
 .ct-gain li { position: relative; padding-left: 1.35em; } .ct-gain li::before { content: "♪"; position: absolute; left: .1em; color: #e08a5a; }
-.ct-sum { display: flex; justify-content: center; gap: 1.2cqw; width: 80cqw; margin: 1.5cqw auto 0 !important; }
+.ct-sum { display: flex; justify-content: center; gap: 1.2cqw; width: 80cqw; margin: 2cqw auto 0 !important; font-size: 2.5cqw; }
 .ct-sum > div { position: relative; flex: 1; background: #fff6df; border: .3cqw solid #efdcb2; border-radius: 2.4cqw; padding: 1cqw 0 .8cqw; line-height: 1.2; }
 .ct .ct-sum b { font-size: 5cqw; font-weight: 400; color: #c9683f; } .ct .ct-sum span { font-size: 2.5cqw; } .ct-sum small { display: block; font-size: 2.35cqw; color: #7a7390; font-weight: 700; }
 .ct .ct-sum i { position: absolute; right: -1cqw; top: -3.4cqw; font-style: normal; font-size: 3cqw; line-height: 1; background: #f3a58c; color: #fff; border-radius: 9cqw; padding: .8cqw 1.5cqw; }

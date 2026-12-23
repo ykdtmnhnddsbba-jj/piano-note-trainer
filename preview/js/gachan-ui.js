@@ -9,9 +9,9 @@
  * 飾る場所（place）は、庭（garden.js の PLACES.garden）か、家の中の部屋（room.js の roomPlace）。setPlace で切りかえ、あとは同じ動き。
  * かべ紙とゆか（place.whole の場所）は印を出さず、品をおすと、その部屋ぜんたいに使う。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=100307';
-import * as GD from './garden.js?v=100307';
-import * as RM from './room.js?v=100307';
+import * as SH from './shop.js?v=100706';
+import * as GD from './garden.js?v=100706';
+import * as RM from './room.js?v=100706';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));

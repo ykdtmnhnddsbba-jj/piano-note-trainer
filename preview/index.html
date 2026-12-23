@@ -13,10 +13,10 @@ addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.mes
  localStorage.setItem(pre+'answers_v1',JSON.stringify(A)); localStorage.setItem(pre+'settings_v1',JSON.stringify({theme:q.get('th')||'imp',vis:V,own:own,led:{'a:x':3000},garden:null,wear:W,letterName:q.get('nm')||'',dailyLetterDay:day,playAfter:false,trophies:null,updated_at:'x'}));
  if(q.get('dev')){localStorage.setItem('pnt-dev-all','1');localStorage.setItem('pnt-dev-unlocked','ec6272f740ccf9f8a16b10e2aa4095f523c820f4ab1f6ba18fa5249fc8ad4c8a')}else{localStorage.removeItem('pnt-dev-all');localStorage.removeItem('pnt-dev-unlocked')}
  var log=function(t){parent.postMessage({log:t},'*')};
- function play(cb){var n=0,last=null,iv=setInterval(function(){var s=window.__pntSession&&window.__pntSession();if(!document.querySelector('#play').classList.contains('on')){clearInterval(iv);log('弾き終わり '+n+'音');return cb()}
-   if(!s||s.locked||!s.q)return;var c=s.q.parts[s.q.idx];if(!c||c===last)return;last=c;n++;var m=[0,2,4,5,7,9,11][c.note.letter]+12*(c.note.octave+1)+(c.note.acc||0);if(n===3||n===7)m+=2;
+ function play(cb,max){var n=0,last=null,iv=setInterval(function(){var s=window.__pntSession&&window.__pntSession();if(!document.querySelector('#play').classList.contains('on')){clearInterval(iv);log('弾き終わり '+n+'音');return cb()}
+   if(n>=max){clearInterval(iv);log(n+'音で止めた');return cb()}if(!s||s.locked||!s.q)return;var c=s.q.parts[s.q.idx];if(!c||c===last)return;last=c;n++;var m=[0,2,4,5,7,9,11][c.note.letter]+12*(c.note.octave+1)+(c.note.acc||0);if(n===3||n===7)m+=2;
    var b=document.querySelector('#keys [data-midi="'+m+'"]')||document.querySelector('#keys button');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}))},90)}
- addEventListener('load',function(){var i=0;(function next(){var cl=document.querySelector('#trAwardOverlay:not([hidden]) [data-close]');if(cl)cl.click();if(i>=go.length||!go[i])return done();var g=go[i++];if(g==='@play')return play(function(){setTimeout(next,300)});if(/^@y/.test(g)){scrollTo(0,+g.slice(2));return setTimeout(next,300)}if(g[0]==='@')return setTimeout(next,+g.slice(1));
+ addEventListener('load',function(){var i=0;(function next(){var cl=document.querySelector('#trAwardOverlay:not([hidden]) [data-close]');if(cl)cl.click();if(i>=go.length||!go[i])return done();var g=go[i++];if(/^@play/.test(g))return play(function(){setTimeout(next,300)},+g.slice(5)||1e9);if(/^@y/.test(g)){scrollTo(0,+g.slice(2));return setTimeout(next,300)}if(g[0]==='@')return setTimeout(next,+g.slice(1));
    var el=document.querySelector(g);if(el&&el.offsetParent)el.click();else log('なし: '+g);setTimeout(next,500)})();
   function done(){var s=JSON.parse(localStorage.getItem(pre+'settings_v1')),a=JSON.parse(localStorage.getItem(pre+'answers_v1'));var sc=document.querySelector('.screen.on');log(sc.id+' 会='+Object.keys(s.recitals||{})+' 行='+Object.keys(s.led).filter(k=>k.startsWith('a:rc')).map(k=>k+'='+s.led[k])+' 本番の記録='+a.filter(x=>x.rc).length+(document.documentElement.scrollWidth>innerWidth?' よこ'+document.documentElement.scrollWidth:'')+' 高さ='+document.documentElement.scrollHeight+'/'+innerHeight)}
  })})()</script>
@@ -39,14 +39,14 @@ addEventListener('error',function(e){parent.postMessage({log:'エラー: '+e.mes
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="preview/css/style.css?v=100307">
-<link rel="stylesheet" href="preview/css/trophy.css?v=100307">
-<link rel="stylesheet" href="preview/css/recital.css?v=100307">
+<link rel="stylesheet" href="preview/css/style.css?v=100706">
+<link rel="stylesheet" href="preview/css/trophy.css?v=100706">
+<link rel="stylesheet" href="preview/css/recital.css?v=100706">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="preview/js/app.js?v=100307"></script>
+<script type="module" src="preview/js/app.js?v=100706"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
