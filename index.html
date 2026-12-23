@@ -20,13 +20,13 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612230736">
-<link rel="stylesheet" href="css/trophy.css?v=202612230736">
+<link rel="stylesheet" href="css/style.css?v=202612230759">
+<link rel="stylesheet" href="css/trophy.css?v=202612230759">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612230736"></script>
+<script type="module" src="js/app.js?v=202612230759"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -77,10 +77,14 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 
   <section class="card gachan" id="gachan" aria-label="がちゃんの庭">
     <div class="gc-head"><span class="gc-name">がちゃん</span><span class="gc-head-r"><span class="gc-notes num" id="gcNotes" title="音符（ショップで使えるよ）"><span aria-hidden="true">♪</span><b id="gcNotesNum">0</b></span><button class="chip gc-status-btn gc-letter-btn" id="btnGcLetter" aria-label="がちゃんからのおたより" hidden><span aria-hidden="true">✉</span><span class="gl-txt">おたより</span></button></span></div>
+    <div class="gc-stage-box">
     <button class="gc-stage" id="gcStage" aria-label="がちゃんにさわる">
       <span class="gc-scene-wrap" id="gcScene"></span>
       <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
     </button>
+    <button class="gc-house" id="btnHouse"><span></span></button>
+    </div>
+    <div class="gc-rooms" id="gcRooms" role="group" aria-label="行く所をえらぶ" hidden></div>
     <div class="gc-tools">
       <button class="gc-tool" id="btnShop"><span class="gt-ico" aria-hidden="true">🛍</span>おみせ</button>
       <button class="gc-tool" id="btnWear"><span class="gt-ico" aria-hidden="true">🎀</span>きせかえ</button>

@@ -7,9 +7,9 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612230736';
-import { mergeTrophies } from './trophy.js?v=202612230736';
-import { mergeShop } from './shop.js?v=202612230736';
+import { mergeAnswers, exportObject } from './store.js?v=202612230759';
+import { mergeTrophies } from './trophy.js?v=202612230759';
+import { mergeShop } from './shop.js?v=202612230759';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -38,6 +38,8 @@ export function mergeSettings(local, remote) {
   if (local.trophies || remote.trophies) extra.trophies = mergeTrophies(local.trophies, remote.trophies);
   // 買った物と、アプリを開いた日（ログインボーナス）と、音符の通帳は、どちらの端末の分も残す
   if (['own', 'vis', 'led'].some(k => local[k] || remote[k])) Object.assign(extra, mergeShop(local, remote));
+  // 家の中をまだ飾っていない端末（room がない・null）が、飾った端末の並べ方を消さないように
+  if (!local.room !== !remote.room) extra.room = local.room || remote.room;
   if ((remote.updated_at || '') > (local.updated_at || '')) {
     return Object.assign({}, local, remote, { custom: Object.assign({}, local.custom, remote.custom || {}) }, extra);
   }

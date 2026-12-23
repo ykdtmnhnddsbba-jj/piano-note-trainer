@@ -10,15 +10,17 @@
  *   led:    { 行の名前: 音符 }            … 音符の通帳（notes.js）。行ごとに足し合わせ
  *   wear:   { 場所: 品のID }               … がちゃんが身につけている物（新しい方の設定が勝つ）
  *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
+ *   room:   { 置き場所: 品のID }           … 家の中に置いている物（room.js）。庭と同じ
  *   家の大きさは own の 'home-2'〜'home-5'（下の HOMES）。持ち物と同じく足し合わせなので、同期で小さくもどらない
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230736';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230759';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
  * 種類（身につける）: H=あたま E=め N=くび B=むね C=せなか G=手
  * 種類（庭）: house=おうち（左の奥）tree=木（右の奥）big=大きな物（まん中の奥）small=小さな物（手前）sky=空の物 fence=さく
+ * 種類（家の中）: r-big=大きな家具 r-tall=せの高い家具 r-small=小物 r-art=かべの物 r-win=まど r-rug=ラグ r-hang=天井からつるす物 r-wall=かべ紙 r-floor=ゆか
  * 値段：数は音符。'gift' はその季節に来たらもらえる物。0 ははじめから持っている物 */
 export const ITEMS = [
   // 身につける物
@@ -49,10 +51,28 @@ export const ITEMS = [
   ['ajisai', 'あじさい', 'small', 90, 'rainy'], ['sasa', '七夕のささ', 'tree', 'gift', 'tanabata'],
   ['himawari', 'ひまわり', 'small', 90, 'summer'], ['pool', 'あひるのプール', 'small', 180, 'summer'], ['hanabi', '花火', 'sky', 240, 'summer'],
   ['tsukimi', 'お月見だんご', 'small', 100, 'tsukimi'], ['momiji', 'もみじの木', 'tree', 240, 'autumn'], ['jack', 'かぼちゃのランタン', 'small', 'gift', 'halloween'],
+  // 家の中（ねだん 0 は、はじめからある物）
+  ['bed-wood', '木のベッド', 'r-big', 0], ['stool', '青いスツール', 'r-small', 0], ['rug-blue', '青いまるいラグ', 'r-rug', 0], ['win-wood', '木のまど', 'r-win', 0],
+  ['teatable', 'おやつのテーブル', 'r-big', 160], ['sofa', '青いソファ', 'r-big', 220], ['bed-flower', '花もようのベッド', 'r-big', 260], ['bed-cloud', '雲と月のベッド', 'r-big', 380], ['upright', 'アップライトピアノ', 'r-big', 400], ['grandwhite', '白いグランドピアノ', 'r-big', 600],
+  ['plant', '大きな葉っぱの木', 'r-tall', 80], ['floorlamp', 'すずらんのランプ', 'r-tall', 130], ['dresser', '鏡のドレッサー', 'r-tall', 160], ['bookshelf', '楽譜の本だな', 'r-tall', 180], ['pendulum', 'ふりこの大時計', 'r-tall', 280],
+  ['books', 'つんだ本とココア', 'r-small', 40], ['cushion', '肉球クッション', 'r-small', 50], ['yarn', '毛糸のかご', 'r-small', 60], ['toybox', 'おもちゃ箱', 'r-small', 90], ['teddy', 'くまのぬいぐるみ', 'r-small', 100], ['fishbowl', '金魚ばち', 'r-small', 130], ['gramophone', 'ちくおんき', 'r-small', 200],
+  ['notepic', '音符の絵', 'r-art', 40], ['mirror', '花かざりの鏡', 'r-art', 80], ['cuckoo', 'はと時計', 'r-art', 140],
+  ['win-lace', 'ピンクのカーテンのまど', 'r-win', 120], ['win-round', '花のまるいまど', 'r-win', 180], ['win-stained', '音符のステンドグラス', 'r-win', 350],
+  ['rug-paw', '肉球のラグ', 'r-rug', 100], ['rug-flower', '花のラグ', 'r-rug', 120], ['rug-piano', 'けんばんのラグ', 'r-rug', 200],
+  ['garland', '7色のガーランド', 'r-hang', 80], ['pendant', '緑のペンダントライト', 'r-hang', 100], ['mobile', '星と月のモビール', 'r-hang', 140], ['chandelier', 'シャンデリア', 'r-hang', 360],
+  ['wall-stripe', '青いストライプのかべ', 'r-wall', 100], ['wall-flower', '小花のかべ', 'r-wall', 120], ['wall-brick', 'れんがのかべ', 'r-wall', 140], ['wall-note', '五線と音符のかべ', 'r-wall', 160], ['wall-star', '星空のかべ', 'r-wall', 200],
+  ['floor-tatami', 'たたみのゆか', 'r-floor', 100], ['floor-tile', 'テラコッタのゆか', 'r-floor', 100], ['floor-check', '青と白のタイルのゆか', 'r-floor', 120], ['floor-carpet', 'ピンクのじゅうたん', 'r-floor', 140],
+  // 家の中（季節。1年の順）
+  ['roomtree', 'お部屋のツリー', 'r-tall', 160, 'xmas'], ['wreath-xmas', 'クリスマスリース', 'r-art', 80, 'xmas'], ['kotatsu', 'こたつ', 'r-big', 240, 'winter'], ['mikan', 'みかんのかご', 'r-small', 40, 'winter'], ['shimenawa', 'しめなわ', 'r-art', 80, 'newyear'],
+  ['wreath-spring', '花のリース', 'r-art', 90, 'spring'], ['teruteru', 'てるてるぼうず', 'r-hang', 60, 'rainy'], ['fan', 'せんぷうき', 'r-small', 100, 'summer'], ['kayaributa', 'かやりぶた', 'r-small', 80, 'summer'],
+  ['susuki', 'すすきのかびん', 'r-small', 70, 'tsukimi'], ['ghosts', 'おばけのガーランド', 'r-hang', 100, 'halloween'],
 ].map(([id, name, kind, price, season]) => ({ id, name, kind, price, season: season || null }));
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['N', 'くび'], ['B', 'むね'], ['C', 'せなか'], ['G', '手']];
 export const isWear = it => 'HENBCG'.includes(it.kind) && it.kind.length === 1;
+export const isRoom = it => it.kind.startsWith('r-');
+/* 部屋ぜんたいに使う物。いくつの部屋にも同じ品を使える */
+const isWholeKind = id => !!ITEM[id] && (ITEM[id].kind === 'r-wall' || ITEM[id].kind === 'r-floor');
 /* 庭の置き場所 [名前, 置ける種類, 見出し] */
 export const SPOTS = [
   ['tree', ['tree'], '右の奥'], ['big', ['big'], 'まん中の奥'],
@@ -60,7 +80,8 @@ export const SPOTS = [
   ['fence', ['fence'], 'さくの所'], ['sky', ['sky'], '空'],
 ];
 /* 庭の物の種類の名前（お店のしぼりこみと、もようがえの案内） */
-export const KIND_NAMES = { tree: '木', big: '大きな物', small: '小さな物', fence: 'さく', sky: '空の物' };
+export const KIND_NAMES = { tree: '木', big: '大きな物', small: '小さな物', fence: 'さく', sky: '空の物',
+  'r-big': '大きな家具', 'r-tall': 'せの高い家具', 'r-small': '小物', 'r-art': 'かべの物', 'r-win': 'まど', 'r-rug': 'ラグ', 'r-hang': 'つるす物', 'r-wall': 'かべ紙', 'r-floor': 'ゆか' };
 
 /* がちゃんの家 [段階, 名前, 値段]。決まった場所にあり、動かしたり片づけたりはしない。1つずつ大きくする
  * 記録は own に 'home-2'〜。前に売っていた家の品（HOME_FROM）を持っている人は、その段階から始まる */
@@ -207,7 +228,7 @@ export const spotFits = (sp, id) => { const s = SPOTS.find(x => x[0] === sp); re
 
 /* 庭の sp に id を置く（'' なら片づける）。ほかの所にあった物は、入れかわる */
 export function placeAt(g, sp, id, fits = spotFits) {
-  const out = { ...g }, from = id && Object.keys(out).find(k => out[k] === id), was = out[sp] || '';
+  const out = { ...g }, from = id && !isWholeKind(id) && Object.keys(out).find(k => out[k] === id), was = out[sp] || '';
   if (from === sp) return out;
   if (from) out[from] = was && fits(from, was) ? was : '';
   out[sp] = id;

@@ -4,9 +4,9 @@
  * 1200×900 の絵として考え、うしろから かべ紙 → まどの空 → ゆか → 骨組み → 家具 の順に重ねる
  * 並べ方は settings.room に { '部屋-場所': 品のID } で入る（部屋ごとに分けず1つ）。場所の名前は、公開したら変えない
  * トロフィーは家の中には置かない（「実績」の画面にある） */
-import { RSIZE, ROOM_V } from './room-data.js?v=075741';
-import { ITEM, HOMES } from './shop.js?v=075741';
-import { figureHtml, pct, timeOf, seasonOf } from './garden.js?v=075741';
+import { RSIZE, ROOM_V } from './room-data.js?v=202612230759';
+import { ITEM, HOMES } from './shop.js?v=202612230759';
+import { figureHtml, pct, timeOf, seasonOf } from './garden.js?v=202612230759';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const roomSrc = id => `img/room/${id}.webp?v=${ROOM_V}`;
@@ -112,7 +112,7 @@ export function roomRect(sp, id, home) {
 /* まどのガラスの場所（絵の中の割合 % [左, 上, よこ, たて, 角の丸み]）。うしろに空を出す */
 const GLASS = { 'win-wood': [12, 7, 76, 78, '4px'], 'win-lace': [18, 13, 64, 72, '4px'], 'win-round': [9, 9, 82, 74, '50%'], 'win-stained': [9, 6, 82, 84, '48% 48% 4px 4px / 36% 36% 4px 4px'] };
 /* 夜に光る物（絵の中の割合 % [よこ, たて]、光の大きさ px） */
-const LIGHT = { floorlamp: [[76, 34, 190], [22, 48, 120]], pendant: [[50, 80, 300]], chandelier: [[50, 42, 420]], roomtree: [[50, 12, 150]], 'bed-cloud': [[16, 8, 130]] };
+const LIGHT = { floorlamp: [[75, 28, 190], [16, 42, 120]], pendant: [[50, 80, 300]], chandelier: [[50, 42, 420]], roomtree: [[50, 12, 150]], 'bed-cloud': [[13, 10, 130]] };
 export const BEDS = ['bed-wood', 'bed-flower', 'bed-cloud'];
 /* ねる時の頭の場所（ベッドの絵の中の割合 % [左, 下から]） */
 const PILLOW = { 'bed-wood': [30, 38], 'bed-flower': [30, 38], 'bed-cloud': [33, 40] };

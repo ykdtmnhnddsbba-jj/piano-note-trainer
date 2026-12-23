@@ -2,9 +2,9 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=202612230736';
-import { GSIZE, GART_V } from './garden-data.js?v=202612230736';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230736';
+import { ART } from './gachan-art-data.js?v=202612230759';
+import { GSIZE, GART_V } from './garden-data.js?v=202612230759';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230759';
 
 const V = ART.v;
 const GV = GART_V;
@@ -40,6 +40,8 @@ export function homeArt(n) {
   const s = Math.min(1, HOME_MAX[0] / last[0], HOME_MAX[1] / last[1]);
   return { src: itemSrc(id), w: GSIZE[id][0] * s, h: GSIZE[id][1] * s };
 }
+/* 家をおす所 [左, 上, よこ, たて]（ホームの庭で、家の中に入るボタン） */
+export function homeRect(n) { const { w, h } = homeArt(n); return [HOME_XY[0] - w / 2, HOME_XY[1] - h, w, h]; }
 /* 家の屋根の上（もようがえの「おうちを大きく」のボタンを出す所） */
 const homeTop = n => Math.max(110, HOME_XY[1] - homeArt(n).h - 58);
 export const landSrc = season => `img/garden-bg/land-${season}.webp?v=${GV}`;
@@ -77,14 +79,15 @@ export function gardenHtml({ garden = {}, wear = {}, home = 1, hour = 12, month 
     <div class="gd-dim"></div>${over}
   </div>`;
 }
-/* 飾れる場所。いまは庭だけ。家の中などを足すときは、同じ形で1つ足すと、おみせのためし置きと もようがえ（js/gachan-ui.js）がそのまま使える
+/* 飾れる場所。ここは庭だけで、家の中の部屋は room.js の roomPlace が同じ形で返す。同じ形で足すと、おみせのためし置きと もようがえ（js/gachan-ui.js）がそのまま使える
  * key：設定（settings）に入る名前、spots：置き場所、of：いまの並べ方、fits：置けるか、rect：絵の場所、size：絵の大きさ、html：場所の絵 */
 export const PLACES = {
   garden: { key: 'garden', name: '庭', spots: SPOTS, of: gardenOf, fits: spotFits, rect: spotRect, size: [1200, 900], homeTop, html: ({ items, ...o }) => gardenHtml({ garden: items, ...o }) },
 };
 
-/* がちゃんを動かす：ときどき左右に歩く・跳ねる・まばたき・話すときは口を動かす。夜はときどき目を閉じる */
-export function startGarden(root, { reduced = false, night = false } = {}) {
+/* がちゃんを動かす：ときどき左右に歩く・跳ねる・まばたき・話すときは口を動かす。夜はときどき目を閉じる
+ * walk=false：ベッドでねている時など、その場から動かない（話しかけると少しだけ目をあけて、またねる） */
+export function startGarden(root, { reduced = false, night = false, walk = true } = {}) {
   const mover = root.querySelector('.gd-mover'), flip = root.querySelector('.gd-flip'), hop = root.querySelector('.gd-hop'), fig = root.querySelector('.gd-gachan');
   if (!mover || !fig) return null;
   let base = night ? 'sleep' : 'smile';
@@ -92,9 +95,9 @@ export function startGarden(root, { reduced = false, night = false } = {}) {
   const setFace = f => { if (face !== f) { fig.classList.remove('f-' + face); fig.classList.add('f-' + f); face = f; } };
   const hopNow = () => { hop.classList.remove('hop'); void hop.offsetWidth; hop.classList.add('hop'); };
   const st = {
-    say(ms = 2600) { talkUntil = performance.now() + ms; if (night) base = 'smile'; },
+    say(ms = 2600) { talkUntil = performance.now() + ms; if (night && walk) base = 'smile'; },
     show(f, ms = 1600) { setFace(f); faceUntil = performance.now() + ms; },
-    jump() { hopNow(); st.show('happy', 1400); },
+    jump() { if (walk) { hopNow(); st.show('happy', 1400); } else st.show('smile', 1800); },
     stop() { clearInterval(st.iv); },
   };
   if (reduced) { setFace(base); return st; }
@@ -105,6 +108,7 @@ export function startGarden(root, { reduced = false, night = false } = {}) {
     if (now < faceUntil) { /* いまの表情のまま */ } else if (now < talkUntil) setFace(Math.floor(now / 160) % 2 ? 'normal' : 'smile');
     else if (now > nextBlink) { setFace('sleep'); if (now > nextBlink + 150) nextBlink = now + 2200 + Math.random() * 3500; }
     else setFace(base);
+    if (!walk) return;
     // 歩く
     if (mode === 'idle' && now > until) {
       if (Math.random() < 0.25) { hopNow(); until = now + 2200; }

@@ -97,9 +97,9 @@ test('もようがえ：置き場所に合う物だけ置く。何も選んで�
 
 test('絵：品にはすべて画像と大きさがあり、庭とがちゃんの絵がこわれずに組み立てられる', () => {
   for (const it of SH.ITEMS) {
-    const f = SH.isWear(it) ? `img/gachan-art/w-${it.id}.webp` : `img/garden/${it.id}.webp`;
+    const f = SH.isWear(it) ? `img/gachan-art/w-${it.id}.webp` : `img/${SH.isRoom(it) ? 'room' : 'garden'}/${it.id}.webp`;
     assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f);
-    if (!SH.isWear(it)) assert.ok(GSIZE[it.id], it.id);
+    if (!SH.isWear(it) && !SH.isRoom(it)) assert.ok(GSIZE[it.id], it.id);
   }
   for (const [sp] of SH.SPOTS) assert.ok(SPOT_XY[sp], sp);
   const all = new Set(SH.ITEMS.map(i => i.id));
@@ -120,7 +120,7 @@ test('季節：一年のどの日にも季節の品があり、季節ごとに�
   for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 864e5) {
     const day = new Date(t).toISOString().slice(0, 10);
     const now = SH.ITEMS.filter(i => i.season && SH.inSeason(i.season, day));
-    assert.ok(now.some(SH.isWear) && now.some(i => !SH.isWear(i)), day);
+    assert.ok(now.some(SH.isWear) && now.some(i => !SH.isWear(i) && !SH.isRoom(i)), day);
   }
   for (const i of SH.ITEMS) if (i.season) assert.ok(SH.SEASONS[i.season], i.id);
   for (const k of Object.keys(SH.SEASONS)) assert.ok(SH.ITEMS.some(i => i.season === k), k);

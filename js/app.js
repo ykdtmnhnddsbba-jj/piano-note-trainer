@@ -1,25 +1,26 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230736';
-import * as Q from './quiz.js?v=202612230736';
-import * as S from './store.js?v=202612230736';
-import { renderQuestion, viewFor } from './staff.js?v=202612230736';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230736';
-import * as ST from './stats.js?v=202612230736';
-import { DriveSync, trimRead } from './sync.js?v=202612230736';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230736';
-import * as G from './gachan.js?v=202612230736';
-import * as SH from './shop.js?v=202612230736';
-import { createTrophies } from './trophy-app.js?v=202612230736';
-import * as GD from './garden.js?v=202612230736';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230736';
-import * as FX from './sparkle.js?v=202612230736';
-import * as PF from './profile.js?v=202612230736';
-import * as LT from './letter.js?v=202612230736';
-import * as QU from './quest.js?v=202612230736';
-import { LINES, songOf } from './gachan-lines.js?v=202612230736';
-import * as K from './keyboard.js?v=202612230736';
-import { PianoMic, micSupported } from './mic.js?v=202612230736';
-import { Piano } from './audio.js?v=202612230736';
+import * as T from './theory.js?v=202612230759';
+import * as Q from './quiz.js?v=202612230759';
+import * as S from './store.js?v=202612230759';
+import { renderQuestion, viewFor } from './staff.js?v=202612230759';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230759';
+import * as ST from './stats.js?v=202612230759';
+import { DriveSync, trimRead } from './sync.js?v=202612230759';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230759';
+import * as G from './gachan.js?v=202612230759';
+import * as SH from './shop.js?v=202612230759';
+import { createTrophies } from './trophy-app.js?v=202612230759';
+import * as GD from './garden.js?v=202612230759';
+import * as RM from './room.js?v=202612230759';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230759';
+import * as FX from './sparkle.js?v=202612230759';
+import * as PF from './profile.js?v=202612230759';
+import * as LT from './letter.js?v=202612230759';
+import * as QU from './quest.js?v=202612230759';
+import { LINES, songOf } from './gachan-lines.js?v=202612230759';
+import * as K from './keyboard.js?v=202612230759';
+import { PianoMic, micSupported } from './mic.js?v=202612230759';
+import { Piano } from './audio.js?v=202612230759';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -321,17 +322,36 @@ function renderQuest(qi) {
   parts.push(qi.complete ? `きょうのおつかい完了（♪${SH.PAY.quest}）` : `できたら ♪${SH.PAY.quest}`);
   $('#gcqMeta').textContent = parts.join('・');
 }
-/* 庭の絵と、音符の残り。中身が変わったときだけ描き直す */
+/* 庭（または家の中）の絵と、音符の残り。中身が変わったときだけ描き直す */
+let inRoom = '', roomMove = 0, roomSaid = '';   // inRoom=いまいる部屋（'' なら庭）
+function roomNow() { return RM.roomOf(settings, ownedNow()); }
+const pctOf = ([x, y, w, h], top, H) => `left:${GD.pct(x, 1200)};top:${GD.pct(y - top, H)};width:${GD.pct(w, 1200)};height:${GD.pct(h, H)}`;
+function sceneHtml(room) {
+  const now = new Date(), hour = now.getHours(), base = { wear: wearNow(), home: homeNow(), hour, month: now.getMonth() + 1, face: hour >= 22 || hour < 5 ? 'sleep' : 'smile' };
+  if (!room) return GD.gardenHtml({ ...base, garden: gardenNow() });
+  const items = roomNow(), html = RM.roomHtml({ ...base, room, items });
+  return html.includes('rm-inbed') ? RM.roomHtml({ ...base, room, items, face: 'sleep' }) : html;
+}
 function renderScene() {
-  const now = new Date(), garden = gardenNow(), wear = wearNow(), home = homeNow();
-  const night = now.getHours() >= 22 || now.getHours() < 5;
-  const key = `${now.getHours()}|${now.getMonth()}|${home}|${JSON.stringify(garden)}|${JSON.stringify(wear)}`;
+  const home = homeNow(), rooms = RM.roomsFor(home);
+  if (inRoom && !rooms.some(r => r.id === inRoom)) inRoom = 'main';
+  const html = sceneHtml(inRoom), key = `${home}|${inRoom}|${html}`;   // 家が大きくなると、絵が同じ部屋でも、行ける部屋がふえる
   if (key !== gcSceneKey) {
     if (gardenRun) gardenRun.stop();
-    $('#gcScene').innerHTML = GD.gardenHtml({ garden, wear, home, hour: now.getHours(), month: now.getMonth() + 1, face: night ? 'sleep' : 'smile' });
+    $('#gcScene').innerHTML = html;
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night });
+    const asleep = !!$('#gcScene .rm-inbed');
+    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night: asleep || new Date().getHours() >= 22 || new Date().getHours() < 5, walk: !asleep });
     gcSceneKey = key;
+    // 家（庭）と、青い扉（部屋）をおす所。がちゃんをさわる所とは別のボタン
+    const b = $('#btnHouse');
+    b.style.cssText = inRoom ? pctOf(RM.DOOR, 0, 900) : pctOf(GD.homeRect(home), 100, 800);
+    b.classList.toggle('in', !!inRoom);
+    b.setAttribute('aria-label', inRoom ? '扉から庭に出る' : 'おうちの中に入る');
+    b.firstElementChild.textContent = inRoom ? '庭へ出る' : '中に入る';
+    const nav = $('#gcRooms');
+    nav.hidden = !inRoom;
+    nav.innerHTML = [['', '🌷 庭'], ...rooms.map(r => [r.id, r.name])].map(([id, n]) => `<button data-room="${id}" aria-pressed="${id === inRoom}">${n}</button>`).join('');
   }
   $('#gcNotesNum').textContent = fmtNotes(notesNow());
 }
@@ -585,7 +605,7 @@ const trophies = createTrophies({
   save: () => { S.keepSettings(settings); drive.schedule(); },
   counts: () => {
     const own = [...SH.ownedSet(settings, { legacy: legacyItems() })].map(id => SH.ITEM[id]).filter(Boolean), today = S.localDate(), qs = QU.questStreak(answers, today);
-    return { vis: settings.vis || [], letters: (settings.letterRead || []).filter(k => /^\d{4}-/.test(k)).length, wear: own.filter(SH.isWear).length, garden: own.filter(i => !SH.isWear(i) && i.kind !== 'house').length,
+    return { vis: settings.vis || [], letters: (settings.letterRead || []).filter(k => /^\d{4}-/.test(k)).length, wear: own.filter(SH.isWear).length, garden: own.filter(i => !SH.isWear(i) && !SH.isRoom(i) && i.kind !== 'house').length,
       gifts: SH.giftsOwned(settings.vis || []).length, bought: Object.keys(settings.own || {}).length, level: realLevel().level, questDays: qs.total, questBest: qs.best };
   },
   figure: face => GD.figureHtml({ wear: wearNow(), face, faces: [face] }),
@@ -621,6 +641,7 @@ function gsStatusHtml() {
 /* おみせ・きせかえ・もようがえの画面は gachan-ui.js。ここは記録とのつなぎだけ */
 const gcUi = createGachanUi({
   settings: () => settings, own: ownedNow, notes: notesNow, wear: wearNow, home: homeNow, day: () => S.localDate(), dev: devMode,
+  where: () => inRoom,   // いまいる部屋（'' なら庭）。もようがえは、ここから始める
   save() { persistSettings(); renderScene(); },
   toast, status: gsStatusHtml,
   close() { $('#gcStatusOverlay').hidden = true; },
@@ -645,7 +666,26 @@ $('#btnShop').addEventListener('click', e => { e.stopPropagation(); openGcStatus
 $('#btnWear').addEventListener('click', e => { e.stopPropagation(); openGcStatus('wear'); });
 $('#btnGarden').addEventListener('click', e => { e.stopPropagation(); openGcStatus('garden'); });
 function gcJump() { if (gardenRun) gardenRun.jump(); }
+/* 家の中に入る・部屋をうつる・庭に出る。絵がそろってから切りかえる（room が '' なら庭） */
+async function goRoom(room) {
+  if (room === inRoom) return;
+  const my = ++roomMove, box = $('.gc-stage-box');
+  if (room) { box.classList.add('wait'); await RM.preload(sceneHtml(room)); if (my !== roomMove) return; }
+  box.classList.remove('wait', 'enter');
+  inRoom = room;
+  renderScene();
+  void box.offsetWidth; box.classList.add('enter');
+  sayRoom(room ? '' : 'お外は気持ちいいね！');
+}
+function sayRoom(text = '') {
+  roomSaid = text || RM.roomLine(inRoom, roomNow(), { night: RM.isBedtime(new Date().getHours()), last: roomSaid });
+  gcSay({ text: roomSaid, raw: '' });
+}
+$('#btnHouse').addEventListener('click', () => goRoom(inRoom ? '' : 'main'));
+$('#gcRooms').addEventListener('click', e => { const b = e.target.closest('button[data-room]'); if (b) goRoom(b.dataset.room); });
 $('#gcStage').addEventListener('click', () => {
+  // 部屋の中では、部屋や家具の話もする
+  if (inRoom && ($('#gcScene .rm-inbed') || Math.random() < 0.6)) { sayRoom(); return gcJump(); }
   gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date(), st: lineState() }));
   gcJump();
 });

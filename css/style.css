@@ -1041,6 +1041,52 @@ html:not([data-theme="pop"]) .bkey {
 .gc-mini { width: 100%; }
 .gc-gain small { opacity: .8; }
 
+/* 家の中（js/room.js）。庭の .gd と同じ部品で、上は切らずに 1200×900 をぜんぶ見せる */
+.gd.rm { margin-top: 0; container-type: inline-size; }
+.rm-wall, .rm-floor, .rm-shell { left: 0; width: 100%; pointer-events: none; }
+.rm-wall { top: 0; }
+.rm-floor { top: 65.556%; }
+.rm-shell { top: 0; height: 100%; }
+.rm-glass { overflow: hidden; pointer-events: none; background: radial-gradient(120% 60% at 30% 118%, #b9dea6 0 60%, transparent 61%), linear-gradient(#a9d3f0, #e2f1f8 80%); }
+.gd-in-autumn .rm-glass { background: radial-gradient(120% 60% at 30% 118%, #ecd6a0 0 60%, transparent 61%), linear-gradient(#a9d3f0, #f0efe6 80%); }
+.gd-in-snow .rm-glass { background: radial-gradient(120% 60% at 30% 118%, #f8fbff 0 60%, transparent 61%), linear-gradient(#a9cdec, #dfeaf6 80%); }
+.gd-morning .rm-glass { box-shadow: inset 0 0 0 99px rgba(255, 205, 170, .3); }
+.gd-evening .rm-glass { box-shadow: inset 0 0 0 99px rgba(247, 150, 100, .45); }
+.gd-night .rm-glass { background: radial-gradient(circle at 24% 26%, #fff6d0 0 1.4%, transparent 2%), radial-gradient(circle at 70% 18%, #fff 0 1.2%, transparent 1.8%), radial-gradient(circle at 56% 46%, #fff6d0 0 1%, transparent 1.6%), radial-gradient(circle at 84% 52%, #fff 0 1.1%, transparent 1.7%), linear-gradient(#24326a, #5c6aa6); }
+.gd-night .rm-glass, .gd-evening .rm-glass { filter: none; }
+.gd-night.rm .gd-dim { background: rgba(46, 52, 120, .36); }
+.rm-light { display: none; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle, rgba(255, 214, 130, .62), rgba(255, 190, 100, .22) 45%, transparent 70%); }
+.gd-evening .rm-light { display: block; opacity: .5; }
+.gd-night .rm-light { display: block; animation: rmLight 3.4s ease-in-out infinite; }
+@keyframes rmLight { 50% { opacity: .82; } }
+.gd-item.rm-hang.fresh { transform-origin: 50% 0; }
+.rm-wall.fresh, .rm-floor.fresh { animation: rmPaper .5s ease-out; }
+@keyframes rmPaper { from { opacity: .2; } }
+/* ベッドでねている時：頭だけを、まくらに横向きに */
+.gd-mover.rm-inbed { bottom: auto; transform: rotate(-78deg); z-index: auto; }
+.rm-inbed .gd-gachan { clip-path: inset(0 0 44% 0); }
+.rm-zzz { z-index: 3; color: #fff; font-weight: 800; font-size: clamp(9px, 3.4cqw, 20px); line-height: 1; pointer-events: none; text-shadow: 0 1px 2px rgba(30, 40, 90, .7); }
+.rm-zzz i { display: inline-block; font-style: normal; animation: rmZzz 3s ease-in-out infinite; }
+.rm-zzz i:nth-child(2) { font-size: 1.25em; animation-delay: .5s; } .rm-zzz i:nth-child(3) { font-size: 1.5em; animation-delay: 1s; }
+@keyframes rmZzz { 0%, 100% { opacity: .2; transform: translateY(20%); } 50% { opacity: 1; transform: translateY(-25%); } }
+
+/* ホーム：家に入るボタン・部屋の青い扉・部屋えらび */
+.gc-stage-box { position: relative; }
+.gc-house { position: absolute; padding: 0; border: 0; background: none; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gc-house > span { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 20%); padding: 3px 9px; border-radius: 99px; white-space: nowrap; font-size: .66rem; font-weight: 800; line-height: 1.35;
+  color: #4a3d2e; background: rgba(255, 252, 240, .94); box-shadow: 0 0 0 1.5px rgba(90, 70, 40, .45), 0 1px 4px rgba(60, 40, 20, .25); }
+.gc-house:not(.in) > span { transform: translate(-50%, 72%); }
+.gc-house:active { background: rgba(255, 255, 255, .28); }
+.gc-house:focus-visible { outline: 3px solid var(--accent); }
+.gc-stage-box.wait .gc-scene-wrap { opacity: .55; transition: opacity .2s .15s; }
+.gc-stage-box.enter .gc-scene-wrap { animation: rmEnter .5s ease-out; }
+@keyframes rmEnter { from { clip-path: circle(6% at 20% 56%); } to { clip-path: circle(125% at 20% 56%); } }
+.gc-rooms { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.gc-rooms::-webkit-scrollbar { display: none; }
+.gc-rooms[hidden] { display: none; }
+.gc-rooms button { flex: 1 0 auto; padding: 8px 11px; border-radius: 99px; border: var(--card-border); background: var(--chip-bg); color: var(--ink); font: inherit; font-size: .78rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.gc-rooms button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
 /* おみせ・きせかえ・もようがえ（js/gachan-ui.js）：上の絵とボタンはいつも見えていて、まん中だけ動く */
 .gs-panel { display: flex; flex-direction: column; height: 92dvh; overflow: hidden; padding: 12px 14px 0; }
 .gs-panel .panel-head { gap: 8px; margin-bottom: 8px; }
@@ -1055,6 +1101,10 @@ html:not([data-theme="pop"]) .bkey {
 
 /* 上の絵 */
 .gs-scene { position: relative; width: min(100%, 50dvh); aspect-ratio: 3 / 2; margin: 0 auto; overflow: hidden; border-radius: 16px; border: 2px solid color-mix(in srgb, #6a5a48 28%, transparent); background: #cfe6f5; }
+.gs-scene.rm-stage { aspect-ratio: 4 / 3; width: min(100%, 48dvh); }
+.rm-stage .gs-hint { top: auto; bottom: .8%; }
+.gs-th.gs-th-paper > img { object-fit: cover; object-position: 20% 40%; border-radius: 8px; }
+.gs-chips.gs-rooms { margin: 6px 0 0; padding: 0; }
 .gs-room { background: linear-gradient(#bfdcf2, #eaf3f4 40%); }
 .gs-land { position: absolute; left: -25%; width: 150%; top: -20%; pointer-events: none; }
 .gs-room .gs-big-fig { position: absolute; left: 50%; bottom: 5%; width: 54%; margin-left: -27%; }
@@ -1165,5 +1215,5 @@ html:not([data-theme="pop"]) .bkey {
 .bonus .btn-primary { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .gd *, .gs-big-fig, .gs-spot, .bn-fig, .bn-stamps li { animation: none !important; }
+  .gd *, .gs-big-fig, .gs-spot, .rm-light, .rm-zzz i, .gc-stage-box .gc-scene-wrap, .bn-fig, .bn-stamps li { animation: none !important; }
 }

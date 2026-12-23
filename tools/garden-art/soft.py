@@ -214,7 +214,7 @@ class P:
         q = np.vstack(ps); sz = float(min(np.ptp(q[:, 0]), np.ptp(q[:, 1])))
         win = self._win(ps, 2 + min(30, sz * .3)); m = self._mask(ps, win)
         x0, y0, x1, y1 = win
-        if x1 <= x0 or y1 <= y0: return self._full(m, (0, 0, 0, 0))
+        if x1 <= x0 or y1 <= y0: return np.zeros((self.H, self.W), "f4")
         if clip is not None: m = m * clip[y0:y1, x0:x1]
         hh, ww = m.shape
         d = float(np.clip(sz * .13, 2, 26)) * depth
@@ -243,6 +243,7 @@ class P:
     def flat(self, *paths, c='#ffffff', op=1.0, soft=.5, wob=.8, clip=None):
         """線のない、うすい一色（もよう・ほっぺ・光）"""
         ps = [self.wob(p, wob) for p in paths]; win = self._win(ps, 3 + soft * 3)
+        if win[2] <= win[0] or win[3] <= win[1]: return
         m = self._blur(self._mask(ps, win), soft)
         if clip is not None: m = m * clip[win[1]:win[3], win[0]:win[2]]
         self._over(m * op, rgb(c), win)
@@ -259,6 +260,7 @@ class P:
             d.ellipse((x0 - r0, y0 - r0, x0 + r0, y0 + r0), fill=255)
 
     def _ink(self, im, col, win, op=.95, clip=None):
+        if win[2] <= win[0] or win[3] <= win[1]: return        # 絵の外
         m = self._blur(np.asarray(im, 'f4') / 255, .42 * self.k ** .5)
         m = m * (.80 + .28 * self._tex('grain', win)) * op
         if clip is not None: m = m * clip[win[1]:win[3], win[0]:win[2]]
