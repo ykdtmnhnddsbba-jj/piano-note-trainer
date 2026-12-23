@@ -1,8 +1,8 @@
 /* 発表会の画面を動かす：発表会のページ（2つのステージとアルバム）、ステージ（開演・拍手）、賞状。
  * きまりと計算は recital.js。弾くところは app.js のふだんの練習の画面を使う（startSession に program を渡す） */
-import * as R from './recital.js?v=202612231011';
-import { REC_V } from './recital-data.js?v=202612231011';
-import { grant } from './notes.js?v=202612231011';
+import * as R from './recital.js?v=202612231012';
+import { REC_V } from './recital-data.js?v=202612231012';
+import { grant } from './notes.js?v=202612231012';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const src = n => `img/recital/${n}.webp?v=${REC_V}`;
