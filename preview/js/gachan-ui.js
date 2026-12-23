@@ -8,8 +8,8 @@
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=073052';
-import * as GD from './garden.js?v=073052';
+import * as SH from './shop.js?v=073328';
+import * as GD from './garden.js?v=073328';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -86,7 +86,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     return `<div class="gs-spots">${place.spots.filter(([sp]) => !pick || place.fits(sp, pick)).map(([sp, , name]) => {
       const [x, y, w, h] = place.rect(sp), id = g[sp], here = sp === on, was = pick && !here && id;
       const what = id ? SH.ITEM[id].name : 'なにも置いていない';
-      return `<button class="gs-spot${id ? ' has' : ''}${here ? ' on' : ''}${pick ? ' pick' : ''}" data-act="spot" data-id="${sp}" aria-pressed="${here}"
+      return `<button class="gs-spot${id ? ' has' : ''}${here ? ' on' : ''}${pick ? ' pick' : ''}${was ? ' was' : ''}" data-act="spot" data-id="${sp}" aria-pressed="${here}"
         aria-label="${esc(name)}：${pick ? (here ? 'ここに置いている' : id ? `${esc(what)}と入れかえ` : 'ここに置く') : esc(what)}"
         style="left:${GD.pct(x, W)};top:${GD.pct(y, H)};width:${GD.pct(w, W)};height:${GD.pct(h, H)}">${was ? '<i aria-hidden="true">⇄</i>' : id ? '' : '<i aria-hidden="true">＋</i>'}<span>${pick && here ? 'ここ' : was ? '入れかえ' : esc(name)}</span></button>`;
     }).join('')}${extra}</div>`;
@@ -164,7 +164,8 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     }
     if (it) {
       const sp = trySpot(it.id), g = items(), has = own.has(it.id), placed = whereIs(it.id, g) === sp, many = fitSpots(it.id).length > 1;
-      const was = !placed && g[sp] ? `（「${esc(SH.ITEM[g[sp]].name)}」と入れかえ）` : '', view = SH.placeAt(g, sp, it.id, place.fits);
+      const view = SH.placeAt(g, sp, it.id, place.fits), old = !placed && g[sp];
+      const was = !old ? '' : Object.values(view).includes(old) ? `（「${esc(SH.ITEM[old].name)}」と入れかえ）` : `（「${esc(SH.ITEM[old].name)}」はしまうよ）`;
       const over = marks(view, { pick: it.id, on: sp, extra: many ? '<p class="gs-hint">絵の印をおすと、置く場所をえらべるよ</p>' : '' });
       setStage(scene({ wear, items: view, fresh: sp, over }) + info(it.name,
         ask ? askText(it.price) : placed ? `いま、「${spotName(sp)}」に置いてあるよ` : `「${spotName(sp)}」に置いた所${was}。${has ? '持っているよ' : it.price === 'gift' ? 'この季節に来ると、もらえるよ' : price(it.price)}`,
@@ -219,8 +220,8 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     ctx.settings().wear = { ...ctx.wear(), [k]: id };
     ctx.save();
   }
-  function putAt(sp, id) {
-    ctx.settings()[place.key] = SH.placeAt(items(), sp, id, place.fits);
+  function putAt(sp, id, g = items()) {
+    ctx.settings()[place.key] = SH.placeAt(g, sp, id, place.fits);
     ctx.save();
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -270,10 +271,10 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
       return;
     }
     // 試していたとおりに、着る・えらんだ場所に置く
-    const sp = SH.isWear(it) ? '' : trySpot(it.id);
+    const sp = SH.isWear(it) ? '' : trySpot(it.id), g = items();   // 並びは、買う前のもの（買うと、おまかせの並びが変わることがある）
     const err = SH.buy(st, it.id, { balance: ctx.notes(), owned: ctx.own(), day: ctx.day() });
     if (err) { ctx.toast(err); return render(); }
-    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else putAt(sp, it.id);
+    if (SH.isWear(it)) { delete tryOn[it.kind]; setWear(it.kind, it.id); } else putAt(sp, it.id, g);
     at = '';
     render(); hop(); ctx.bought(it);
   }
@@ -309,7 +310,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     homeup() { toShop('home', '', SH.HOMES[ctx.home()].id); return true; },
     spot(id) {
       if (tab === 'shop') { at = id; ask = false; return; }
-      if (hold) { ctx.settings()[place.key] = SH.placeAt(base, id, hold, place.fits); ctx.save(); return; }   // えらぶ前の並びから置き直すので、いくつ試しても、ほかの物はずれない
+      if (hold) { putAt(id, hold, base); return; }   // えらぶ前の並びから置き直すので、いくつ試しても、ほかの物はずれない
       spot = spot === id ? '' : id;
       body.scrollTop = 0;
     },
