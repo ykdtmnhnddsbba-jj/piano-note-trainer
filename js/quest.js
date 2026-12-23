@@ -31,14 +31,23 @@ function fullGroups(a, qt) {
   return [...g.values()].filter(n => n >= need).length;
 }
 
+/* タイムアタックは画面から隠してあるので、この日からは出さない。前の日のお題は変えない（できた日・連続日数・音符がずれないように） */
+const NO_TA_FROM = '2026-12-24';
+
+function draw(list, seed) {
+  let h = 2166136261;
+  for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  let r = h % list.reduce((s, q) => s + q.w, 0);
+  for (const q of list) { if ((r -= q.w) < 0) return q; }
+  return list[0];
+}
 /* 日付（YYYY-MM-DD）から、その日のお題を決める */
 export function questOf(day) {
-  let h = 2166136261;
-  for (const ch of 'gachan:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  const total = QUESTS.reduce((s, q) => s + q.w, 0);
-  let r = h % total;
-  for (const q of QUESTS) { if ((r -= q.w) < 0) return q; }
-  return QUESTS[0];
+  const q = draw(QUESTS, 'gachan:' + day);
+  if (q.id !== 'ta1' || day < NO_TA_FROM) return q;
+  // タイムアタックが当たった日だけ、前の日・次の日とちがうお題から引き直す（ほかの日のお題は、そのまま）
+  const near = [-1, 1].map(n => draw(QUESTS, 'gachan:' + new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)).id);
+  return draw(QUESTS.filter(x => x.id !== 'ta1' && !near.includes(x.id)), 'gachan2:' + day);
 }
 
 const valid = a => a.v !== 'fail';

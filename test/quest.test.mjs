@@ -19,6 +19,25 @@ test('お題は日付で決まり、どの端末でも同じ。いろいろな�
   assert.ok(ids.size >= 10);
 });
 
+test('タイムアタックのお題：2026-12-24 からは出ない。前の日と、ほかの日のお題は変わらない', () => {
+  // 直す前の決め方
+  const old = day => {
+    let h = 2166136261;
+    for (const ch of 'gachan:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    let r = h % Q.QUESTS.reduce((s, q) => s + q.w, 0);
+    return Q.QUESTS.find(q => (r -= q.w) < 0).id;
+  };
+  const swapped = [];
+  for (let t = Date.UTC(2026, 10, 1); t < Date.UTC(2029, 0, 1); t += 864e5) {
+    const day = new Date(t).toISOString().slice(0, 10), was = old(day), now = Q.questOf(day).id;
+    if (day >= '2026-12-24' && was === 'ta1') { assert.notEqual(now, 'ta1', day); swapped.push(day); } else assert.equal(now, was, day);
+  }
+  assert.deepEqual(swapped.slice(0, 4), ['2026-12-28', '2027-01-01', '2027-01-20', '2027-01-24']);
+  // 前にタイムアタックでできた日は、できた日のまま
+  const past = ['2026-12-04', '2026-12-11', '2026-12-15'];
+  assert.deepEqual(Q.questDays(past.map(d => rec(d, { ta: 'ta1' }))), past);
+});
+
 test('進みぐあい：その日の記録だけで数え、聞き取れなかった回は数えない', () => {
   const day = '2026-12-20';
   const q = Q.questOf(day);
