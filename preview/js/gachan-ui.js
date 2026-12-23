@@ -8,8 +8,8 @@
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=072835';
-import * as GD from './garden.js?v=072835';
+import * as SH from './shop.js?v=073052';
+import * as GD from './garden.js?v=073052';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -210,7 +210,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     }
     const it = SH.ITEM[hold], sp = hold && whereIs(hold, g);
     const head = !it ? '<div class="gs-head"><b>絵の印をおすと、そこに置く物をえらべるよ</b><span>下の物をおして、置く場所をえらんでもいいよ</span></div>'
-      : `<div class="gs-head gs-hold"><div><b>${esc(it.name)}</b><span>${sp ? `「${esc(spotName(sp))}」に置いてあるよ${fitSpots(hold).length > 1 ? '。ほかの印をおすと、うつせるよ' : ''}` : '絵の印をおすと、そこに置けるよ'}</span></div>${sp ? btn('away', '片づける') : ''}${btn('unhold', 'えらび直す')}</div>`;
+      : `<div class="gs-head gs-hold"><div><b>${esc(it.name)}</b><span>${!sp ? '絵の印をおすと、置けるよ' : fitSpots(hold).length > 1 ? '絵の印をおすと、うつせるよ' : `「${esc(spotName(sp))}」に置いてあるよ`}</span></div>${sp ? btn('away', '片づける') : ''}${btn('unhold', 'えらび直す')}</div>`;
     return `${head}<div class="gs-grid">${mine.map(i => card(i.id, thumb(i), i.name, note(i), { on: hold === i.id, act: 'hold', cls: whereIs(i.id, g) ? '' : 'away' })).join('')}${shopCard()}</div>`;
   }
 

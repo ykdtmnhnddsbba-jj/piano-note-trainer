@@ -1127,8 +1127,10 @@ html:not([data-theme="pop"]) .bkey {
 .gs-homeup { position: absolute; left: 19.3%; transform: translateX(-50%); padding: 4px 9px; border-radius: 99px; border: 1.5px solid #fff; background: #d9655b; color: #fff; font-size: .66rem; font-weight: 800; white-space: nowrap; box-shadow: 0 1px 4px rgba(60, 40, 20, .35); }
 .gs-head { margin: 8px 0 6px; }
 .gs-head b { display: block; font-size: .9rem; }
-.gs-hold { display: flex; align-items: center; gap: 6px; }
-.gs-hold > div { flex: 1 1 auto; min-width: 0; }
+.gs-hold { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.gs-hold > div { display: contents; }
+.gs-hold b { flex: 1 1 0; min-width: 0; }
+.gs-hold span { order: 1; flex: 1 0 100%; }
 .gs-hold button { flex: none; padding: 8px 11px; font-size: .76rem; font-weight: 800; box-shadow: none; }
 .gs-head span { font-size: .76rem; color: var(--ink-soft); }
 .gs-row { display: flex; gap: 8px; margin: 6px 0; }
