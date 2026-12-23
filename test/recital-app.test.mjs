@@ -1,4 +1,4 @@
-/* 本物の index.html と app.js で、発表会を通して動かす（開演 → 弾く → 拍手 → 賞状 → アルバム） */
+/* 本物の index.html と app.js で、発表会の入口と開演の画面を動かす。弾いたあとの記録と賞状は recital-ui.test.mjs で見る */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -35,25 +35,5 @@ test('開演の画面では下のメニューを出さず、「戻る」でホ�
   click('[data-rc="go"]'); assert.equal(on(), 'inputOverlay'); click('#btnGo');
   assert.equal(on(), 'rcStage'); assert.equal($('#menu').hidden, true); assert.match($('#rcCap').textContent, /週の発表会.*プログラム/);
   history.back(); await wait(80); assert.equal(on(), 'home');
-});
-test('賞状は、記録があればアルバムから何度でも開けて、もどるとアルバムへ', async () => {
-  const { createRecitals } = await import('../js/recital-app.js');
-  assert.equal(typeof createRecitals, 'function');
-  const s = { recitals: { 'w:2026-12-14': { d: '2026-12-19', t: 5, title: ['<b>x</b>'], seq: 'C4 E4', gain: ['<img src=x>'], n: 10, ok: 9, wear: {} } }, led: {} }, shown = [];
-  const A = createRecitals({ settings: () => s, answers, day: () => '2026-12-26', dev: () => false, wear: () => ({}), figure: () => '', show: id => shown.push(id), name: () => '<i>', style: () => 'solfege', fallback: () => [], piano: {}, reduced: () => true });
-  A.render(); assert.equal(document.querySelectorAll('.rc-tile').length, 1); assert.equal($('#rcBody .ct-gain img'), null, '記録の文字は、HTML として読まない');
-});
-test('さいごまで弾くと、賞状と音符が1回だけ残る。アンコールやリハーサルでは増えない', async () => {
-  const { createRecitals } = await import('../js/recital-app.js'), R = await import('../js/recital.js');
-  const s = { recitals: null, led: {} }, list = answers(), pl = []; let saves = 0;
-  const A = createRecitals({ settings: () => s, answers: () => list, day: () => '2026-12-26', dev: () => false, wear: () => ({ H: 'cap' }), figure: () => '<span class="gf f-smile"></span>', show: () => {}, name: () => '', style: () => 'solfege', fallback: () => [], piano: { play: async () => {}, stopAll() {}, unlock() {} }, reduced: () => true, party() {}, done() {}, save: () => saves++, choose: (t, fn) => fn(), start: (p, r) => pl.push([p, r]) });
-  const play = async (key, act) => {
-    A.render(); const b = document.createElement('button'); b.dataset.rc = act; b.dataset.key = key; document.body.append(b); b.click(); b.remove();
-    click('#rcCap [data-rc="play"]'); const [p] = pl.pop(), ids = p.questions.flatMap(q => q.parts).map((x, i) => { const a = { id: `p${list.length}-${i}`, t: NOW + i, d: '2026-12-26', c: x.clef, n: x.key.split(':')[1], ok: i > 1, ms: 1200, rc: key }; list.push(a); return a.id; });
-    A.finish(new Set(ids)); A.stop();
-  };
-  await play('m:2026-12', 'rehearse'); assert.equal(s.recitals, null); assert.deepEqual(s.led, {});
-  await play('w:2026-12-21', 'go'); assert.deepEqual(Object.keys(s.recitals), ['w:2026-12-21']); assert.equal(s.led['a:rc:w:2026-12-21'], R.REWARD.w); assert.deepEqual(s.recitals['w:2026-12-21'].wear, { H: 'cap' }); assert.equal(s.recitals['w:2026-12-21'].ok, 8);
-  const first = JSON.stringify(s); await play('w:2026-12-21', 'encore'); assert.equal(JSON.stringify(s), first); assert.equal(saves, 1);
 });
 test('ここまで、本物の設定に発表会のごほうびは入っていない', () => { assert.equal(rcRows().length, 0); assert.ok(!settings().recitals); });
