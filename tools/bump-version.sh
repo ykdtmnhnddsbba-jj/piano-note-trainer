@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 V=$(date +%Y%m%d%H%M)
-sed -i -E "s#(css/style\.css|js/app\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" index.html
+sed -i -E "s#(css/style\.css|css/trophy\.css|js/app\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" index.html
 for f in js/*.js; do
   sed -i -E "s#from '(\./[a-z0-9-]+\.js)(\?v=[0-9]+)?'#from '\1?v=$V'#g" "$f"
 done

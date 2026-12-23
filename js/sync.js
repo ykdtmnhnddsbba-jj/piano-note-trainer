@@ -8,6 +8,7 @@
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
 import { mergeAnswers, exportObject } from './store.js?v=202612230644';
+import { mergeTrophies } from './trophy.js';
 import { mergeShop } from './shop.js?v=202612230644';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
@@ -27,6 +28,7 @@ export function mergeSettings(local, remote) {
   // 読んだおたよりの週は、どちらの端末で読んだものも残す
   const read = [...new Set([...(local.letterRead || []), ...(remote.letterRead || [])])].sort().reverse().slice(0, 30);
   const extra = read.length ? { letterRead: read } : {};
+  if (local.trophies || remote.trophies) extra.trophies = mergeTrophies(local.trophies, remote.trophies);
   // 買った物と、アプリを開いた日（ログインボーナス）と、音符の通帳は、どちらの端末の分も残す
   if (['own', 'vis', 'led'].some(k => local[k] || remote[k])) Object.assign(extra, mergeShop(local, remote));
   if ((remote.updated_at || '') > (local.updated_at || '')) {

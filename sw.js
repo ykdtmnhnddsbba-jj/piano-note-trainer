@@ -28,7 +28,7 @@ self.addEventListener('activate', e => {
 });
 
 function isAsset(url) {
-  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') || url.pathname.includes('/img/g3d/') || /\/img\/(gachan-art|garden|garden-bg)\//.test(url.pathname) ||
+  return url.pathname.includes('/samples/') || url.pathname.includes('/icons/') || url.pathname.includes('/img/g3d/') || /\/img\/(gachan-art|garden|garden-bg|trophy)\//.test(url.pathname) ||
     url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'fonts.gstatic.com';
 }
 function isCode(url) {

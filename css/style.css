@@ -202,7 +202,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .menu {
   position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 10;
   width: 100%; max-width: 560px;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
   padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);

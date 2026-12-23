@@ -9,6 +9,7 @@ import { DriveSync } from './sync.js?v=202612230644';
 import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230644';
 import * as G from './gachan.js?v=202612230644';
 import * as SH from './shop.js?v=202612230644';
+import { createTrophies } from './trophy-app.js';
 import * as GD from './garden.js?v=202612230644';
 import * as FX from './sparkle.js?v=202612230644';
 import * as PF from './profile.js?v=202612230644';
@@ -357,7 +358,7 @@ function renderGachan() {
   if (line && line.levelUp) gcJump();
   if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
   renderLetterBtn();
-  if (!tryBonus()) tryDeliverDaily();
+  if (!tryBonus()) { tryDeliverDaily(); checkTrophies(); }
 }
 
 /* ---------- ログインボーナス：その日はじめて開いたとき（ホームで）。来た日の合計で7日ごとにスタンプ ---------- */
@@ -389,6 +390,7 @@ $('#btnBonusOk').addEventListener('click', () => {
   renderGachan();
   if (gardenRun) gardenRun.jump();
   tryDeliverDaily();
+  checkTrophies();
 });
 /* ---------- がちゃんのおたより（毎朝の手紙と、週刊おたより） ----------
  * 毎朝の手紙：その日はじめてアプリを開いたとき、きのうのことを書いた手紙が1通とどく（ホームの上に小さく知らせる）。
@@ -570,6 +572,23 @@ function lineState() {
   const g = Object.values(gardenNow());
   return { garden: g.map(id => (id === 'lamp' ? 'lamps' : id)), hut: g.includes('house') ? 'house' : g.includes('kennel') ? 'kennel' : 'none', acc: Object.values(wearNow()) };
 }
+/* ---------- 実績とトロフィー（trophy-app.js） ---------- */
+const trophies = createTrophies({
+  settings: () => settings, answers: () => answers, day: () => S.localDate(), dev: devMode,
+  save: () => { S.keepSettings(settings); drive.schedule(); },
+  counts: () => {
+    const own = [...SH.ownedSet(settings, { legacy: legacyItems() })].map(id => SH.ITEM[id]).filter(Boolean), today = S.localDate(), qs = QU.questStreak(answers, today);
+    return { vis: settings.vis || [], letters: (settings.letterRead || []).filter(k => /^\d{4}-/.test(k)).length, wear: own.filter(SH.isWear).length, garden: own.filter(i => !SH.isWear(i)).length,
+      gifts: SH.giftsOwned(settings.vis || []).length, bought: Object.keys(settings.own || {}).length, level: realLevel().level, questDays: qs.total, questBest: qs.best };
+  },
+  figure: face => GD.figureHtml({ wear: wearNow(), face, faces: [face] }),
+  onHome: () => $('#home').classList.contains('on') || $('#result').classList.contains('on'),
+  wait: () => drive.state === 'busy' || (syncUncertain() && performance.now() < 8000),   // ほかの端末の分がとどくのを、少しだけ待つ
+  party: () => FX.confetti({ n: 28 }),
+  onNotes: () => { if ($('#home').classList.contains('on')) renderGachan(); },
+});
+let trophyTimer = null;
+function checkTrophies(ms = 400) { clearTimeout(trophyTimer); trophyTimer = setTimeout(() => { if (trophies.waiting()) return checkTrophies(1500); notesNow(); trophies.check(); }, ms); }
 const fmtNotes = n => (n === Infinity ? '∞' : String(n));
 
 /* ---------- 庭の画面 ---------- */
@@ -1948,6 +1967,7 @@ function gcResult(s, taInfo) {
   $('#gcGain').innerHTML = `<b>♪+${notesGain}</b>・<span class="num">+${after.exp - before.exp} EXP</span>` + (r.levelUp ? `・レベル ${after.level} になりました` : '')
     + (questNow ? '<br>きょうのおつかい達成' : '') + '<br><small>音符は「おみせ」で、服や庭の物と交換できるよ</small>';
   if (r.levelUp) { settings.gachanSeen = after.level; persistSettings(); }
+  checkTrophies(900);
   if (r.levelUp || questNow || (s.rate >= 0.9 && s.answered >= 5)) setTimeout(() => FX.confetti({ n: r.levelUp ? 36 : 24 }), 250);
 }
 
