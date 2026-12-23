@@ -1,26 +1,26 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230809';
-import * as Q from './quiz.js?v=202612230809';
-import * as S from './store.js?v=202612230809';
-import { renderQuestion, viewFor } from './staff.js?v=202612230809';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230809';
-import * as ST from './stats.js?v=202612230809';
-import { DriveSync, trimRead } from './sync.js?v=202612230809';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230809';
-import * as G from './gachan.js?v=202612230809';
-import * as SH from './shop.js?v=202612230809';
-import { createTrophies } from './trophy-app.js?v=202612230809';
-import * as GD from './garden.js?v=202612230809';
-import * as RM from './room.js?v=202612230809';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230809';
-import * as FX from './sparkle.js?v=202612230809';
-import * as PF from './profile.js?v=202612230809';
-import * as LT from './letter.js?v=202612230809';
-import * as QU from './quest.js?v=202612230809';
-import { LINES, songOf } from './gachan-lines.js?v=202612230809';
-import * as K from './keyboard.js?v=202612230809';
-import { PianoMic, micSupported } from './mic.js?v=202612230809';
-import { Piano } from './audio.js?v=202612230809';
+import * as T from './theory.js?v=202612230829';
+import * as Q from './quiz.js?v=202612230829';
+import * as S from './store.js?v=202612230829';
+import { renderQuestion, viewFor } from './staff.js?v=202612230829';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230829';
+import * as ST from './stats.js?v=202612230829';
+import { DriveSync, trimRead } from './sync.js?v=202612230829';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230829';
+import * as G from './gachan.js?v=202612230829';
+import * as SH from './shop.js?v=202612230829';
+import { createTrophies } from './trophy-app.js?v=202612230829';
+import * as GD from './garden.js?v=202612230829';
+import * as RM from './room.js?v=202612230829';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230829';
+import * as FX from './sparkle.js?v=202612230829';
+import * as PF from './profile.js?v=202612230829';
+import * as LT from './letter.js?v=202612230829';
+import * as QU from './quest.js?v=202612230829';
+import { LINES, songOf } from './gachan-lines.js?v=202612230829';
+import * as K from './keyboard.js?v=202612230829';
+import { PianoMic, micSupported } from './mic.js?v=202612230829';
+import { Piano } from './audio.js?v=202612230829';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -51,7 +51,7 @@ const drive = new DriveSync({
     piano.setVolume(settings.volume);
     if (themeChanged) applyTheme();
     if (added > 0) toast(`ドライブから記録を${added}件読み込みました`);
-    if (!session || $('#home').classList.contains('on')) renderHome();
+    if (!session || screen === 'home') renderHome(); else homeStale = true;
   },
   onState: (state, msg) => {
     renderSyncChip(state);
@@ -107,22 +107,70 @@ function toast(msg, ms = 2600) {
   toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-function show(id) {
+/* ---------- 画面の切りかえ ----------
+ * 画面は index.html の main.screen。1つだけが出ていて、下のメニューは練習中のほかはいつも見えている。
+ * 上に重なる窓（.sheet-overlay）は、ログインボーナスとトロフィーのお知らせだけ。
+ * 端末の「戻る」：ホームのほかの画面にいるあいだ、履歴を1つだけ足しておき、戻ったら goBack と同じ動きをする */
+const MENU_OF = { setupOverlay: 'btnSetup', trophyOverlay: 'btnTrophy', statsOverlay: 'btnStats', settingsOverlay: 'btnSettings' };   // ほかの画面は「ホーム」が光る
+const isPage = id => $('#' + id).classList.contains('page');
+let screen = 'home', cameFrom = 'home', homeY = 0, homeStale = false;
+function show(id, { menu = MENU_OF[id] || 'btnGoHome' } = {}) {
+  const prev = screen;
+  if (id !== prev) {
+    if (prev === 'home') homeY = window.scrollY || 0;
+    if (prev === 'gcStatusOverlay') { const m = gcUi.leave(); if (m) toast(m); }
+    // もどる先：結果の画面や、メニューの画面（成績など）から開いた時は、そこへ。ほかはホームへ
+    if (isPage(id)) cameFrom = prev === 'result' || (MENU_OF[prev] && !MENU_OF[id]) ? prev : 'home';
+  }
+  screen = id;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  $('#menu').hidden = id !== 'home';   // 下のメニューはホームだけ
-  window.scrollTo(0, 0);
+  $('#menu').hidden = id === 'play';   // 練習中だけは、押しまちがいで止まらないように出さない
+  $$('#menu .menu-item').forEach(b => (b.id === menu ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  const back = $(`#${id} [data-back]`);
+  if (back) back.hidden = !!MENU_OF[id] && cameFrom === 'home';
+  window.scrollTo(0, id === 'home' && isPage(prev) ? homeY : 0);
+  if (id === prev) return;
+  markHistory();
+  if (isPage(id)) { const t = $(`#${id} h2`); if (t) t.focus({ preventScroll: true }); }
+  if (id === 'home') arriveHome();
 }
+/* ホームにもどった時：ほかの画面にいるあいだに待たせていた物（同期の分・ボーナス・手紙・トロフィー）を出す */
+function arriveHome() {
+  if (homeStale) { homeStale = false; renderHome(); return; }
+  if (!tryBonus()) { tryDeliverDaily(); checkTrophies(); }
+}
+function goBack() { if (isPage(screen)) show(cameFrom); }
 
-function openSheet(id) {
-  const o = $(id);
-  o.hidden = false;
-  const first = o.querySelector('button, select, input');
-  if (first) setTimeout(() => first.focus({ preventScroll: true }), 30);
+const inHistory = () => { try { return !!(history.state && history.state.pntAway); } catch { return false; } };
+let away = inHistory(), popping = 0;
+function markHistory() {
+  if (popping) return;   // もどっているとちゅう。終わってから popstate で合わせる
+  const want = screen !== 'home';
+  try {
+    if (want && !away) { history.pushState({ pntAway: 1 }, ''); away = true; }
+    else if (!want && away) { popping = setTimeout(settleHistory, 600); history.back(); }
+  } catch { /* 履歴を使えない環境 */ }
 }
-function closeSheets() { $$('.sheet-overlay').forEach(o => (o.hidden = true)); }
+function settleHistory() { clearTimeout(popping); popping = 0; away = inHistory(); markHistory(); }
+window.addEventListener('popstate', () => {
+  if (popping) return settleHistory();
+  const was = away;
+  away = inHistory();
+  if (!was || away) return;
+  // 端末の「戻る」が押された
+  if (openSheets().length) closeSheets();
+  else if (screen === 'play') $('#btnQuit').click();
+  else show(isPage(screen) ? cameFrom : 'home');
+  markHistory();   // まだホームでなければ、次の「戻る」のために足し直す
+});
+
+function openSheets() { return $$('.sheet-overlay').filter(o => !o.hidden); }
+function closeSheets() { openSheets().forEach(o => (o.hidden = true)); }
 $$('.sheet-overlay').forEach(o => {
   o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) o.hidden = true; });
 });
+document.addEventListener('click', e => { if (e.target.closest('[data-back]')) goBack(); });
+$('#btnGoHome').addEventListener('click', () => show('home'));
 
 function recoSig(x) { return [x.mode, x.level === 'advanced' ? 'grand' : x.score, x.level, x.accidentals || 'none', x.keySig || 0].join('|'); }
 function persistSettings() {
@@ -531,9 +579,8 @@ function openLetter(key) {
   markRead(read);
   const rd = letterRead();
   $('#letterList').innerHTML = items.map(x => `<button class="chip${x.key === it.key ? ' on' : ''}${!devMode() && !rd.has(x.key) && (x.kind !== 'day' || x.key === dayKey(S.localDate())) ? ' unread' : ''}" data-key="${x.key}">${x.label}</button>`).join('');
-  $('#letterOverlay').hidden = false;
+  show('letterOverlay');
   hideArrive();
-  body.scrollIntoView({ block: 'start' });
   renderLetterBtn();
 }
 $('#btnGcLetter').addEventListener('click', () => openLetter(devMode() ? undefined : dayKey(S.localDate())));
@@ -606,7 +653,7 @@ function lineState() {
 }
 /* ---------- 実績とトロフィー（trophy-app.js） ---------- */
 const trophies = createTrophies({
-  settings: () => settings, answers: () => answers, day: () => S.localDate(), dev: devMode,
+  settings: () => settings, answers: () => answers, day: () => S.localDate(), dev: devMode, show: () => show('trophyOverlay'),
   save: () => { S.keepSettings(settings); drive.schedule(); },
   counts: () => {
     const own = [...SH.ownedSet(settings, { legacy: legacyItems() })].map(id => SH.ITEM[id]).filter(Boolean), today = S.localDate(), qs = QU.questStreak(answers, today);
@@ -649,7 +696,7 @@ const gcUi = createGachanUi({
   where: () => inRoom,   // いまいる部屋（'' なら庭）。もようがえは、ここから始める
   save() { persistSettings(); renderScene(); },
   toast, status: gsStatusHtml,
-  close() { $('#gcStatusOverlay').hidden = true; },
+  close: goBack,
   bought(it) {
     const home = it.id.startsWith('home-');
     toast(home ? `おうちが「${it.name}」になりました` : `「${it.name}」と交換しました`);
@@ -661,7 +708,7 @@ const gcUi = createGachanUi({
 });
 function renderGcStatus() { gcUi.render(); }
 function openGcStatus(tab = 'shop') {
-  openSheet('#gcStatusOverlay');
+  show('gcStatusOverlay');
   gcUi.open(tab);
 }
 $('#btnDevForget').addEventListener('click', () => { devForget(); toast('この端末から開発者モードを消しました'); });
@@ -874,20 +921,20 @@ function paintStartSheet() {
   $$('#inputPick button').forEach(b => b.classList.toggle('on', b.dataset.v === pickSel));
   $('#inputWhat').textContent = pickFull ? stripInputPrefix(presetText()) : pickWhat;
 }
-function chooseInput(what, fn, { full = false } = {}) {
+function chooseInput(what, fn, { full = false, menu } = {}) {
   pickThen = fn;
   pickFull = full;
   pickWhat = stripInputPrefix(what);
   pickSel = currentInput();
   $('#startOpts').hidden = !full;
-  $('#inputTitle').textContent = full ? 'この内容で練習する' : 'どうやって答える？';
+  $('#inputTitle').textContent = full ? 'この内容で練習する' : menu === 'btnWeak' ? '苦手克服' : 'どうやって答える？';
   $('#pickMidi').hidden = !SHOW_MIDI || !midiSupported();
   $('#pickMic').hidden = !micSupported();
   const selBtn = $(`#inputPick button[data-v="${pickSel}"]`);
   if (!selBtn || selBtn.hidden) pickSel = 'tap';
   $$('#inputPick button').forEach(b => b.classList.toggle('last', b.dataset.v === currentInput()));
   paintStartSheet();
-  openSheet('#inputOverlay');
+  show('inputOverlay', { menu });
   setTimeout(() => $('#btnGo').focus({ preventScroll: true }), 40);
 }
 function startSheetSeg(sel, apply) {
@@ -915,18 +962,15 @@ $('#btnGo').addEventListener('click', () => {
   if (v === 'voice') settings.input = 'voice';
   else { settings.input = v; if (settings.mode === 'voice') settings.mode = 'see'; }
   persistSettings();
-  const fn = pickThen;
-  pickThen = null;
-  closeSheets();
   renderHome();
-  fn();   // タップの中で始める（音とマイクを使えるように）
+  pickThen();   // タップの中で始める（音とマイクを使えるように）
 });
 $('#btnStart').addEventListener('click', () => chooseInput(presetText(), () => startSession(), { full: true }));
 $('#btnTA').addEventListener('click', () => chooseInput('タイムアタック（1分）・' + presetText().replace(/・\d+問$|・エンドレス$/, ''), () => startTimeAttack()));
-$('#btnSetup').addEventListener('click', () => { renderSetup(); openSheet('#setupOverlay'); });
-$('#btnStats').addEventListener('click', () => { renderStats(); openSheet('#statsOverlay'); });
-$('#btnSettings').addEventListener('click', () => { renderSettings(); openSheet('#settingsOverlay'); });
-$('#btnAbout').addEventListener('click', () => openSheet('#aboutOverlay'));
+$('#btnSetup').addEventListener('click', () => { renderSetup(); show('setupOverlay'); });
+$('#btnStats').addEventListener('click', () => { renderStats(); show('statsOverlay'); });
+$('#btnSettings').addEventListener('click', () => { renderSettings(); show('settingsOverlay'); });
+$('#btnAbout').addEventListener('click', () => show('aboutOverlay'));
 
 /* ---------------- 練習の設定 ---------------- */
 function bindSeg(sel, get, set) {
@@ -1040,7 +1084,7 @@ $('#chkStopMiss').addEventListener('change', e => { settings.stopOnMiss = e.targ
 $('#chkMidiStrict').addEventListener('change', e => { settings.midiStrict = e.target.checked; persistSettings(); });
 $('#chkWide').addEventListener('change', e => { settings.wide = e.target.checked; persistSettings(); afterSetupChange(); });
 $('#chkDual').addEventListener('change', e => { settings.dual = e.target.checked; if (e.target.checked && settings.score !== 'grand') settings.score = 'grand'; persistSettings(); afterSetupChange(); });
-$('#btnSetupStart').addEventListener('click', () => { closeSheets(); startSession(); });
+$('#btnSetupStart').addEventListener('click', () => startSession());
 
 /* ---------------- 設定 ---------------- */
 const paintName = bindSeg('#segName', () => settings.nameStyle, v => { settings.nameStyle = v; buildKeys(); });
@@ -1071,7 +1115,7 @@ $('#syncChip').addEventListener('click', () => {
   if (drive.linked && ['ok', 'dirty'].includes(drive.state)) { drive.sync(true).then(ok => { if (ok) toast('ドライブと同期しました'); }).catch(e => toast(e.message, 5000)); return; }
   if (drive.state === 'busy') { toast('同期しています…'); return; }
   if (drive.linked && (drive.state === 'need' || drive.state === 'bad')) { drive.connect().catch(e => toast(e.message, 5000)); return; }
-  renderSettings(); openSheet('#settingsOverlay');
+  renderSettings(); show('settingsOverlay');
   setTimeout(() => { const b = $('#settingsOverlay .drive-box'); if (b && typeof b.scrollIntoView === 'function') b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
 });
 
@@ -1094,7 +1138,7 @@ $('#btnInstall').addEventListener('click', async () => {
     ? ['画面の下（または上）にある<b>共有ボタン</b>（四角から矢印が出ているマーク）を押します。', '出てきたメニューを下にたどって、<b>「ホーム画面に追加」</b>を押します。', '右上の<b>「追加」</b>を押すと、ホーム画面にアイコンができます。']
     : ['ブラウザの右上の<b>メニュー</b>（︙のマーク）を押します。', '<b>「ホーム画面に追加」</b>か<b>「アプリをインストール」</b>を押します。', '確認が出たら<b>「追加」</b>（または「インストール」）を押します。'];
   $('#installSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join('');
-  openSheet('#installOverlay');
+  show('installOverlay');
 });
 renderInstallBtn();
 renderSyncChip();
@@ -1319,7 +1363,7 @@ function renderStats() {
       ${weak.length ? '<button class="btn-primary block" id="btnWeak2" style="margin-top:12px">苦手な音を練習する</button>' : ''}
     </div>`;
   const b = $('#btnWeak2');
-  if (b) b.onclick = () => { closeSheets(); startWeak(); };
+  if (b) b.onclick = () => startWeak();
 }
 
 /* 苦手克服モード：まちがいが多い・遅い音を中心に出題 */
@@ -1336,7 +1380,7 @@ function startWeak() {
     pool, weak: true, count: 20,
     score: ear ? settings.score : grand ? 'grand' : pool[0].clef,
     mode: ear ? 'hear' : (settings.mode === 'hear' ? 'see' : settings.mode),
-  }));
+  }), { menu: 'btnWeak' });
 }
 $('#btnWeak').addEventListener('click', () => startWeak());
 
@@ -2107,8 +2151,8 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const playing = $('#play').classList.contains('on');
   if (e.key === 'Escape') {
-    if (!$$('.sheet-overlay').every(o => o.hidden)) { closeSheets(); return; }
-    if (playing) $('#btnQuit').click();
+    if (openSheets().length) { closeSheets(); return; }
+    if (playing) $('#btnQuit').click(); else goBack();
     return;
   }
   if (!playing) return;
