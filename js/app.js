@@ -1,23 +1,24 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230652';
-import * as Q from './quiz.js?v=202612230652';
-import * as S from './store.js?v=202612230652';
-import { renderQuestion, viewFor } from './staff.js?v=202612230652';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230652';
-import * as ST from './stats.js?v=202612230652';
-import { DriveSync } from './sync.js?v=202612230652';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230652';
-import * as G from './gachan.js?v=202612230652';
-import * as SH from './shop.js?v=202612230652';
-import * as GD from './garden.js?v=202612230652';
-import * as FX from './sparkle.js?v=202612230652';
-import * as PF from './profile.js?v=202612230652';
-import * as LT from './letter.js?v=202612230652';
-import * as QU from './quest.js?v=202612230652';
-import { LINES, songOf } from './gachan-lines.js?v=202612230652';
-import * as K from './keyboard.js?v=202612230652';
-import { PianoMic, micSupported } from './mic.js?v=202612230652';
-import { Piano } from './audio.js?v=202612230652';
+import * as T from './theory.js?v=202612230655';
+import * as Q from './quiz.js?v=202612230655';
+import * as S from './store.js?v=202612230655';
+import { renderQuestion, viewFor } from './staff.js?v=202612230655';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230655';
+import * as ST from './stats.js?v=202612230655';
+import { DriveSync } from './sync.js?v=202612230655';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230655';
+import * as G from './gachan.js?v=202612230655';
+import * as SH from './shop.js?v=202612230655';
+import * as GD from './garden.js?v=202612230655';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230655';
+import * as FX from './sparkle.js?v=202612230655';
+import * as PF from './profile.js?v=202612230655';
+import * as LT from './letter.js?v=202612230655';
+import * as QU from './quest.js?v=202612230655';
+import { LINES, songOf } from './gachan-lines.js?v=202612230655';
+import * as K from './keyboard.js?v=202612230655';
+import { PianoMic, micSupported } from './mic.js?v=202612230655';
+import { Piano } from './audio.js?v=202612230655';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -319,23 +320,27 @@ function renderQuest(qi) {
   parts.push(qi.complete ? `きょうのおつかい完了（♪${SH.PAY.quest}）` : `できたら ♪${SH.PAY.quest}`);
   $('#gcqMeta').textContent = parts.join('・');
 }
+/* 庭の絵と、音符の残り。中身が変わったときだけ描き直す */
+function renderScene() {
+  const now = new Date(), garden = gardenNow(), wear = wearNow(), home = homeNow();
+  const night = now.getHours() >= 22 || now.getHours() < 5;
+  const key = `${now.getHours()}|${now.getMonth()}|${home}|${JSON.stringify(garden)}|${JSON.stringify(wear)}`;
+  if (key !== gcSceneKey) {
+    if (gardenRun) gardenRun.stop();
+    $('#gcScene').innerHTML = GD.gardenHtml({ garden, wear, home, hour: now.getHours(), month: now.getMonth() + 1, face: night ? 'sleep' : 'smile' });
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night });
+    gcSceneKey = key;
+  }
+  $('#gcNotesNum').textContent = fmtNotes(notesNow());
+}
 function renderGachan() {
   const lv = gcLevel();
   const now = new Date();
   const qi = questInfo();
   renderQuest(qi);
-  const garden = gardenNow(), wear = wearNow();
-  const night = now.getHours() >= 22 || now.getHours() < 5;
-  const key = `${now.getHours()}|${now.getMonth()}|${JSON.stringify(garden)}|${JSON.stringify(wear)}`;
-  if (key !== gcSceneKey) {
-    if (gardenRun) gardenRun.stop();
-    $('#gcScene').innerHTML = GD.gardenHtml({ garden, wear, hour: now.getHours(), month: now.getMonth() + 1, face: night ? 'sleep' : 'smile' });
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night });
-    gcSceneKey = key;
-  }
+  renderScene();
   const bal = notesNow();
-  $('#gcNotesNum').textContent = fmtNotes(bal);
   // つぎに交換できそうな品
   const own = ownedNow();
   const next = SH.shopItems(S.localDate()).filter(i => !own.has(i.id)).sort((a, b) => a.price - b.price);
@@ -373,7 +378,8 @@ function tryBonus() {
   $('#bonusNum').textContent = `+${r.notes}`;
   $('#bonusStamps').innerHTML = Array.from({ length: 7 }, (_, i) => `<li class="${i < r.stamp ? 'on' : ''}${i === r.stamp - 1 ? ' now' : ''}">${i === 6 ? `+${SH.PAY.stamp7}` : i + 1}</li>`).join('');
   $('#bonusNote').textContent = `がちゃんの庭に来たのは、ぜんぶで${r.count}日。お休みしても、スタンプは消えないよ。`;
-  $('#bonusGifts').innerHTML = r.gifts.map(id => `<div class="bn-gift">${itemThumb(SH.ITEM[id])}<span>${SH.SEASONS[SH.ITEM[id].season][0]}のプレゼント！<br>「${SH.ITEM[id].name}」</span></div>`).join('');
+  $('#bonusGifts').innerHTML = r.gifts.map(id => `<div class="bn-gift">${thumb(SH.ITEM[id])}<span>${SH.SEASONS[SH.ITEM[id].season][0]}のプレゼント！<br>「${SH.ITEM[id].name}」</span></div>`).join('');
+  fitThumbs($('#bonusGifts'));
   // 季節のおくり物の服は、あいていればすぐ身につける（庭の物は、もようがえをしていなければ自動で並ぶ）
   const w = wearNow();
   let changed = false;
@@ -532,7 +538,6 @@ $('#btnArriveRead').addEventListener('click', () => openLetter(devMode() ? undef
 $('#btnArriveClose').addEventListener('click', hideArrive);
 
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
-let gsTab = 'shop';
 /* ---------- 音符・持ち物（shop.js・notes.js） ---------- */
 let legacyCache = { n: -1, v: [] };
 /* 新しい仕組みにする前（SWITCH_DAY より前）の記録で、レベルとおつかいで手に入れていた物 */
@@ -564,57 +569,18 @@ function wearNow() {
   }
   return SH.wearOf(settings, ownedNow());
 }
+/* 家の段階（1〜5） */
+function homeNow() { return SH.homeStage(settings, { legacy: legacyItems(), dev: devMode() }); }
 function gardenNow() { return SH.gardenOf(settings, ownedNow()); }
 /* 台詞の決まり（池がある時だけ池の話、など）に使う、いまの庭のようす */
 function lineState() {
   const g = Object.values(gardenNow());
-  return { garden: g.map(id => (id === 'lamp' ? 'lamps' : id)), hut: g.includes('house') ? 'house' : g.includes('kennel') ? 'kennel' : 'none', acc: Object.values(wearNow()) };
+  return { garden: g.map(id => (id === 'lamp' ? 'lamps' : id)), hut: homeNow() >= 3 ? 'house' : 'kennel', acc: Object.values(wearNow()) };
 }
 const fmtNotes = n => (n === Infinity ? '∞' : String(n));
 
 /* ---------- 庭の画面 ---------- */
 let gardenRun = null;
-function itemThumb(it, wear = wearNow()) {
-  if (SH.isWear(it)) return GD.figureHtml({ wear: { ...wear, [it.kind]: it.id }, cls: 'gs-thumb-fig', faces: ['smile'], label: it.name });
-  return `<img class="gs-thumb-img" src="img/garden/${it.id}.webp" alt="" loading="lazy">`;
-}
-function gsShopHtml() {
-  const day = S.localDate(), own = ownedNow(), bal = notesNow();
-  const list = SH.shopItems(day);
-  const sea = list.filter(i => i.season);
-  const card = it => {
-    const have = own.has(it.id);
-    return `<div class="gs-card${have ? ' have' : ''}" data-id="${it.id}">${itemThumb(it)}<b>${it.name}</b>
-      ${have ? '<span class="gs-have">持っている</span>' : `<button class="${bal >= it.price ? 'btn-primary' : 'btn-ghost'} gs-buy" data-buy="${it.id}" ${bal >= it.price ? '' : 'disabled'}>♪${it.price}</button>`}</div>`;
-  };
-  const gifts = SH.ITEMS.filter(i => i.price === 'gift' && SH.inSeason(i.season, day));
-  return `<div class="gs-wallet"><span aria-hidden="true">♪</span><b class="num">${fmtNotes(bal)}</b><small>練習・ログインボーナス・おつかいで、音符がたまるよ</small></div>
-    ${devMode() ? '<p class="hint">開発者モード：全部の品を持っている扱いです（記録は変わりません）</p>' : ''}
-    ${sea.length || gifts.length ? `<div class="label">季節の品（${[...new Set([...sea, ...gifts].map(i => SH.SEASONS[i.season][0]))].join('・')}）</div>
-      <div class="gs-grid">${sea.map(card).join('')}${gifts.map(it => `<div class="gs-card have" data-id="${it.id}">${itemThumb(it)}<b>${it.name}</b><span class="gs-have">${own.has(it.id) ? 'もらった' : 'この季節に来るともらえる'}</span></div>`).join('')}</div>` : ''}
-    <div class="label">身につける物</div><div class="gs-grid">${list.filter(i => SH.isWear(i) && !i.season).map(card).join('')}</div>
-    <div class="label">庭に置く物</div><div class="gs-grid">${list.filter(i => !SH.isWear(i) && !i.season).map(card).join('')}</div>
-    <p class="hint">買った物は「きせかえ」「もようがえ」で使えます。休んでも音符や物はへりません。</p>`;
-}
-function gsWearHtml() {
-  const own = ownedNow(), w = wearNow();
-  return `<div class="gs-preview gs-fig">${GD.figureHtml({ wear: w, cls: 'gs-big-fig', label: 'いまのがちゃん' })}</div>
-    ${SH.WEAR_SLOTS.map(([k, name]) => {
-      const have = SH.ITEMS.filter(i => i.kind === k && own.has(i.id));
-      if (!have.length) return '';
-      return `<div class="gs-slot"><div class="label">${name}</div><div class="seg" data-wear="${k}"><button data-v="" class="${w[k] ? '' : 'on'}">なし</button>${have.map(i => `<button data-v="${i.id}" class="${w[k] === i.id ? 'on' : ''}">${i.name}</button>`).join('')}</div></div>`;
-    }).join('') || '<p class="hint">まだ身につける物がありません。「おみせ」で音符と交換できます。</p>'}`;
-}
-function gsGardenHtml() {
-  const own = ownedNow(), g = gardenNow(), now = new Date();
-  return `<div class="gs-preview gs-garden-prev">${GD.gardenHtml({ garden: g, wear: wearNow(), hour: now.getHours(), month: now.getMonth() + 1 })}</div>
-    ${SH.SPOTS.map(([sp, kinds, name]) => {
-      const have = SH.ITEMS.filter(i => kinds.includes(i.kind) && own.has(i.id));
-      if (!have.length) return '';
-      return `<div class="gs-slot"><div class="label">${name}</div><div class="seg" data-spot="${sp}"><button data-v="" class="${g[sp] ? '' : 'on'}">なし</button>${have.map(i => `<button data-v="${i.id}" class="${g[sp] === i.id ? 'on' : ''}">${i.name}</button>`).join('')}</div></div>`;
-    }).join('') || '<p class="hint">まだ庭に置く物がありません。「おみせ」で音符と交換できます。</p>'}
-    <p class="hint">同じ物は1か所にだけ置けます。ほかの所に置くと、前の所からうつります。</p>`;
-}
 function gsStatusHtml() {
   const lv = gcLevel();
   const st = PF.statsOf(lv.level, answers);
@@ -633,68 +599,32 @@ function gsStatusHtml() {
     <div class="field"><div class="label">練習で覚えたスキル（${skills.filter(s => s.got).length}/${skills.length}）</div>
       <ul class="gs-list">${skills.map(s => `<li class="${s.got ? '' : 'locked'}"><span class="gs-k">${s.got ? 'できる' : 'まだ'}</span>${s.name}<small>${s.desc}</small></li>`).join('')}</ul></div>`;
 }
-function renderGcStatus() {
-  const ov = $('#gcStatusOverlay');
-  if (!ov || ov.hidden) return;
-  $$('#gsTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === gsTab));
-  $('#gsBody').innerHTML = gsTab === 'wear' ? gsWearHtml() : gsTab === 'garden' ? gsGardenHtml() : gsTab === 'status' ? gsStatusHtml() : gsShopHtml();
-}
+/* おみせ・きせかえ・もようがえの画面は gachan-ui.js。ここは記録とのつなぎだけ */
+const gcUi = createGachanUi({
+  settings: () => settings, own: ownedNow, notes: notesNow, wear: wearNow, home: homeNow, day: () => S.localDate(), dev: devMode,
+  save() { persistSettings(); renderScene(); },
+  toast, status: gsStatusHtml,
+  close() { $('#gcStatusOverlay').hidden = true; },
+  bought(it) {
+    const home = it.id.startsWith('home-');
+    toast(home ? `おうちが「${it.name}」になりました` : `「${it.name}」と交換しました`);
+    renderGachan();
+    gcSay({ text: home ? 'わあ、おうちが大きくなった！ありがとう！' : `「${it.name}」、ありがとう！大事にするね。`, raw: '' });
+    if (gardenRun) gardenRun.show('surprise', 1500);
+    FX.confetti({ n: home ? 40 : 20 });
+  },
+});
+function renderGcStatus() { gcUi.render(); }
 function openGcStatus(tab = 'shop') {
-  gsTab = tab;
   openSheet('#gcStatusOverlay');
-  renderGcStatus();
+  gcUi.open(tab);
 }
-function afterChange() { persistSettings(); gcSceneKey = ''; renderGachan(); renderGcStatus(); }
 $('#btnDevForget').addEventListener('click', () => { devForget(); toast('この端末から開発者モードを消しました'); });
 $('#chkDev').addEventListener('change', e => { setDevMode(e.target.checked); toast(e.target.checked ? '開発者モード：全部の品を試せます（記録は変わりません）' : '開発者モードを切りました'); });
 $('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus('status'); });
 $('#btnShop').addEventListener('click', e => { e.stopPropagation(); openGcStatus('shop'); });
 $('#btnWear').addEventListener('click', e => { e.stopPropagation(); openGcStatus('wear'); });
 $('#btnGarden').addEventListener('click', e => { e.stopPropagation(); openGcStatus('garden'); });
-$('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { gsTab = b.dataset.v; renderGcStatus(); $('#gsBody').scrollTop = 0; } });
-let buyArm = '';
-$('#gsBody').addEventListener('click', e => {
-  const buyBtn = e.target.closest('[data-buy]');
-  if (buyBtn) {
-    const id = buyBtn.dataset.buy, it = SH.ITEM[id];
-    if (buyArm !== id) {   // 1回目は「交換する？」、2回目で交換（まちがって押しても買わない）
-      $$('#gsBody [data-buy]').forEach(b => { b.textContent = `♪${SH.ITEM[b.dataset.buy].price}`; b.classList.remove('arm'); });
-      buyArm = id; buyBtn.textContent = '交換する？'; buyBtn.classList.add('arm');
-      return;
-    }
-    buyArm = '';
-    if (devMode()) { toast('開発者モードでは、全部持っている扱いです'); return; }
-    const err = SH.buy(settings, id, { balance: notesNow(), owned: ownedNow(), day: S.localDate() });
-    if (err) { toast(err); renderGcStatus(); return; }
-    // 買った物は、空いていれば、すぐ身につける・庭に置く
-    if (SH.isWear(it)) { const w = wearNow(); settings.wear = w[it.kind] ? w : { ...w, [it.kind]: id }; }
-    else {
-      const g = { ...gardenNow() };
-      const sp = SH.SPOTS.find(([s, kinds]) => kinds.includes(it.kind) && !g[s]);
-      if (sp) { g[sp[0]] = id; settings.garden = g; }
-    }
-    afterChange();
-    toast(`「${it.name}」と交換しました`);
-    gcSay({ text: `「${it.name}」、ありがとう！大事にするね。`, raw: '' });
-    if (gardenRun) gardenRun.show('surprise', 1500);
-    FX.confetti({ n: 20 });
-    return;
-  }
-  const b = e.target.closest('button[data-v]');
-  if (!b) return;
-  const wear = b.closest('[data-wear]'), spot = b.closest('[data-spot]');
-  if (wear) {
-    settings.wear = { ...wearNow(), [wear.dataset.wear]: b.dataset.v };
-    afterChange();
-  } else if (spot) {
-    const g = { ...gardenNow() };
-    for (const k of Object.keys(g)) if (b.dataset.v && g[k] === b.dataset.v) delete g[k];   // 同じ物は1か所だけ
-    g[spot.dataset.spot] = b.dataset.v;
-    settings.garden = g;
-    afterChange();
-  }
-});
-
 function gcJump() { if (gardenRun) gardenRun.jump(); }
 $('#gcStage').addEventListener('click', () => {
   gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date(), st: lineState() }));

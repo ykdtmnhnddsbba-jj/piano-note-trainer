@@ -10,9 +10,10 @@
  *   led:    { 行の名前: 音符 }            … 音符の通帳（notes.js）。行ごとに足し合わせ
  *   wear:   { 場所: 品のID }               … がちゃんが身につけている物（新しい方の設定が勝つ）
  *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
+ *   家の大きさは own の 'home-2'〜'home-5'（下の HOMES）。持ち物と同じく足し合わせなので、同期で小さくもどらない
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230652';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230655';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
@@ -54,10 +55,35 @@ export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['N', 'くび'], ['
 export const isWear = it => 'HENBCG'.includes(it.kind) && it.kind.length === 1;
 /* 庭の置き場所 [名前, 置ける種類, 見出し] */
 export const SPOTS = [
-  ['house', ['house'], 'おうち'], ['tree', ['tree'], '木'], ['big', ['big'], 'まん中の奥'],
-  ['s1', ['small'], '手前（左）'], ['s2', ['small'], '手前（右）'], ['s3', ['small'], '池のあたり'],
-  ['fence', ['fence'], 'さく'], ['sky', ['sky'], '空'],
+  ['tree', ['tree'], '右の奥'], ['big', ['big'], 'まん中の奥'],
+  ['s1', ['small'], '左の手前'], ['s2', ['small'], '右の手前'], ['s3', ['small'], 'おうちの前'],
+  ['fence', ['fence'], 'さくの所'], ['sky', ['sky'], '空'],
 ];
+/* 庭の物の種類の名前（お店のしぼりこみと、もようがえの案内） */
+export const KIND_NAMES = { tree: '木', big: '大きな物', small: '小さな物', fence: 'さく', sky: '空の物' };
+
+/* がちゃんの家 [段階, 名前, 値段]。決まった場所にあり、動かしたり片づけたりはしない。1つずつ大きくする
+ * 記録は own に 'home-2'〜。前に売っていた家の品（HOME_FROM）を持っている人は、その段階から始まる */
+export const HOMES = [
+  [1, 'ちいさなおうち', 0], [2, 'えんとつのおうち', 200], [3, '部屋がふえたおうち', 450], [4, '二階建てのおうち', 800], [5, '塔のあるおやしき', 1300],
+].map(([n, name, price]) => ({ n, id: 'home-' + n, name, price }));
+const HOME_FROM = { kennel: 2, house: 3 };
+const homeStart = has => Math.max(1, ...Object.entries(HOME_FROM).map(([id, n]) => (has(id) ? n : 1)));
+export function homeStage(settings, { legacy = [], dev = false } = {}) {
+  if (dev) return HOMES.length;
+  const own = settings.own || {};
+  return Math.max(homeStart(id => id in own || legacy.includes(id)), ...HOMES.map(h => (h.id in own ? h.n : 1)));
+}
+export function buyHome(settings, n, { balance, stage, now = new Date().toISOString() }) {
+  const h = HOMES[n - 1];
+  if (!h) return 'ない家です';
+  if (n <= stage) return 'もう建てました';
+  if (n !== stage + 1) return 'ひとつ前の家のあとに建てられます';
+  if (balance < h.price) return '音符がたりません';
+  settings.own = Object.assign({}, settings.own, { [h.id]: now });
+  settings.led = Object.assign({}, settings.led, { ['b:' + h.id]: h.price });
+  return null;
+}
 
 /* 季節 [名前, はじまり, おわり]（月日の数）。のがしても次の年にまた来る */
 export const SEASONS = {
@@ -74,7 +100,7 @@ export function inSeason(key, day) {
   return s[1] <= s[2] ? md >= s[1] && md <= s[2] : md >= s[1] || md <= s[2];
 }
 /* お店にならぶ物（季節の物は、その季節だけ） */
-export const shopItems = day => ITEMS.filter(i => typeof i.price === 'number' && i.price > 0 && (!i.season || inSeason(i.season, day)));
+export const shopItems = day => ITEMS.filter(i => i.kind !== 'house' && typeof i.price === 'number' && i.price > 0 && (!i.season || inSeason(i.season, day)));
 
 /* この記録で、ぜんぶでいくつもらえるか（いまの決まりで）。結果画面の「♪+いくつ」に使う。残りは notesNow */
 export function notesEarned(answers, vis = [], questDays = 0, level = 1) {
@@ -117,10 +143,16 @@ export function ownedSet(settings, { legacy = [], dev = false } = {}) {
   for (const id of Object.keys(settings.own || {})) if (ITEM[id]) s.add(id);
   return s;
 }
-/* 音符を使わずに持っている物（引きつぎと、季節のおくり物） */
-const freeSet = (settings, legacy) => new Set([...legacy, ...giftsOwned(settings.vis || [])]);
+/* 音符を使わずに持っている物（引きつぎと、季節のおくり物）。家は、引きつぎではじめから持っている段階まで */
+function freeSet(settings, legacy) {
+  const own = settings.own || {}, start = homeStart(id => id in own || legacy.includes(id));
+  return new Set([...legacy, ...giftsOwned(settings.vis || []), ...HOMES.filter(h => h.n <= start).map(h => h.id)]);
+}
 /* 品の値段（通帳に書く数）。売り物でなければ null */
-const priceOf = id => (ITEM[id] && typeof ITEM[id].price === 'number' ? ITEM[id].price : null);
+function priceOf(id) {
+  const it = ITEM[id] || HOMES.find(h => h.id === id);
+  return it && typeof it.price === 'number' ? it.price : null;
+}
 /* 通帳（settings.led）に、まだ書いていない分を書き足す。書いたら true（そのあと保存する） */
 export function settleNotes(settings, answers, { legacy = [], level = 1, day = '', questDone } = {}) {
   const free = freeSet(settings, legacy);
@@ -135,6 +167,7 @@ export const notesNow = (settings, legacy = []) => balance(settings.led || {}, f
 export function buy(settings, id, { balance, owned, day, now = new Date().toISOString() }) {
   const it = ITEM[id];
   if (!it) return 'ない品です';
+  if (it.kind === 'house') return 'お店では買えません';
   if (owned.has(id)) return 'もう持っています';
   if (typeof it.price !== 'number' || it.price <= 0) return 'お店では買えません';
   if (it.season && !inSeason(it.season, day)) return 'いまは売っていません';
@@ -171,6 +204,15 @@ export function gardenOf(settings, owned) {
   return g;
 }
 export const spotFits = (sp, id) => { const s = SPOTS.find(x => x[0] === sp); return !!(s && ITEM[id] && s[1].includes(ITEM[id].kind)); };
+
+/* 庭の sp に id を置く（'' なら片づける）。ほかの所にあった物は、入れかわる */
+export function placeAt(g, sp, id, fits = spotFits) {
+  const out = { ...g }, from = id && Object.keys(out).find(k => out[k] === id), was = out[sp] || '';
+  if (from === sp) return out;
+  if (from) out[from] = was && fits(from, was) ? was : '';
+  out[sp] = id;
+  return out;
+}
 
 /* 身につけている物。wear が null なら、なにもつけない（持っている物は、きせかえで選ぶ） */
 export function wearOf(settings, owned) {

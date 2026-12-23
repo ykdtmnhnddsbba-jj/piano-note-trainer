@@ -7,8 +7,8 @@
  *
  * 飾る場所は garden.js の PLACES から受け取る。家の中などを足すときは、place をかえるだけで同じ画面が使える。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=065416';
-import * as GD from './garden.js?v=065416';
+import * as SH from './shop.js?v=202612230655';
+import * as GD from './garden.js?v=202612230655';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -121,7 +121,7 @@ export function createGachanUi(ctx, place = GD.PLACES.garden) {
     const it = SH.ITEM[sel], hn = homeN(sel), bal = ctx.notes(), own = ctx.own(), wear = { ...ctx.wear(), ...tryOn };
     const price = p => (bal >= p ? `<span class="gs-price">${notes(p)}</span>と交換できるよ` : `<span class="gs-price">${notes(p)}</span>あと${notes(p - bal)}で交換できるよ`);
     const buyB = p => (ask ? btn('no', 'やめる') + btn('buy', '交換する', true) : bal >= p ? btn('ask', '交換', true) : '');
-    const askText = p => `${notes(p)}と交換する？ のこりは${notes(bal === Infinity ? '∞' : bal - p)}`;
+    const askText = p => `${notes(p)}と交換する？<br>のこりは${notes(bal === Infinity ? '∞' : bal - p)}`;
     if (hn) {
       const h = SH.HOMES[hn - 1], now = ctx.home(), next = hn === now + 1;
       setStage(scene({ wear, home: hn, fresh: hn === now ? '' : 'home' }) + info(h.name,

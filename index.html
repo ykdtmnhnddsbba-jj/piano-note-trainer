@@ -20,12 +20,12 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612230652">
+<link rel="stylesheet" href="css/style.css?v=202612230655">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612230652"></script>
+<script type="module" src="js/app.js?v=202612230655"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -325,10 +325,12 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 </div>
 
 <div class="sheet-overlay" id="gcStatusOverlay" hidden>
-  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="gcStatusTitle">
-    <header class="panel-head"><h2 id="gcStatusTitle">がちゃんの庭</h2><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
+  <section class="panel gs-panel" role="dialog" aria-modal="true" aria-labelledby="gcStatusTitle">
+    <header class="panel-head"><h2 id="gcStatusTitle">がちゃんの庭</h2><span class="gc-notes num" title="音符"><span aria-hidden="true">♪</span><b id="gsNotesNum">0</b></span><button class="icon-btn" data-close aria-label="閉じる">✕</button></header>
     <div class="gs-tabs seg" id="gsTabs"><button data-v="shop">おみせ</button><button data-v="wear">きせかえ</button><button data-v="garden">もようがえ</button><button data-v="status">ステータス</button></div>
+    <div id="gsStage"></div>
     <div id="gsBody"></div>
+    <div id="gsFoot" hidden></div>
   </section>
 </div>
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as SH from '../js/shop.js';
 import { GSIZE } from '../js/garden-data.js';
-import { gardenHtml, figureHtml, SPOT_XY } from '../js/garden.js';
+import { gardenHtml, figureHtml, SPOT_XY, PLACES, homeArt } from '../js/garden.js';
 import { mergeSettings } from '../js/sync.js';
 
 const rec = (d, ok, extra = {}) => ({ id: Math.random().toString(36), t: 1, d, ok, ms: 1500, c: 'treble', n: 'E4', ...extra });
@@ -88,7 +88,7 @@ test('同期：買った物と来た日は両方の端末の分を残す。音�
 test('もようがえ：置き場所に合う物だけ置く。何も選んでいなければ、持っている物を高い順に並べる', () => {
   const owned = new Set(['kennel', 'house', 'flowers', 'mushroom', 'pond', 'beret']);
   const g = SH.gardenOf({ garden: null }, owned);
-  assert.equal(g.house, 'house');
+  assert.equal(g.house, undefined, '家は決まった場所にあるので、置き場所には入らない');
   assert.deepEqual([g.s1, g.s2, g.s3].sort(), ['flowers', 'mushroom', 'pond']);
   assert.ok(!Object.values(g).includes('beret'));
   assert.deepEqual(SH.gardenOf({ garden: { house: 'pond', s1: 'flowers', sky: 'balloon' } }, owned), { s1: 'flowers' });
@@ -125,4 +125,48 @@ test('季節：一年のどの日にも季節の品があり、季節ごとに�
   for (const i of SH.ITEMS) if (i.season) assert.ok(SH.SEASONS[i.season], i.id);
   for (const k of Object.keys(SH.SEASONS)) assert.ok(SH.ITEMS.some(i => i.season === k), k);
   assert.equal(new Set(SH.ITEMS.map(i => i.id)).size, SH.ITEMS.length, 'IDは重ならない');
+});
+
+test('家：ひとつずつ大きくなる。音符がへり、通帳に払った数が残る。とばしては建てられない', () => {
+  const st = { vis: [], own: {}, led: { 'a:test': 700 } };
+  const stage = () => SH.homeStage(st), bal = () => SH.notesNow(st);
+  assert.equal(stage(), 1);
+  assert.equal(SH.buyHome(st, 3, { balance: bal(), stage: stage() }), 'ひとつ前の家のあとに建てられます');
+  assert.equal(SH.buyHome(st, 2, { balance: bal(), stage: stage() }), null);
+  assert.equal(stage(), 2); assert.equal(bal(), 700 - SH.HOMES[1].price);
+  assert.equal(SH.buyHome(st, 2, { balance: bal(), stage: stage() }), 'もう建てました');
+  assert.equal(SH.buyHome(st, 3, { balance: bal(), stage: stage() }), null);
+  assert.equal(SH.buyHome(st, 4, { balance: bal(), stage: stage() }), '音符がたりません');
+  const led = JSON.stringify(st.led);
+  SH.settleNotes(st, []);
+  assert.equal(JSON.stringify(st.led), led, '二重に払わない');
+});
+
+test('家：前に家の品を持っていた人は、その段階から始まり、損をしない。同期しても小さくならない', () => {
+  assert.equal(SH.homeStage({ own: { kennel: 't' } }), 2);
+  assert.equal(SH.homeStage({ own: {} }, { legacy: ['house', 'kennel'] }), 3);
+  const a = { own: { 'home-2': 't' }, led: { 'a:x': 1000, 'b:home-2': 200 }, updated_at: '1' }, b = { own: { house: 't' }, led: { 'a:x': 1000, 'b:house': 420 }, updated_at: '2' };
+  const m = mergeSettings(a, b);
+  assert.equal(SH.homeStage(m), 3);
+  assert.equal(SH.notesNow(m), 1000 - 420, 'はじめから3段階目の人は、2段階目の分を払わない');
+  assert.equal(SH.homeStage(mergeSettings({ own: { 'home-2': 't', 'home-3': 't' }, updated_at: '1' }, { own: { 'home-2': 't' }, updated_at: '2' })), 3);
+  assert.ok(!SH.shopItems('2026-12-24').some(i => i.kind === 'house'));
+});
+
+test('家と置き場所：いちばん大きい家も、がちゃんの道（よこ46%から）と、おくの置き場所に重ならない', () => {
+  for (const h of SH.HOMES) assert.ok(GSIZE[h.id] && fs.existsSync(new URL(`../img/garden/${h.id}.webp`, import.meta.url)), h.id);
+  for (let i = 2; i <= 5; i++) assert.ok(homeArt(i).w * homeArt(i).h > homeArt(i - 1).w * homeArt(i - 1).h);
+  const right = 232 + homeArt(5).w / 2;
+  assert.ok(right <= 0.46 * 1200 - 92, `家の右はし ${right}`);   // がちゃんの体のはば（しっぽと手をのぞく）
+  for (const sp of ['big', 'tree', 'sky']) assert.ok(SPOT_XY[sp][0] - SPOT_XY[sp][3] / 2 > right - 1 || sp === 'sky', sp);
+  assert.ok(gardenHtml({ home: 4 }).includes('home-4'));
+});
+
+test('もようがえ：物をほかの所へ置くと、もとの物と入れかわる。片づけもできる', () => {
+  const g = { s1: 'flowers', s2: 'pond', big: 'swing' };
+  assert.deepEqual(SH.placeAt(g, 's1', 'pond'), { s1: 'pond', s2: 'flowers', big: 'swing' });
+  assert.deepEqual(SH.placeAt(g, 's3', 'pond'), { s1: 'flowers', s2: '', s3: 'pond', big: 'swing' });
+  assert.deepEqual(SH.placeAt(g, 's1', ''), { s1: '', s2: 'pond', big: 'swing' });
+  assert.deepEqual(g, { s1: 'flowers', s2: 'pond', big: 'swing' }, 'もとの並びは変えない（ためし置きに使う）');
+  for (const [sp] of PLACES.garden.spots) assert.equal(PLACES.garden.rect(sp).length, 4);
 });
