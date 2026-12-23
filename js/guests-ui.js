@@ -1,9 +1,9 @@
 /* 庭のお客さんのHTML（庭にいる姿・庭の下の知らせ・図鑑・はじめて会った時の窓）。決まりは guests.js、動かすのは guests-app.js */
-import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612230854';
-import { GUESTS, GUEST } from './guests-data.js?v=202612230854';
-import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612230854';
-import { ITEM } from './shop.js?v=202612230854';
-import { itemSrc } from './garden.js?v=202612230854';
+import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612231003';
+import { GUESTS, GUEST } from './guests-data.js?v=202612231003';
+import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612231003';
+import { ITEM } from './shop.js?v=202612231003';
+import { itemSrc } from './garden.js?v=202612231003';
 
 /* 絵のある子だけ（主役は、絵がとどいた子から） */
 export const POOL = GUESTS.filter(g => GUEST_ART[g.id]);
@@ -32,7 +32,7 @@ export function placeOf(ids, garden = {}) {
 }
 export function layerHtml(ids, garden) {
   return placeOf(ids, garden).map((p, i) => `<button class="gv gv-${p.at}" data-guest="${p.id}" aria-label="${nameOf(p.id)}に話しかける" style="left:${pct(p.x / 1200)};top:${pct((p.y - 100) / 800)};width:${pct(p.w / 1200)};--d:${-i * 2.3}s"><span class="gv-move"><span${p.flip ? ' class="gv-flip"' : ''}>${pic(p.id)}</span></span></button>`).join('')
-    + '<span class="gv-say" role="status" hidden></span>';
+    + '<span class="gv-say" role="status" hidden><b></b><span></span><i></i></span>';
 }
 
 /* 庭の絵の下の1行。おすと図鑑 */

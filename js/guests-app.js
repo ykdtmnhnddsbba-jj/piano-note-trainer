@@ -1,13 +1,13 @@
 /* 庭のお客さんを動かす（来た分を数える・庭に出す・話す・図鑑の画面）。app.js から createGuests で使う */
-import * as R from './guests.js?v=202612230854';
-import * as U from './guests-ui.js?v=202612230854';
+import * as R from './guests.js?v=202612231003';
+import * as U from './guests-ui.js?v=202612231003';
 
 /* deps:
  *   settings() / answers() / save() 保存して同期 / day() きょう / dev() 開発者モード
  *   garden() 庭の並べ方 { 場所: 品 } / home() 家の段階 / streakAt(日付) その日までに続けた日数
  *   inRoom() 家の中か / onHome() ホームか / wait() 同期の途中などで、まだ数えないとき true
  *   show() 図鑑の画面を開く / figure() がちゃんのHTML / tone(音名) 音を鳴らす
- *   arrived(名前) がちゃんに知らせてもらう / party() 紙吹雪 / onNotes() 音符がふえたとき */
+ *   hush() がちゃんのふきだしを消す / arrived(名前) がちゃんに知らせてもらう / party() 紙吹雪 / onNotes() 音符がふえたとき */
 export function createGuests(deps) {
   const $ = s => document.querySelector(s);
   const layer = $('#gcGuests'), strip = $('#btnGuests'), body = $('#gvBody'), pop = $('#gvPopOverlay');
@@ -64,14 +64,17 @@ export function createGuests(deps) {
   function talk(b) {
     const id = b.dataset.guest, box = layer.querySelector('.gv-say'), lv = Math.max(1, friends()[id].level);
     said = R.sayOf(id, lv, said);
-    box.textContent = said; box.hidden = false;
-    // ふきだしは、その子の頭の上に。はしからはみ出さないように寄せる
-    const L = layer.getBoundingClientRect(), r = b.getBoundingClientRect(), half = box.offsetWidth / 2 + 6, x = r.left - L.left + r.width / 2;
-    box.style.left = `${Math.min(L.width - half, Math.max(half, x))}px`;
-    box.style.top = `${Math.max(box.offsetHeight + 4, r.top - L.top - 6)}px`;
+    // ふきだしは、がちゃんのと同じ空の所に出す（がちゃんやほかの子の顔にかぶらない）。だれの言葉かは、名前と、しっぽの向きで分かるように
+    box.firstElementChild.textContent = R.nameOf(id); box.children[1].textContent = said; box.hidden = false;
+    deps.hush();
+    const L = layer.getBoundingClientRect(), r = b.getBoundingClientRect(), s = box.getBoundingClientRect(), x = r.left + r.width / 2;
+    box.lastElementChild.style.left = `${Math.min(s.width - 18, Math.max(18, x - s.left))}px`;
+    box.classList.toggle('far', r.top - L.top > L.height * .5);
     b.classList.remove('hi'); void b.offsetWidth; b.classList.add('hi');
     clearTimeout(timer); timer = setTimeout(() => { box.hidden = true; }, 5200);
   }
+  /* がちゃんが話し出したら、お客さんのふきだしは消す */
+  function quiet() { const box = layer.querySelector('.gv-say'); if (box) box.hidden = true; }
   layer.addEventListener('click', e => { const b = e.target.closest('[data-guest]'); if (b) { e.stopPropagation(); talk(b); } });
 
   function paintBook() { body.innerHTML = U.bookHtml(friends(), { day: deps.day(), sel, figure: deps.figure() }); }
@@ -92,5 +95,5 @@ export function createGuests(deps) {
   strip.addEventListener('click', () => open());
   $('#btnGvBook').addEventListener('click', () => { pop.hidden = true; open(sel); });
   document.addEventListener('click', e => { if (e.target.closest('[data-close]')) { setTimeout(check, 340); setTimeout(greet, 900); } });
-  return { check, paint, open, range, today };
+  return { check, paint, open, range, today, quiet };
 }

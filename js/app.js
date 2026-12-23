@@ -1,27 +1,27 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230854';
-import * as Q from './quiz.js?v=202612230854';
-import * as S from './store.js?v=202612230854';
-import { renderQuestion, viewFor } from './staff.js?v=202612230854';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230854';
-import * as ST from './stats.js?v=202612230854';
-import { DriveSync, trimRead } from './sync.js?v=202612230854';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230854';
-import * as G from './gachan.js?v=202612230854';
-import * as SH from './shop.js?v=202612230854';
-import { createTrophies } from './trophy-app.js?v=202612230854';
-import * as GD from './garden.js?v=202612230854';
-import { createGuests } from './guests-app.js?v=202612230854';
-import * as RM from './room.js?v=202612230854';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230854';
-import * as FX from './sparkle.js?v=202612230854';
-import * as PF from './profile.js?v=202612230854';
-import * as LT from './letter.js?v=202612230854';
-import * as QU from './quest.js?v=202612230854';
-import { LINES, songOf } from './gachan-lines.js?v=202612230854';
-import * as K from './keyboard.js?v=202612230854';
-import { PianoMic, micSupported } from './mic.js?v=202612230854';
-import { Piano } from './audio.js?v=202612230854';
+import * as T from './theory.js?v=202612231003';
+import * as Q from './quiz.js?v=202612231003';
+import * as S from './store.js?v=202612231003';
+import { renderQuestion, viewFor } from './staff.js?v=202612231003';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612231003';
+import * as ST from './stats.js?v=202612231003';
+import { DriveSync, trimRead } from './sync.js?v=202612231003';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612231003';
+import * as G from './gachan.js?v=202612231003';
+import * as SH from './shop.js?v=202612231003';
+import { createTrophies } from './trophy-app.js?v=202612231003';
+import * as GD from './garden.js?v=202612231003';
+import { createGuests } from './guests-app.js?v=202612231003';
+import * as RM from './room.js?v=202612231003';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612231003';
+import * as FX from './sparkle.js?v=202612231003';
+import * as PF from './profile.js?v=202612231003';
+import * as LT from './letter.js?v=202612231003';
+import * as QU from './quest.js?v=202612231003';
+import { LINES, songOf } from './gachan-lines.js?v=202612231003';
+import * as K from './keyboard.js?v=202612231003';
+import { PianoMic, micSupported } from './mic.js?v=202612231003';
+import { Piano } from './audio.js?v=202612231003';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -299,6 +299,7 @@ let gcBubbleTimer = null;
 function gcSay(line, ms = 9000) {
   if (!line) return;
   gcRemember(line);
+  guests.quiet();
   const b = $('#gcBubble');
   b.textContent = line.text;
   b.classList.add('show');
@@ -679,6 +680,7 @@ const guests = createGuests({
   onHome: () => $('#home').classList.contains('on'), wait: () => trophies.waiting(),
   figure: () => GD.figureHtml({ wear: wearNow(), face: 'happy', faces: ['happy'] }),
   tone: n => { piano.unlock(); piano.play(TONE[n]).catch(err => toast(err.message)); },
+  hush: () => $('#gcBubble').classList.remove('show'),
   arrived: names => { gcSay({ text: `あっ、${names}が遊びに来てくれたよ！`, raw: '' }); gcJump(); },
   party: () => FX.confetti({ n: 24 }), onNotes: () => { $('#gcNotesNum').textContent = fmtNotes(notesNow()); },
 });

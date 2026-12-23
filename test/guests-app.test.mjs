@@ -14,17 +14,15 @@ globalThis.matchMedia = () => ({ matches: true });
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 const { createGuests } = await import('../js/guests-app.js');
 const { placeOf, POOL } = await import('../js/guests-ui.js');
-const uiSrc = fs.readFileSync(new URL('../js/guests-ui.js', import.meta.url), 'utf8');
-const { GUEST_ART } = await import('.' + uiSrc.match(/from '(\.\/guest-art-data\.js[^']*)'/)[1].replace('./', './js/'));   // 画面と同じ物（?v= つき）
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const click = el => { assert.ok(el, '押す物がない'); el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); };
 
-let dev = false, room = false, home = true, saves = 0, shown = 0, wait = true; const said = [], tones = [], settings = { led: {} };
+let hushed = 0, dev = false, room = false, home = true, saves = 0, shown = 0, wait = true; const said = [], tones = [], settings = { led: {} };
 const [y, m, d] = GUEST_FROM.split('-').map(Number);
 let answers = Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, t: new Date(y, m - 1, d, 12, 0, i * 4).getTime(), d: GUEST_FROM, c: 'ear', ok: false, ms: 1500 }));   // おつかいは、まだできていない
 const garden = { tree: 'tree' };
 const G = createGuests({ settings: () => settings, answers: () => answers, day: () => GUEST_FROM, dev: () => dev, save: () => saves++, garden: () => garden, home: () => 1, streakAt: () => 1, inRoom: () => room, onHome: () => home, wait: () => wait,
-  show: () => shown++, figure: () => '<span class="gf"></span>', tone: n => tones.push(n), arrived: n => said.push(n), party() {}, onNotes() {} });
+  show: () => shown++, figure: () => '<span class="gf"></span>', tone: n => tones.push(n), arrived: n => said.push(n), hush() { hushed++; }, party() {}, onNotes() {} });
 
 test('10問までは、あと何問かを見せる', () => {
   G.paint(); assert.equal(G.check(), false);
@@ -37,7 +35,8 @@ test('10問で来て、窓が出て、庭にいて、話せる。同期の途中
   assert.equal($('#gvPopOverlay').hidden, false); assert.equal(saves, 1);
   assert.equal(G.check(), false);
   assert.equal($$('.gv').length, 1); assert.ok($('#btnGuests').textContent.includes('遊びに来ているよ'));
-  click($('.gv')); assert.equal($('.gv-say').hidden, false); assert.ok($('.gv-say').textContent.length > 2);
+  click($('.gv')); assert.equal($('.gv-say').hidden, false); assert.ok($('.gv-say > span').textContent.length > 2 && $('.gv-say > b').textContent && hushed === 1);
+  G.quiet(); assert.equal($('.gv-say').hidden, true);
 });
 test('図鑑：会った子は名前、まだの子は手がかり', () => {
   click($('#btnGvBook')); assert.equal($('#gvPopOverlay').hidden, true); assert.equal(shown, 1);
@@ -56,7 +55,6 @@ test('開発者モードは全員見えて、記録は変えない', () => {
   assert.equal(JSON.stringify(settings), was); dev = false;
 });
 test('庭の場所：3人まで、絵の中に入り、重ならない', () => {
-  for (const g of GUESTS) if (g.big && !GUEST_ART[g.id]) GUEST_ART[g.id] = [330, 360];   // 主役の絵がそろった時も見ておく
   const ids = GUESTS.map(g => g.id);
   for (const g of [{}, garden]) for (const a of ids) for (const b of ids) for (const c of ['kitsune', 'kotori', 'kaeru', 'chou']) {
     const l = placeOf([...new Set([a, b, c])], g);
