@@ -3,8 +3,9 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612230604';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612230604';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612230612';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612230612';
+import { ART } from './gachan-art-data.js?v=202612230612';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -997,6 +998,36 @@ function drawTigerSideVec(cv, st) {
 }
 const stageFor = style => (style === 'classic' ? STAGE : STAGE_NEW);
 
+/* ===================== 新しいがちゃん（Gemini の絵） =====================
+ * ふつう・にっこり・しょんぼりの3つがそろう（ART.ready）まで、今までの絵のまま。
+ * 絵は正面の立ち姿1枚ずつ。庭では横向きの絵のかわりに、同じ絵を左右に動かして歩かせる */
+export const artReady = (art = ART) => !!(art && art.ready && art.faces.normal && art.faces.happy && art.faces.sad);
+const ART_H = 34;   // 庭（横128×縦64）での高さ
+export function artBox(art = ART) {
+  const w = ART_H * art.w / art.h;
+  return [64 - w / 2, 62 - ART_H, w, ART_H];
+}
+const artImg = (name, art = ART) => {
+  const [x, y, w, h] = artBox(art);
+  return `<image href="img/gachan-art/${name}.webp?v=${art.v}" x="${+x.toFixed(3)}" y="${+y.toFixed(3)}" width="${+w.toFixed(3)}" height="${+h.toFixed(3)}"/>`;
+};
+function drawTigerArt(cv, st, side = false, art = ART) {
+  // 小物：着た絵が丸ごとあればそれ、無ければ重ねる絵、どちらも無ければまだ描かない
+  const key = dressedKey(st.acc);
+  const dressed = key && art.dressed[key] ? art.dressed[key] : null;
+  const body = f => (f === 'normal' && dressed) ? dressed : art.faces[f];
+  const layers = dressed ? [] : accLayers(st.acc, false).map(a => art.layers[a]).filter(Boolean);
+  const put = f => { cv.raw(artImg(body(f), art)); for (const l of layers) cv.raw(artImg(l, art)); };
+  if (side) {
+    cv.group('gc-walk-a', () => put('normal'));
+    cv.group('gc-walk-b', () => { cv.raw(`<g transform="translate(0 -0.8)">`); put('normal'); cv.raw('</g>'); }, 'display:none');
+    return;
+  }
+  cv.group('gc-eyes-open', () => put('normal'));
+  cv.group('gc-eyes-closed', () => put('happy'));   // まばたきの絵はないので、ときどきにっこり
+  if (st.faces) for (const f of ['happy', 'sad']) cv.group(`gc-face gc-face-${f}`, () => put(f));
+}
+
 /* ドット絵の目のまわり（めがね用）：左右それぞれの目の四角 [x0, y0, x1, y1] */
 function eyeBoxes(sp, split = true) {
   const mid = sp[0].length / 2, boxes = [null, null];
@@ -1021,6 +1052,7 @@ function drawGlasses(cv, boxes, x0, y0, side = false) {
 }
 
 function drawTiger(cv, st) {
+  if (artReady() && st.style === '3d') { drawTigerArt(cv, st); return; }
   if (isVec(st.style)) { drawTigerVec(cv, st); return; }
   const sp = shade(spritesFor(st.style)[st.tiger]);
   const w = sp[0].length, h = sp.length;
@@ -1083,6 +1115,7 @@ function drawTiger(cv, st) {
 
 /* 横向きのがちゃん（右向き）。歩く2コマと、小物 */
 function drawTigerSide(cv, st) {
+  if (artReady() && st.style === '3d') { drawTigerArt(cv, st, true); return; }
   if (isVec(st.style)) { drawTigerSideVec(cv, st); return; }
   const frames = SIDE[st.tiger].map(shade), meta = SIDE_META[st.tiger];
   const w = frames[0][0].length, h = frames[0].length;
@@ -1191,6 +1224,7 @@ function scene3d(st, tod, season, dark, opts, hour) {
   }
   const style = dark > 0.05 ? `filter:brightness(${(1 - dark * 0.55).toFixed(2)})` : null;
   cv.group('gc-mover', () => {
+    if (artReady() && st.style === '3d') cv.raw(VEC(`<ellipse cx="64" cy="61.6" rx="${(artBox()[2] * 0.42).toFixed(2)}" ry="1.1" fill="#000" opacity="0.18"/>`));   // 足もとの影
     cv.group('gc-tiger', () => {
       cv.group('gc-front', () => drawTiger(cv, st));
       cv.group('gc-side', () => drawTigerSide(cv, st), 'display:none');
@@ -1216,6 +1250,11 @@ export function tigerSvg(level, cls = 'gc-mini', look = null, { faces = false } 
   st.faces = faces;   // 練習中のがちゃん：にっこり・しょんぼりの顔も入れておき、CSS で切り替える
   const cv = new Canvas();
   cv.group('gc-tiger', () => drawTiger(cv, st));
+  if (artReady() && st.style === '3d') {
+    const [x, y, w, h] = artBox();
+    const pad = faces ? 0.3 : 1.5;
+    return `<svg class="${cls}" viewBox="${+(x - pad).toFixed(3)} ${+(y - pad).toFixed(3)} ${+(w + pad * 2).toFixed(3)} ${+(h + pad * 2).toFixed(3)}" aria-hidden="true">${toSvgParts(cv.out)}</svg>`;
+  }
   const r3 = st.style === '3d' && (rectOf(`${st.tiger}-front-scarf`) || rectOf(`${st.tiger}-front`));
   if (r3 && faces) {   // 練習中の小さながちゃんは、まわりの余白と右にのびる影を切って体を大きく見せる
     const b = rectOf(`${st.tiger}-front`) || r3;

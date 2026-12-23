@@ -247,3 +247,31 @@ test('新しい絵への差しかえ：小物を着た絵が丸ごとあれば�
     for (const k of ['front', 'blink']) delete G3D.items[`${G.FORM}-${k}+bowtie`];
   }
 });
+
+test('新しいがちゃんの絵：3つの表情がそろうまでは今の絵、そろったら新しい絵だけで描く', async () => {
+  const fs = await import('node:fs');
+  const spec = fs.readFileSync(new URL('../js/gachan.js', import.meta.url), 'utf8').match(/from '\.\/(gachan-art-data\.js[^']*)'/)[1];
+  const { ART } = await import('../js/' + spec);
+  const keep = JSON.parse(JSON.stringify(ART));
+  assert.equal(G.artReady(), false, '公開版はまだ今の絵');
+  Object.assign(ART, { faces: { normal: 'normal', happy: 'happy' }, w: 300, h: 480, v: 't', ready: false });
+  assert.equal(G.artReady(), false, '2つだけでは切りかえない');
+  Object.assign(ART, { faces: { normal: 'normal', happy: 'happy', sad: 'sad' }, ready: true });
+  try {
+    assert.equal(G.artReady(), true);
+    const mini = G.tigerSvg(30, 'x', { style: '3d' }, { faces: true });
+    assert.ok(mini.includes('img/gachan-art/normal.webp') && mini.includes('img/gachan-art/sad.webp'));
+    assert.ok(!mini.includes('img/g3d/'), '前の絵はまざらない');
+    const sc = G.sceneSvg(30, { hour: 12, month: 6, look: { style: '3d' } });
+    assert.ok(sc.includes('gc-walk-b') && sc.includes('gc-side') && sc.includes('img/gachan-art/normal.webp'));
+    assert.ok(!/NaN|undefined/.test(sc + mini));
+    ART.dressed = { bowtie: 'bowtie' };
+    const d = G.tigerSvg(5, 'x', { style: '3d', equip: { neck: 'bowtie' } });
+    assert.ok(d.includes('img/gachan-art/bowtie.webp'), '着た絵があればそれを使う');
+    const [x, y, w, h] = G.artBox();
+    assert.ok(Math.abs(x + w / 2 - 64) < 1e-9 && y + h <= 62.01);
+  } finally {
+    for (const k of Object.keys(ART)) delete ART[k];
+    Object.assign(ART, keep);
+  }
+});
