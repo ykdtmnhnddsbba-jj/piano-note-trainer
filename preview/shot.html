@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><title>wait</title><iframe id="f" aria-hidden="true"></iframe><script>
+const q=new URLSearchParams(location.search),w=ms=>new Promise(r=>setTimeout(r,ms));
+f.src='index.html'+location.search;f.onload=async()=>{const D=f.contentDocument,c=s=>{const e=D.querySelector(s);if(e)e.click()};await w(2500);[...D.querySelectorAll('button')].forEach(b=>{if(b.offsetParent&&b.textContent==='とじる')b.click()});await w(400);
+if(q.get('enter')){c('#btnHouse');await w(1200);if(q.get('enter')!=='main'){c('#gcRooms [data-room="'+q.get('enter')+'"]');await w(1200)}}
+if(q.get('open')){c(q.get('open')==='shop'?'#btnShop':'#btnGarden');await w(500)}
+for(const a of (q.get('acts')||'').split('|').filter(Boolean)){const [x,y]=a.split(':');c('#gcStatusOverlay [data-act="'+x+'"][data-id="'+(y||'')+'"]');await w(500)}
+if(q.get('y'))D.documentElement.scrollTop=+q.get('y');await w(600);const p=document.createElement('p');p.style='position:fixed;top:0;margin:0;font-size:8px;opacity:.01';p.textContent='READY';document.body.append(p)};
+</script>

@@ -1,26 +1,26 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=075416';
-import * as Q from './quiz.js?v=075416';
-import * as S from './store.js?v=075416';
-import { renderQuestion, viewFor } from './staff.js?v=075416';
-import { VoiceAnswer, speechSupported } from './speech.js?v=075416';
-import * as ST from './stats.js?v=075416';
-import { DriveSync, trimRead } from './sync.js?v=075416';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=075416';
-import * as G from './gachan.js?v=075416';
-import * as SH from './shop.js?v=075416';
-import { createTrophies } from './trophy-app.js?v=075416';
-import * as GD from './garden.js?v=075416';
-import * as RM from './room.js?v=075416';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=075416';
-import * as FX from './sparkle.js?v=075416';
-import * as PF from './profile.js?v=075416';
-import * as LT from './letter.js?v=075416';
-import * as QU from './quest.js?v=075416';
-import { LINES, songOf } from './gachan-lines.js?v=075416';
-import * as K from './keyboard.js?v=075416';
-import { PianoMic, micSupported } from './mic.js?v=075416';
-import { Piano } from './audio.js?v=075416';
+import * as T from './theory.js?v=075621';
+import * as Q from './quiz.js?v=075621';
+import * as S from './store.js?v=075621';
+import { renderQuestion, viewFor } from './staff.js?v=075621';
+import { VoiceAnswer, speechSupported } from './speech.js?v=075621';
+import * as ST from './stats.js?v=075621';
+import { DriveSync, trimRead } from './sync.js?v=075621';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=075621';
+import * as G from './gachan.js?v=075621';
+import * as SH from './shop.js?v=075621';
+import { createTrophies } from './trophy-app.js?v=075621';
+import * as GD from './garden.js?v=075621';
+import * as RM from './room.js?v=075621';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=075621';
+import * as FX from './sparkle.js?v=075621';
+import * as PF from './profile.js?v=075621';
+import * as LT from './letter.js?v=075621';
+import * as QU from './quest.js?v=075621';
+import { LINES, songOf } from './gachan-lines.js?v=075621';
+import * as K from './keyboard.js?v=075621';
+import { PianoMic, micSupported } from './mic.js?v=075621';
+import { Piano } from './audio.js?v=075621';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -335,10 +335,10 @@ function sceneHtml(room) {
 function renderScene() {
   const home = homeNow(), rooms = RM.roomsFor(home);
   if (inRoom && !rooms.some(r => r.id === inRoom)) inRoom = 'main';
-  const key = sceneHtml(inRoom);
+  const html = sceneHtml(inRoom), key = `${home}|${inRoom}|${html}`;   // 家が大きくなると、絵が同じ部屋でも、行ける部屋がふえる
   if (key !== gcSceneKey) {
     if (gardenRun) gardenRun.stop();
-    $('#gcScene').innerHTML = key;
+    $('#gcScene').innerHTML = html;
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const asleep = !!$('#gcScene .rm-inbed');
     gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night: asleep || new Date().getHours() >= 22 || new Date().getHours() < 5, walk: !asleep });
