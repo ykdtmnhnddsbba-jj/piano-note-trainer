@@ -1,0 +1,127 @@
+/* がちゃんの庭（ホーム）と、がちゃんの絵（表情・身につける物）
+ * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
+ *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
+ * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
+import { ART } from './gachan-art-data.js?v=072029';
+import { GSIZE, GART_V } from './garden-data.js?v=072029';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=072029';
+
+const V = ART.v;
+const GV = GART_V;
+export const FACES = ['smile', 'normal', 'happy', 'sad', 'sleep', 'surprise'].filter(f => ART.faces[f]);
+const BEHIND = new Set(['cape', 'batwing', 'umbrella']);           // 体のうしろに重ねる物
+const WEAR_ORDER = ['C', 'N', 'B', 'E', 'H', 'G'];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* がちゃんの絵：表情は全部重ねておき、クラス（f-表情）で1つだけ見せる。服は表情の上（マントだけ下） */
+export function figureHtml({ wear = {}, face = 'smile', cls = '', faces = null, label = 'がちゃん' } = {}) {
+  const ids = WEAR_ORDER.map(k => wear[k]).filter(id => id && ITEM[id]);
+  const img = (src, c) => `<img src="img/gachan-art/${src}.webp?v=${V}" class="${c}" alt="" draggable="false" decoding="async">`;
+  const list = faces || FACES;
+  return `<span class="gf ${cls} f-${face}" role="img" aria-label="${esc(label)}" style="aspect-ratio:${ART.w}/${ART.h}">`
+    + ids.filter(id => BEHIND.has(id)).map(id => img('w-' + id, 'gf-w gf-back')).join('')
+    + list.map(f => img(f, 'gf-face gf-' + f)).join('')
+    + ids.filter(id => !BEHIND.has(id)).map(id => img('w-' + id, 'gf-w')).join('')
+    + '</span>';
+}
+
+/* 置き場所 [よこのまん中, 下のはし, 大きさ, まだ何もない時の印の よこ, たて, （ちがう所に出すなら）まん中]（庭を 1200×900 としたときの px）。奥の物から先に描く
+ * 家（HOME_XY）は動かない。がちゃんは手前の道（よこ 46〜66%）を歩くので、家にも置き場所にも重ならない */
+export const SPOT_XY = {
+  sky: [640, 322, 0.6, 180, 180], fence: [600, 602, 1, 180, 110, 558], big: [760, 622, 0.62, 200, 200], tree: [1030, 664, 0.8, 230, 260],
+  s3: [318, 775, 0.75, 210, 130], s1: [130, 868, 0.7, 210, 150], s2: [1070, 868, 0.7, 210, 150],
+};
+const HOME_XY = [232, 652], HOME_MAX = [450, 480];
+/* 家の絵（home-1〜5 は同じ縮尺で描いてある）。いちばん大きい home-5 が HOME_MAX に収まる割合で、どの段階も同じだけ縮める */
+export function homeArt(n) {
+  const id = HOMES[n - 1] ? HOMES[n - 1].id : 'home-1', last = GSIZE[HOMES[HOMES.length - 1].id];
+  const s = Math.min(1, HOME_MAX[0] / last[0], HOME_MAX[1] / last[1]);
+  return { src: itemSrc(id), w: GSIZE[id][0] * s, h: GSIZE[id][1] * s };
+}
+/* 家の屋根の上（もようがえの「おうちを大きく」のボタンを出す所） */
+const homeTop = n => Math.max(110, HOME_XY[1] - homeArt(n).h - 58);
+export const landSrc = season => `img/garden-bg/land-${season}.webp?v=${GV}`;
+export const itemSrc = id => `img/garden/${id}.webp?v=${GV}`;
+export const wearSrc = id => `img/gachan-art/w-${id}.webp?v=${V}`;
+/* その置き場所に物を置いたときの、絵の場所 [左, 上, よこ, たて]。id がなければ、何もない時の印の場所 */
+export function spotRect(sp, id) {
+  const [x, y, s, ew, eh, ex = x] = SPOT_XY[sp];
+  if (!id || !GSIZE[id]) return [ex - ew / 2, y - eh, ew, eh];
+  const w = GSIZE[id][0] * s, h = GSIZE[id][1] * s;
+  return [x - w / 2, y - h, w, h];
+}
+export const pct = (v, of) => `${+(100 * v / of).toFixed(3)}%`;
+export function seasonOf(month) { return month === 12 || month <= 2 ? 'snow' : month >= 9 && month <= 11 ? 'autumn' : 'green'; }
+export function timeOf(hour) { return hour >= 5 && hour < 7 ? 'morning' : hour >= 7 && hour < 16 ? 'day' : hour >= 16 && hour < 19 ? 'evening' : 'night'; }
+
+/* 庭のHTML。garden は { 置き場所: 品のID }、wear は { 場所: 品のID }、home は家の段階
+ * fresh：ためしに置いている物（光らせる置き場所。'home' なら家）、over：上に重ねる印（もようがえ）、still：動かさない */
+export function gardenHtml({ garden = {}, wear = {}, home = 1, hour = 12, month = 6, face = 'smile', fresh = '', over = '', still = false } = {}) {
+  const tod = timeOf(hour), season = seasonOf(month);
+  const img = (cls, src, alt, [x, y, w]) => `<img class="gd-item ${cls}" src="${src}" alt="${esc(alt)}" draggable="false" decoding="async"
+      style="left:${pct(x, 1200)};top:${pct(y, 900)};width:${pct(w, 1200)}">`;
+  const hm = homeArt(home);
+  const items = Object.keys(SPOT_XY).filter(sp => garden[sp] && GSIZE[garden[sp]])
+    .map(sp => [SPOT_XY[sp][1], img(`gd-${sp}${fresh === sp ? ' fresh' : ''}`, itemSrc(garden[sp]), ITEM[garden[sp]] ? ITEM[garden[sp]].name : garden[sp], spotRect(sp, garden[sp]))])
+    .concat([[HOME_XY[1], img(`gd-home${fresh === 'home' ? ' fresh' : ''}`, hm.src, HOMES[home - 1] ? HOMES[home - 1].name : 'おうち', [HOME_XY[0] - hm.w / 2, HOME_XY[1] - hm.h, hm.w])]])
+    .sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
+  return `<div class="gd gd-${tod} gd-in-${season}${still ? ' gd-still' : ''}">
+    <div class="gd-sky"></div>
+    <img class="gd-clouds" src="img/garden-bg/clouds.webp?v=${GV}" alt="" draggable="false">
+    <img class="gd-land" src="${landSrc(season)}" alt="" draggable="false">
+    ${items}
+    <div class="gd-mover" style="left:56%"><div class="gd-hop"><div class="gd-flip">${figureHtml({ wear, face, cls: 'gd-gachan' })}</div></div><div class="gd-shadow"></div></div>
+    ${season === 'snow' ? '<div class="gd-snow" aria-hidden="true"></div>' : ''}
+    <div class="gd-dim"></div>${over}
+  </div>`;
+}
+/* 飾れる場所。いまは庭だけ。家の中などを足すときは、同じ形で1つ足すと、おみせのためし置きと もようがえ（js/gachan-ui.js）がそのまま使える
+ * key：設定（settings）に入る名前、spots：置き場所、of：いまの並べ方、fits：置けるか、rect：絵の場所、size：絵の大きさ、html：場所の絵 */
+export const PLACES = {
+  garden: { key: 'garden', name: '庭', spots: SPOTS, of: gardenOf, fits: spotFits, rect: spotRect, size: [1200, 900], homeTop, html: ({ items, ...o }) => gardenHtml({ garden: items, ...o }) },
+};
+
+/* がちゃんを動かす：ときどき左右に歩く・跳ねる・まばたき・話すときは口を動かす。夜はときどき目を閉じる */
+export function startGarden(root, { reduced = false, night = false } = {}) {
+  const mover = root.querySelector('.gd-mover'), flip = root.querySelector('.gd-flip'), hop = root.querySelector('.gd-hop'), fig = root.querySelector('.gd-gachan');
+  if (!mover || !fig) return null;
+  let base = night ? 'sleep' : 'smile';
+  let face = base, x = 56, target = 56, dir = 1, mode = 'idle', until = performance.now() + 2500, talkUntil = 0, faceUntil = 0, nextBlink = performance.now() + 2500;
+  const setFace = f => { if (face !== f) { fig.classList.remove('f-' + face); fig.classList.add('f-' + f); face = f; } };
+  const hopNow = () => { hop.classList.remove('hop'); void hop.offsetWidth; hop.classList.add('hop'); };
+  const st = {
+    say(ms = 2600) { talkUntil = performance.now() + ms; if (night) base = 'smile'; },
+    show(f, ms = 1600) { setFace(f); faceUntil = performance.now() + ms; },
+    jump() { hopNow(); st.show('happy', 1400); },
+    stop() { clearInterval(st.iv); },
+  };
+  if (reduced) { setFace(base); return st; }
+  st.iv = setInterval(() => {
+    if (document.hidden || !root.isConnected) return;
+    const now = performance.now();
+    // 表情
+    if (now < faceUntil) { /* いまの表情のまま */ } else if (now < talkUntil) setFace(Math.floor(now / 160) % 2 ? 'normal' : 'smile');
+    else if (now > nextBlink) { setFace('sleep'); if (now > nextBlink + 150) nextBlink = now + 2200 + Math.random() * 3500; }
+    else setFace(base);
+    // 歩く
+    if (mode === 'idle' && now > until) {
+      if (Math.random() < 0.25) { hopNow(); until = now + 2200; }
+      else {
+        target = 46 + Math.random() * 20;
+        if (Math.abs(target - x) < 4) target = x > 56 ? 47 : 65;
+        dir = Math.sign(target - x) || 1; mode = 'walk';
+        flip.style.transform = dir < 0 ? 'scaleX(-1)' : '';
+        mover.classList.add('walking');
+      }
+    }
+    if (mode === 'walk') {
+      x += dir * 0.35;
+      if ((dir > 0 && x >= target) || (dir < 0 && x <= target)) {
+        x = target; mode = 'idle'; until = now + 2500 + Math.random() * 4500; mover.classList.remove('walking');
+        if (Math.random() < 0.3) hopNow();
+      }
+      mover.style.left = x.toFixed(2) + '%';
+    }
+  }, 60);
+  return st;
+}

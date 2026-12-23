@@ -18,6 +18,14 @@
 .tr-pic .tr-img { width: 94%; margin: 0 3% -1.5%; aspect-ratio: 1; }
 .tr-pic .tr-base { aspect-ratio: 300 / 83; }
 .tr-piano-pic .tr-img { width: 100%; margin: 0; }
+/* 銀と金の絵は、ふち・王冠の分だけまわりが広い（460×472。木は 400×400） */
+.tr-t2 .tr-img, .tr-t3 .tr-img { width: 108.1%; margin: 0 -4.05% -4.4%; aspect-ratio: 460 / 472; }
+.tr-t2.tr-piano-pic .tr-img, .tr-t3.tr-piano-pic .tr-img { width: 115%; margin: 0 -7.5% -3%; }
+.tr-t2 .tr-base, .tr-t3 .tr-base { position: relative; }
+/* 金だけ、小さく光る */
+.tr-tw { position: absolute; width: 15%; aspect-ratio: 1; left: 6%; top: 24%; background: radial-gradient(circle, #fff 18%, #fff6c0 40%, transparent 72%); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: trTw 3.4s ease-in-out infinite; pointer-events: none; }
+.tr-tw + .tr-tw { left: 78%; top: 44%; width: 19%; animation-delay: 1.2s; } .tr-tw + .tr-tw + .tr-tw { left: 44%; top: 62%; width: 12%; animation-delay: 2.3s; }
+@keyframes trTw { 0%, 55%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 75% { opacity: 1; transform: scale(1.15) rotate(30deg); } }
 /* まだの物：形だけ、うすく */
 .tr-yet .tr-img { filter: grayscale(1) brightness(.62) contrast(.5); opacity: .26; }
 .tr-yet .tr-base { filter: grayscale(1) brightness(1.15); opacity: .4; }
@@ -46,8 +54,8 @@
 
 .tr-award { text-align: center; max-width: 380px; margin: auto; padding: 18px; } .tr-award h2 { margin: 4px 0 10px; font-size: 1.12rem; }
 .tr-aw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; justify-content: center; } .tr-aw.n1 { grid-template-columns: 170px; } .tr-aw.n2, .tr-aw.n4 { grid-template-columns: repeat(2, 112px); }
-.tr-aw figure { margin: 0; animation: trDrop .6s calc(var(--i) * .12s) cubic-bezier(.3, 1.5, .5, 1) both; } .tr-aw .tr-pic { background: radial-gradient(circle at 50% 45%, #fffbe8 30%, #fff0c0 70%, transparent 71%); }
+.tr-aw figure { margin: 0; animation: trDrop .6s calc(var(--i) * .12s) cubic-bezier(.3, 1.5, .5, 1) both; } .tr-aw .tr-pic { background: radial-gradient(closest-side, #fffbe8 45%, rgba(255, 240, 192, .75) 72%, rgba(255, 240, 192, 0)); }
 .tr-aw figcaption { font-size: .76rem; font-weight: 700; margin-top: 4px; line-height: 1.4; } .tr-more { align-self: center; margin: 0; font-weight: 700; }
 .tr-aw-goal { margin: 6px 0 0; font-size: .86rem; } .tr-aw-get { margin: 8px 0 2px; font-weight: 800; } .tr-aw-get span { color: #c27a12; } .tr-aw-get b { font-size: 1.4rem; color: var(--accent); }
 .tr-award .row-btns { margin-top: 10px; } .tr-award .row-btns button { flex: 1; }
-@media (prefers-reduced-motion: reduce) { .tr-new, .tr-aw figure { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tr-new, .tr-aw figure { animation: none; } .tr-tw { animation: none; opacity: 0; } }

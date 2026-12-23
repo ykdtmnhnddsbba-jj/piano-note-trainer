@@ -1,5 +1,6 @@
 """トロフィーの形（黄・紫・オレンジ）と、部屋がそろったときのピアノ、台"""
 from soft import *
+from soft import mix
 from motifs_a import note8, note1, WOOD, GOLD, CREAM, RED, PINK, GREEN, BLUE
 
 
@@ -292,7 +293,8 @@ ORANGE = [sneaker, camera, dumbbell, mill, sauna, tidybox, mirrorball, shopbag]
 
 
 # ===== 部屋がそろったときの、その色のグランドピアノ =====
-def grand(c1, c2, deep, rainbow=False):
+def grand(c1, c2, deep, rainbow=False, tier=1):
+    GOLD = {1: G1, 2: '#e3e9f3', 3: '#ffd257'}[tier]; wood = {1: ('#c98a55', '#9c6238'), 2: ('#eef2f8', '#aab6cb'), 3: ('#ffe08a', '#e2a02e')}[tier]; st = {1: ('#ffe38f', '#f3b94e'), 2: ('#ffffff', '#b9c5d9'), 3: ('#fff0a6', '#f2ab2a')}[tier]
     def f(p):
         for x, y in ((92, 262), (318, 262), (232, 224)): p.fill(path(f'M{x-15} {y}L{x+15} {y}L{x+8} {y+108}L{x-8} {y+108}Z'), c2, deep, lw=4); p.fill(ell(x, y + 112, 12, 9), GOLD, lw=3)
         p.fill(rr(196, 280, 208, 348, 4), GOLD, lw=3); p.fill(rr(174, 342, 230, 356, 6), GOLD, lw=3)
@@ -303,19 +305,21 @@ def grand(c1, c2, deep, rainbow=False):
             for i, c in enumerate(['#f1746a', '#f7a05c', '#ffd56e', '#8fd19a', '#8fbdf0', '#a988d8', '#f29ac0']): p.flat(path(f'M{40+i*46} 0L{92+i*46} 0L{72+i*46} 220L{20+i*46} 220Z'), c, .85, 3)
             p.unclip(); p.outline(lid, '#6a5a86', 5.5)
         p.line([(318, 116), (326, 200)], '#8a6a4a', 7, 1, False)
-        p.fill(path('M64 196L340 184C368 190 372 214 360 236L336 254L60 254Z'), '#c98a55', '#9c6238')
-        for k in range(12): p.line([(112 + k * 18, 196), (104 + k * 19, 232)], '#ffe7ae', 2.5, .8, False)
+        p.fill(path('M64 196L340 184C368 190 372 214 360 236L336 254L60 254Z'), *wood)
+        for k in range(12): p.line([(112 + k * 18, 196), (104 + k * 19, 232)], '#ffe7ae' if tier == 1 else '#8a7a68', 2.5, .8, False)
         p.fill(path('M40 226C120 216 300 220 366 214C376 240 368 276 340 284L60 284C38 280 34 250 40 226Z'), c1, c2)
         p.fill(rr(48, 246, 316, 280, 6), '#fffdf6', '#e8e4ec', lw=4)
         for k in range(1, 15): p.line([(48 + k * 17.9, 248), (48 + k * 17.9, 278)], '#a9a4b8', 2.4, .9, False)
         for k in range(14):
             if k % 7 not in (2, 6): p.fill(rr(48 + (k + 1) * 17.9 - 5, 247, 48 + (k + 1) * 17.9 + 5, 265, 2), '#4a4660', lo=0)
-        p.fill(rounded(star(196, 116, 44), 8), '#ffe38f', '#f3b94e', lw=4); p.shine([(92, 156), (104, 104), (140, 64)], 14, .75)
-        p.sparkle(44, 60, 26); p.sparkle(366, 44, 22); p.sparkle(382, 170, 15)
+        p.fill(rounded(star(196, 116, 44), 8), *st, lw=4); p.shine([(92, 156), (104, 104), (140, 64)], 14, .75)
+        if tier == 1: p.sparkle(44, 60, 26); p.sparkle(366, 44, 22); p.sparkle(382, 170, 15)
     return f
 
 ROOM_COL = {'r': ('#f28076', '#c24c50', '#93353f'), 'p': ('#f9a8c8', '#dd6699', '#b0487a'), 'g': ('#9ad8a2', '#5ba673', '#3f7f58'), 'b': ('#a5cdf6', '#6090d2', '#3f66a4'), 'y': ('#ffdc86', '#eeae4c', '#c4822e'), 'v': ('#b698e4', '#7c58b8', '#583a90'), 'o': ('#ffb67c', '#e87f40', '#b65a28')}
-PIANO = [grand(*ROOM_COL[k]) for k in 'rpgbyvo'] + [grand('#ffffff', '#e8def4', '#a898c8', True)]
+G1 = GOLD
+PIANOS = {t: [grand(*ROOM_COL[k], tier=t) for k in 'rpgbyvo'] + [grand('#ffffff', '#e8def4', '#a898c8', True, t)] for t in (1, 2, 3)}
+PIANO = PIANOS[1]
 
 
 # ===== 台（木・銀・金）。400×110 =====
@@ -329,5 +333,10 @@ def plinth(tier, room):
         for i in range(3):
             if i < tier: p.fill(rounded(star(164 + i * 36, 71, 14), 3), '#ffc94e', lw=2.6, lo=.8)
             else: p.fill(rounded(star(164 + i * 36, 71, 13), 3), '#e8e2da', lo=.35, lw=2)
+        if tier == 2:
+            for x in (78, 322): p.fill(ell(x, 71, 9), '#ffffff', '#b4c0d6', lw=3)
+        if tier == 3:
+            for x in (78, 322): p.fill(path(f'M{x} 54L{x+17} 71L{x} 88L{x-17} 71Z'), mix(c1, '#ffffff', .15), c2, lw=3.5); p.shine([(x - 7, 70), (x, 62)], 4, .9)
+            p.line([(44, 97), (356, 97)], '#fff2b8', 3.5, .9, False)
         p.shine([(50, 58), (74, 50), (104, 50)], 8, .8)
     return f

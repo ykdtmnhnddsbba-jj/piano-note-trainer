@@ -3,7 +3,7 @@
 import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=202612230713';
 import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=202612230713';
 
-const TV = '202612231';
+const TV = '202612233';
 const src = n => `img/trophy/${n}.webp?v=${TV}`;
 const pct = v => +(v * 100).toFixed(2) + '%';
 const jd = d => { const [, m, x] = d.split('-').map(Number); return `${m}月${x}日`; };
@@ -15,11 +15,11 @@ const inRoom = id => TROPHIES.filter(t => t.room === id);
 const stars = tier => `<span class="tr-stars" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= tier ? 'on' : ''}">★</i>`).join('')}</span>`;
 const stateText = s => (s.tier ? TIER_NAMES[s.tier] : 'まだ');
 
-/* トロフィー1つの絵（台つき）。まだの物は、形だけうすく見せる */
+/* トロフィー1つの絵（台つき）。まだの物は、形だけうすく見せる。銀と金は別の絵（名前-2、名前-3）で、使う段階の分だけ読みこむ */
 export function trophyPic(id, tier, cls = '') {
   const t = BY_ID[id];
-  const base = t.piano ? '' : `<img class="tr-base" src="${src(`base-${t.room}-${Math.max(1, tier)}`)}" alt="" draggable="false">`;
-  return `<span class="tr-pic ${t.piano ? 'tr-piano-pic' : ''} ${tier ? '' : 'tr-yet'} ${cls}"><img class="tr-img" src="${src(id)}" alt="" draggable="false" decoding="async">${base}</span>`;
+  const base = t.piano ? '' : `<img class="tr-base" src="${src(`base-${t.room}-${Math.max(1, tier)}`)}" alt="" draggable="false" loading="lazy">`;
+  return `<span class="tr-pic ${t.piano ? 'tr-piano-pic' : ''} ${tier ? `tr-t${tier}` : 'tr-yet'} ${cls}"><img class="tr-img" src="${src(tier > 1 ? `${id}-${tier}` : id)}" alt="" draggable="false" decoding="async" loading="lazy">${base}${tier === 3 ? '<i class="tr-tw"></i><i class="tr-tw"></i><i class="tr-tw"></i>' : ''}</span>`;
 }
 
 export function roomTabs(status, cur) {

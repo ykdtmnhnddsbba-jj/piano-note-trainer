@@ -1,6 +1,6 @@
 /* 実績とトロフィーの一覧（どの部屋の、どこに飾るかも、この並びで決まる）
  * 部屋ごとに10個。上の棚に5つ、下の棚に5つ、左から順。10個そろうと床にその色のピアノが来る。
- * 形のもとになった事実と出典は tools/trophy-art/research.md。
+ * 形のもとになった事実と出典は 公開しない作業メモにある。
  * ID と段階の数字は、公開したら変えない（取った記録がこの名前で残るため）。足すのはよい */
 
 /* [ID, 名前, 色, 部屋のようす, この部屋の実績] */
@@ -103,7 +103,7 @@ const T = {
 };
 
 export const TROPHIES = ROOMS.flatMap(r => T[r.id].map(([id, name, goal, tiers, unit, why], i) => ({ id, room: r.id, slot: i, name, goal, tiers, unit, why })));
-export const PIANOS = ROOMS.map(r => ({ id: 'piano-' + r.id, room: r.id, piano: true, name: r.name.replace(/の?部屋$/, '') + 'のグランドピアノ', goal: `この部屋のトロフィー${T[r.id].length}こを、全部{n}以上にする`, why: 'この部屋がそろったしるし' }));
+export const PIANOS = ROOMS.map(r => ({ id: 'piano-' + r.id, room: r.id, piano: true, name: r.name.replace(/部屋$/, '') + 'グランドピアノ', goal: `この部屋のトロフィー${T[r.id].length}こを、全部{n}以上にする`, why: 'この部屋がそろったしるし' }));
 export const RAINBOW = { id: 'piano-all', room: null, piano: true, name: '7色のグランドピアノ', goal: '7つの部屋のピアノを、全部{n}以上にする', why: '7つの色がそろったしるし' };
 export const TIER_NAMES = ['', '木', '銀', '金'];
 

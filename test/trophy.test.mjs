@@ -139,8 +139,16 @@ test('画面：絵が全部そろっている・部屋に11・お知らせ', asy
   const a = award(st, {}, '2026-12-01'); const w = U.awardHtml(a.news); html += w.html;
   assert.ok(w.ids.length > 6 && w.html.includes('ほか'));
   html += U.awardHtml([{ id: 'mic', tier: 2, notes: 40 }]).html;
+  for (const t of ALL) for (const n of [0, 1, 2, 3]) html += U.trophyPic(t.id, n);
   assert.ok(!/undefined|NaN|\{n\}/.test(html));
   for (const [, f] of html.matchAll(/src="(img\/trophy\/[^?"]+)/g)) assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f);
+});
+
+test('画面：木は色つきの絵のまま。銀と金は別の絵で、その段階の分だけ読む', async () => {
+  const { trophyPic } = await import('../js/trophy-ui.js');
+  const f = n => trophyPic('sushi', n).match(/trophy\/(sushi[^.]*)/g).join();
+  assert.deepEqual([0, 1, 2, 3].map(f), ['trophy/sushi', 'trophy/sushi', 'trophy/sushi-2', 'trophy/sushi-3']);
+  assert.ok(ALL.some(t => t.name === '黄色いグランドピアノ') && ALL.some(t => t.name === '赤い色のグランドピアノ'));
 });
 
 test('同期：どちらの設定が新しくても、トロフィーと音符は両方の分が残り、二重にならない', async () => {
