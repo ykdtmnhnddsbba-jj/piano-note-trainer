@@ -127,6 +127,20 @@ test('季節：一年のどの日にも季節の品があり、季節ごとに�
   assert.equal(new Set(SH.ITEMS.map(i => i.id)).size, SH.ITEMS.length, 'IDは重ならない');
 });
 
+test('季節の終わり：年をまたぐ季節も、最後の日と残りの日数が合う', () => {
+  assert.equal(SH.seasonEnd('xmas', '2026-12-23'), '2026-12-25');
+  assert.equal(SH.seasonLeft('xmas', '2026-12-25'), 0);
+  assert.equal(SH.seasonEnd('winter', '2026-12-23'), '2027-02-28');
+  assert.equal(SH.seasonEnd('winter', '2027-02-01'), '2027-02-28');
+  for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2029, 0, 1); t += 864e5) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    for (const k of Object.keys(SH.SEASONS)) if (SH.inSeason(k, day)) {
+      const n = SH.seasonLeft(k, day), end = SH.seasonEnd(k, day), next = new Date(Date.parse(end) + 864e5).toISOString().slice(0, 10);
+      assert.ok(n >= 0 && n < 100 && SH.inSeason(k, end) && !SH.inSeason(k, next), `${k} ${day}`);
+    }
+  }
+});
+
 test('家：ひとつずつ大きくなる。音符がへり、通帳に払った数が残る。とばしては建てられない', () => {
   const st = { vis: [], own: {}, led: { 'a:test': 700 } };
   const stage = () => SH.homeStage(st), bal = () => SH.notesNow(st);

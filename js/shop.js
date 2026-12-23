@@ -120,6 +120,12 @@ export function inSeason(key, day) {
   const md = +day.slice(5, 7) * 100 + +day.slice(8, 10);
   return s[1] <= s[2] ? md >= s[1] && md <= s[2] : md >= s[1] || md <= s[2];
 }
+/* その季節がいつ終わるか（YYYY-MM-DD）と、あと何日か（今日が最後の日なら 0） */
+export function seasonEnd(key, day) {
+  const s = SEASONS[key], md = +day.slice(5, 7) * 100 + +day.slice(8, 10), y = +day.slice(0, 4) + (s[2] < md ? 1 : 0);
+  return `${y}-${String(Math.floor(s[2] / 100)).padStart(2, '0')}-${String(s[2] % 100).padStart(2, '0')}`;
+}
+export const seasonLeft = (key, day) => Math.round((Date.parse(seasonEnd(key, day)) - Date.parse(day)) / 864e5);
 /* お店にならぶ物（季節の物は、その季節だけ） */
 export const shopItems = day => ITEMS.filter(i => i.kind !== 'house' && typeof i.price === 'number' && i.price > 0 && (!i.season || inSeason(i.season, day)));
 

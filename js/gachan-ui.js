@@ -129,28 +129,35 @@ export function createGachanUi(ctx) {
   function shelves() {
     const day = ctx.day();
     const gifts = SH.ITEMS.filter(i => i.price === 'gift' && SH.inSeason(i.season, day));
-    const all = SH.ITEMS.filter(i => SH.shopItems(day).includes(i) || gifts.includes(i));
-    return { all, season: all.filter(i => i.season) };
+    return SH.ITEMS.filter(i => SH.shopItems(day).includes(i) || gifts.includes(i));
   }
   function shopHtml() {
-    const { all, season } = shelves(), own = ctx.own(), bal = ctx.notes(), stageN = ctx.home();
-    const cats = [...(season.length ? [['season', '季節']] : []), ['wear', 'きせかえ'], ['deco', '庭'], ['room', '家の中'], ['home', 'おうち']];
+    const all = shelves(), day = ctx.day(), own = ctx.own(), bal = ctx.notes(), stageN = ctx.home();
+    const cats = [['wear', 'きせかえ'], ['deco', '庭'], ['room', '家の中'], ['home', 'おうち']];
     if (!cats.some(c => c[0] === cat)) cat = cats[0][0];
-    let grid, subs = '';
+    let shelf, subs = '';
+    const grid = list => `<div class="gs-grid">${list.join('')}</div>`;
     if (cat === 'home') {
-      grid = SH.HOMES.map(h => card(h.id, `<span class="gs-th"><img src="${GD.itemSrc(h.id)}" alt="" draggable="false"></span>`, h.name,
-        h.n === stageN ? 'いまのおうち' : h.n < stageN ? '建てたよ' : notes(h.price), { on: sel === h.id, cls: h.n <= stageN ? 'have' : '' })).join('');
+      shelf = grid(SH.HOMES.map(h => card(h.id, `<span class="gs-th"><img src="${GD.itemSrc(h.id)}" alt="" draggable="false"></span>`, h.name,
+        h.n === stageN ? 'いまのおうち' : h.n < stageN ? '建てたよ' : notes(h.price), { on: sel === h.id, cls: h.n <= stageN ? 'have' : '' })));
     } else {
       const kinds = cat === 'wear' ? SH.WEAR_SLOTS : Object.entries(SH.KIND_NAMES), catOf = i => (SH.isWear(i) ? 'wear' : SH.isRoom(i) ? 'room' : 'deco');
-      const pool = cat === 'season' ? season : all.filter(i => catOf(i) === cat);
+      const pool = all.filter(i => catOf(i) === cat);
       const have = kinds.filter(([k]) => pool.some(i => i.kind === k));
-      if (cat !== 'season') { if (!have.some(k => k[0] === sub)) sub = ''; subs = chips([['', 'ぜんぶ'], ...have], sub, 'sub'); }
+      if (!have.some(k => k[0] === sub)) sub = '';
+      subs = chips([['', 'ぜんぶ'], ...have], sub, 'sub');
       const trying = Object.values(tryOn);
-      grid = pool.filter(i => cat === 'season' || !sub || i.kind === sub).map(i => card(i.id, thumb(i), i.name,
+      const show = pool.filter(i => !sub || i.kind === sub), left = i => SH.seasonLeft(i.season, day);
+      const until = i => { const d = left(i), [, m, dd] = SH.seasonEnd(i.season, day).split('-'); return `<span class="gs-until${d < 7 ? ' soon' : ''}">${d ? `${+m}/${+dd}まで` : '今日まで'}</span>`; };
+      const item = i => card(i.id, thumb(i) + (i.season && !own.has(i.id) ? until(i) : ''), i.name,
         own.has(i.id) ? (i.price === 'gift' ? 'もらったよ' : '持っているよ') : i.price === 'gift' ? 'おくり物' : notes(i.price),
-        { on: sel === i.id || trying.includes(i.id), cls: (own.has(i.id) ? 'have' : '') + (typeof i.price === 'number' && i.price > bal && !own.has(i.id) ? ' far' : '') })).join('');
+        { on: sel === i.id || trying.includes(i.id), cls: (own.has(i.id) ? 'have' : '') + (typeof i.price === 'number' && i.price > bal && !own.has(i.id) ? ' far' : '') });
+      // 季節限定（早く終わる物から）を上、いつでも買える物を下に
+      const limited = show.filter(i => i.season).sort((a, b) => left(a) - left(b)), always = show.filter(i => !i.season);
+      const tier = (name, list) => (list.length ? `<h3 class="gs-shelf">${name}</h3>${grid(list.map(item))}` : '');
+      shelf = tier('季節限定', limited) + tier('いつでも', always);
     }
-    return `${chips(cats, cat, 'cat')}${subs}<div class="gs-grid">${grid}</div>`;
+    return `${chips(cats, cat, 'cat')}${subs}${shelf}`;
   }
   /* 試し置きの場所：絵でえらんだ所。まだなら、いま置いてある所か、あいている所 */
   function trySpot(id) {
@@ -275,11 +282,17 @@ export function createGachanUi(ctx) {
     fitThumbs(body); fitThumbs(stage);
   }
   function go(t) {
+    const deco = tab === 'garden', inRoom = deco ? place.id : ctx.where();
     tab = t;
     sel = ''; tryOn = {}; at = ''; ask = false; spot = ''; hold = ''; askUndo = false; stageKey = '';
     kind = '';
     setPlace(t === 'garden' ? ctx.where() : 'garden');
     if (ctx.where()) lastRoom = ctx.where();
+    if (t === 'shop') {   // 最初に出るたな：もようがえから来たら、その場所の物。部屋にいるなら家具。ほかは、きせかえ
+      cat = inRoom ? 'room' : deco ? 'deco' : 'wear';
+      sub = '';
+      if (inRoom) setPlace(inRoom);
+    }
     before = t === 'wear' || t === 'garden' ? { raw: rawOf(t), view: clone(nowState()) } : null;
     if (t === 'wear') part = (usedParts().find(([k]) => ctx.wear()[k]) || usedParts()[0])[0];
     render();
@@ -374,5 +387,5 @@ export function createGachanUi(ctx) {
     if (!acts[b.dataset.act](b.dataset.id)) render();
   });
   $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
-  return { open: go, render };
+  return { open: t => { tab = ''; go(t); }, render };
 }
