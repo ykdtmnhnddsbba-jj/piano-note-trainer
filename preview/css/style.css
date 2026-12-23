@@ -1121,7 +1121,7 @@ html:not([data-theme="pop"]) .bkey {
 /* 物をえらんでいるとき：置ける所だけが光る */
 .gs-spot.pick:not(.on) { justify-content: center; border: 2.5px solid #e8973a; background: rgba(255, 228, 150, .72); box-shadow: 0 0 0 1.5px #fff; animation: gsCan 1s ease-in-out infinite alternate; }
 .gs-spot.pick.was { justify-content: flex-end; padding-bottom: 2px; background: rgba(255, 252, 240, .22); }
-.gs-spot.was i { position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 1.5px #e8973a; display: grid; place-items: center; font-size: .8rem; }
+.gs-spot.was i { position: absolute; left: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 0 1.5px #e8973a; display: grid; place-items: center; font-size: .8rem; }
 @keyframes gsCan { to { box-shadow: 0 0 0 4px rgba(255, 201, 60, .8); } }
 .gs-hint { position: absolute; left: 50%; top: 13.5%; transform: translateX(-50%); margin: 0; padding: 3px 10px; border-radius: 99px; background: rgba(60, 46, 34, .78); color: #fff; font-size: .64rem; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .gd-item.marked { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #ffc93c); }
