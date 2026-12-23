@@ -1,8 +1,8 @@
 /* 発表会の画面を動かす：発表会のページ（2つのステージとアルバム）、ステージ（開演・拍手）、賞状。
  * きまりと計算は recital.js。弾くところは app.js のふだんの練習の画面を使う（startSession に program を渡す） */
-import * as R from './recital.js?v=090018';
-import { REC_V } from './recital-data.js?v=090018';
-import { grant } from './notes.js?v=090018';
+import * as R from './recital.js?v=090208';
+import { REC_V } from './recital-data.js?v=090208';
+import { grant } from './notes.js?v=090208';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const src = n => `img/recital/${n}.webp?v=${REC_V}`;
@@ -48,7 +48,7 @@ export function applause(ctx, out, dur = 3.4) {
   return s;
 }
 
-const SAMPLE = [['e', 'ト音のファ5の正解率 42% → 88%'], ['s', '1つの音を読む時間 2.8秒 → 2.1秒'], ['n', 'はじめて読めた音が 6つ']];
+const SAMPLE = [['e', 'ト音のファ5の正解率 42% → 88%'], ['s', '1音を読む時間 2.8秒 → 2.1秒'], ['n', 'はじめて読めた音が 6つ']];
 const sampleRec = (key, i) => ({ d: R.eventOf(key).from, t: 1, title: R.titlesOf(key), seq: 'E4 G4 F4 A4 G4 E4 D4 F4 E4 C4', n: 20, ok: 18, gain: SAMPLE.map(s => s[1]).slice(0, key[0] === 'w' ? 2 : 3), sum: { days: 14 + i, total: 412 + i * 23, rate: 91, ms: 2100, read: 21 + i, up: 5 } });
 
 /* deps:
@@ -64,7 +64,7 @@ export function createRecitals(deps) {
   const programFor = key => R.programOf(deps.answers(), key, { fallback: deps.fallback(), upTo: deps.day() });
   /* 会のいまのようす：open（弾ける）・done（弾いた）・rest（まだ開いていない） */
   function stateOf(kind) {
-    const e = deps.dev() ? R.nextEvent(kind, deps.day()) : R.openEvent(kind, deps.day());
+    const e = R.openEvent(kind, deps.day()) || (deps.dev() ? R.nextEvent(kind, deps.day()) : null);
     if (e) return { e, st: !deps.dev() && saved()[e.key] ? 'done' : 'open' };
     return { e: R.nextEvent(kind, deps.day()), st: 'rest' };
   }

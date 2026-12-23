@@ -9,9 +9,9 @@
  * - 弾いた問題は、ふだんの練習の記録に1回だけ入る（lv='stage', rc=会の名前）。発表会のごほうびは、通帳の a:rc:会の名前 の1行
  * - 記録 settings.recitals = { 会の名前: {…} }。会の名前は 'w:月曜の日付' か 'm:YYYY-MM' で、公開したら変えない。
  *   同期はどちらの端末の分も残し、同じ会を2台で弾いたら先の方。ごほうびも、通帳の行の名前が同じなので1回 */
-import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=090018';
-import { addDays, weekStart, weekLabel } from './letter.js?v=090018';
-import { decorate, fixBarAccidentals } from './quiz.js?v=090018';
+import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=090208';
+import { addDays, weekStart, weekLabel } from './letter.js?v=090208';
+import { decorate, fixBarAccidentals } from './quiz.js?v=090208';
 
 export const REWARD = { w: 50, m: 150 };
 export const WEEK_NOTES = 10;
@@ -176,7 +176,7 @@ export function growthOf(answers, key, perfIds = new Set(), { style = 'solfege',
   // 同じ音どうしで、読む速さをくらべる
   const a = group(cur), b = group(prev), x = [], y = [];
   for (const [k, l] of a) { const o = timed(b.get(k) || []), c = timed(l); if (o.length >= 2 && c.length >= 2) { x.push(mean(o)); y.push(mean(c)); } }
-  if (x.length >= 3 && mean(x) - mean(y) >= 100 && sec(mean(x)) !== sec(mean(y))) out.push(`1つの音を読む時間 ${sec(mean(x))}秒 → ${sec(mean(y))}秒`);
+  if (x.length >= 3 && mean(x) - mean(y) >= 100 && sec(mean(x)) !== sec(mean(y))) out.push(`1音を読む時間 ${sec(mean(x))}秒 → ${sec(mean(y))}秒`);
   if (cur.length >= 20 && prev.length >= 20 && pct(rate(cur)) - pct(rate(prev)) >= 2) out.push(`ぜんぶの正解率 ${pct(rate(prev))}% → ${pct(rate(cur))}%`);
   const knew = new Set(old.filter(q => q.ok).map(q => q.c + ':' + q.n)), fresh = [...a].filter(([k, l]) => !knew.has(k) && l.some(q => q.ok));
   if (fresh.length) out.push(fresh.length === 1 ? `${N(fresh[0][0])}が、はじめて読めた` : `はじめて読めた音が ${fresh.length}つ`);
