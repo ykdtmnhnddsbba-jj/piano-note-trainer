@@ -1,9 +1,9 @@
 /* 「実績」の画面のHTML（部屋・一覧・くわしく・取ったときのお知らせ）。判定は trophy.js、一覧は trophy-data.js
  * トロフィーは、実績を取ると決まった場所に自動で飾られる（並べる・外す操作はない） */
-import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=202612230713';
-import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=202612230713';
+import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=202612230723';
+import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=202612230723';
 
-const TV = '202612233';
+const TV = '202612234';
 const src = n => `img/trophy/${n}.webp?v=${TV}`;
 const pct = v => +(v * 100).toFixed(2) + '%';
 const jd = d => { const [, m, x] = d.split('-').map(Number); return `${m}月${x}日`; };
