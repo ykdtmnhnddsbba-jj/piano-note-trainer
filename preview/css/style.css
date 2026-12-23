@@ -1053,7 +1053,7 @@ html:not([data-theme="pop"]) .bkey {
 #gsFoot button { padding: 11px 6px; font-weight: 800; font-size: .9rem; box-shadow: none; }
 
 /* 上の絵 */
-.gs-scene { position: relative; width: min(100%, 60dvh); aspect-ratio: 3 / 2; margin: 0 auto; overflow: hidden; border-radius: 16px; border: 2px solid color-mix(in srgb, #6a5a48 28%, transparent); background: #cfe6f5; }
+.gs-scene { position: relative; width: min(100%, 50dvh); aspect-ratio: 3 / 2; margin: 0 auto; overflow: hidden; border-radius: 16px; border: 2px solid color-mix(in srgb, #6a5a48 28%, transparent); background: #cfe6f5; }
 .gs-room { background: linear-gradient(#bfdcf2, #eaf3f4 40%); }
 .gs-land { position: absolute; left: -25%; width: 150%; top: -20%; pointer-events: none; }
 .gs-room .gs-big-fig { position: absolute; left: 50%; bottom: 5%; width: 54%; margin-left: -27%; }
@@ -1078,7 +1078,7 @@ html:not([data-theme="pop"]) .bkey {
 .gs-chips + .gs-chips button { flex: 0 0 auto; padding: 5px 11px; font-size: .74rem; }
 
 /* 品のカード：絵の所は、どのテーマでも水彩が映える紙の色 */
-.gs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.gs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin: 4px 0 8px; }
 .gs-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 14px; overflow: hidden; text-align: center; color: #3c3229;
   background: #fffaf0; border: 2px solid #e6d8bd; font: inherit; cursor: pointer; }
 .gs-card b { display: grid; place-items: center; flex: 1 0 auto; min-height: 2.5em; padding: 0 4px; font-size: .72rem; line-height: 1.25; font-weight: 800; }
@@ -1115,6 +1115,7 @@ html:not([data-theme="pop"]) .bkey {
 .gs-spot.has { justify-content: flex-end; border: 2px solid rgba(255, 201, 60, .95); background: rgba(255, 252, 240, .08); }
 .gs-spot.has span { margin-bottom: -6px; box-shadow: 0 0 0 1px rgba(90, 70, 40, .35); }
 .gs-spot.on { border: 3px solid #e8623c; background: rgba(255, 236, 200, .35); box-shadow: 0 0 0 2px #fff; z-index: 2; }
+.gs-spot.has.on { background: rgba(255, 252, 240, .06); }
 .gs-spot.on span { background: #e8623c; color: #fff; }
 .gs-spot.can { border: 3px solid #e8973a; background: rgba(255, 225, 140, .6); animation: gsCan 1s ease-in-out infinite alternate; z-index: 2; }
 .gs-spot.cannot { opacity: .25; }
@@ -1122,6 +1123,8 @@ html:not([data-theme="pop"]) .bkey {
 .gs-homeup { position: absolute; left: 19.3%; transform: translateX(-50%); padding: 4px 9px; border-radius: 99px; border: 1.5px solid #fff; background: #d9655b; color: #fff; font-size: .66rem; font-weight: 800; white-space: nowrap; box-shadow: 0 1px 4px rgba(60, 40, 20, .35); }
 .gs-head { margin: 8px 0 6px; }
 .gs-head b { display: block; font-size: .9rem; }
+.gs-hold { display: flex; align-items: center; gap: 12px; }
+.gs-hold .gs-th { flex: none; width: 76px; aspect-ratio: 1; margin: 0; border-radius: 12px; background: #fffaf0; border: 2px solid var(--accent); }
 .gs-head span { font-size: .76rem; color: var(--ink-soft); }
 .gs-row { display: flex; gap: 8px; margin: 6px 0; }
 .gs-row button { padding: 8px 14px; font-size: .8rem; font-weight: 800; }
