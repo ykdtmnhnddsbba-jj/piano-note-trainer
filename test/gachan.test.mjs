@@ -204,7 +204,17 @@ test('新しいがちゃん：大きさは今までと同じ。いままでの�
   assert.notEqual(a, b);
 });
 
-test('がちゃんの見た目：なめらか版と立体版も、どのレベル・装備でも組み立てられ、立体版の画像がそろっている', async () => {
+/* 前の絵（立体・ドット）の組み立てを確かめるときだけ、新しい絵を一時的に切る */
+async function withOldArt(fn) {
+  const fs = await import('node:fs');
+  const spec = fs.readFileSync(new URL('../js/gachan.js', import.meta.url), 'utf8').match(/from '\.\/(gachan-art-data\.js[^']*)'/)[1];
+  const { ART } = await import('../js/' + spec);
+  const keep = ART.ready;
+  ART.ready = false;
+  try { return await fn(); } finally { ART.ready = keep; }
+}
+
+test('がちゃんの見た目：なめらか版と立体版も、どのレベル・装備でも組み立てられ、立体版の画像がそろっている', () => withOldArt(async () => {
   const fs = await import('node:fs');
   assert.equal(G.applyLook(G.stateAt(5), { style: 'smooth' }).style, '3d', '「なめらか」は選べなくなったので立体');
   assert.equal(G.applyLook(G.stateAt(5), { style: 'new' }).style, '3d', '「新しいドット」も選べなくなったので立体');
@@ -229,9 +239,9 @@ test('がちゃんの見た目：なめらか版と立体版も、どのレベ�
   assert.ok(w.includes('land-snow') && w.includes('-light.webp') && w.includes(G.FORM + '-front-scarf') && w.includes(G.FORM + '-front-beret-p') && w.includes(G.FORM + '-side-phones'));
   assert.ok(G.sceneSvg(40, { hour: 12, month: 6, look: { style: '3d' } }).includes(G.FORM + '-front-glasses'));
   assert.ok(!G.sceneSvg(40, { hour: 12, month: 7, look: { style: '3d' } }).includes('<rect x="0" y="50"'));
-});
+}));
 
-test('新しい絵への差しかえ：小物を着た絵が丸ごとあれば、重ねずにその絵を使う', async () => {
+test('新しい絵への差しかえ：小物を着た絵が丸ごとあれば、重ねずにその絵を使う', () => withOldArt(async () => {
   const fs = await import('node:fs');
   const spec = fs.readFileSync(new URL('../js/garden3d.js', import.meta.url), 'utf8').match(/from '\.\/(garden3d-data\.js[^']*)'/)[1];
   const { G3D } = await import('../js/' + spec);   // がちゃんの絵と同じ読みこみ先（?v= つき）
@@ -246,14 +256,15 @@ test('新しい絵への差しかえ：小物を着た絵が丸ごとあれば�
   } finally {
     for (const k of ['front', 'blink']) delete G3D.items[`${G.FORM}-${k}+bowtie`];
   }
-});
+}));
 
 test('新しいがちゃんの絵：3つの表情がそろうまでは今の絵、そろったら新しい絵だけで描く', async () => {
   const fs = await import('node:fs');
   const spec = fs.readFileSync(new URL('../js/gachan.js', import.meta.url), 'utf8').match(/from '\.\/(gachan-art-data\.js[^']*)'/)[1];
   const { ART } = await import('../js/' + spec);
   const keep = JSON.parse(JSON.stringify(ART));
-  assert.equal(G.artReady(), false, '公開版はまだ今の絵');
+  assert.equal(G.artReady(), true, '公開版は新しい絵（6つの表情）');
+  for (const f of ['normal', 'smile', 'happy', 'sad', 'sleep', 'surprise']) assert.ok(ART.faces[f] && fs.existsSync(new URL(`../img/gachan-art/${ART.faces[f]}.webp`, import.meta.url)), f);
   Object.assign(ART, { faces: { normal: 'normal', happy: 'happy' }, w: 300, h: 480, v: 't', ready: false });
   assert.equal(G.artReady(), false, '2つだけでは切りかえない');
   Object.assign(ART, { faces: { normal: 'normal', happy: 'happy', sad: 'sad' }, ready: true });

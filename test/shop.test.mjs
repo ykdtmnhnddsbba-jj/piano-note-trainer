@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as SH from '../js/shop.js';
+import { GSIZE } from '../js/garden-data.js';
+import { gardenHtml, figureHtml, SPOT_XY } from '../js/garden.js';
+import { mergeSettings } from '../js/sync.js';
+
+const rec = (d, ok, extra = {}) => ({ id: Math.random().toString(36), t: 1, d, ok, ms: 1500, c: 'treble', n: 'E4', ...extra });
+const many = (d, n, ok = true) => Array.from({ length: n }, () => rec(d, ok));
+
+test('音符：正解2・まちがい1、1日の上限、10問以上の日に+20、聞き取れなかった回は0', () => {
+  assert.equal(SH.notesEarned([rec('2026-12-24', true), rec('2026-12-24', false), rec('2026-12-24', true, { v: 'fail' })]), 3);
+  assert.equal(SH.notesEarned(many('2026-12-24', 10)), 20 + 20);
+  assert.equal(SH.notesEarned(many('2026-12-24', 500)), SH.PAY.dayCap + SH.PAY.practiceDay);
+});
+
+test('音符：来た日・7日ごとのスタンプ・おつかい・レベルでもらえる', () => {
+  const vis = Array.from({ length: 7 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+  assert.equal(SH.notesEarned([], vis), 7 * 10 + 50);
+  assert.equal(SH.notesEarned([], vis.concat(vis)), 7 * 10 + 50, '同じ日は1回だけ');
+  assert.equal(SH.notesEarned([], [], 2), 60);
+  assert.equal(SH.notesEarned([], [], 0, 5), 4 * SH.PAY.level);
+});
+
+test('買い物：音符がへる。たりない・持っている・季節外・売り物でない品は買えない', () => {
+  const st = { vis: [], own: {} };
+  const ans = many('2026-12-24', 60);   // 120 + 20 = 140
+  const bal = () => SH.notesNow(st, ans);
+  assert.equal(bal(), 140);
+  const day = '2026-06-01';
+  assert.equal(SH.buy(st, 'crown', { balance: bal(), owned: SH.ownedSet(st), day }), '音符がたりません');
+  assert.equal(SH.buy(st, 'beret', { balance: bal(), owned: SH.ownedSet(st), day }), null);
+  assert.equal(bal(), 40);
+  assert.equal(SH.buy(st, 'beret', { balance: bal(), owned: SH.ownedSet(st), day }), 'もう持っています');
+  assert.equal(SH.buy(st, 'snowman', { balance: 999, owned: SH.ownedSet(st), day }), 'いまは売っていません');
+  assert.equal(SH.buy(st, 'snowman', { balance: 999, owned: SH.ownedSet(st), day: '2026-12-24' }), null);
+  assert.equal(SH.buy(st, 'santa', { balance: 999, owned: SH.ownedSet(st), day: '2026-12-24' }), 'お店では買えません');
+  assert.equal(SH.buy(st, 'nothing', { balance: 999, owned: SH.ownedSet(st), day }), 'ない品です');
+});
+
+test('ログインボーナス：1日1回。7日目に+50。季節に来るとおくり物。休んでもスタンプは消えない', () => {
+  const st = {};
+  const r1 = SH.visit(st, '2026-12-20');
+  assert.equal(r1.count, 1); assert.equal(r1.stamp, 1); assert.equal(r1.notes, 10);
+  assert.deepEqual(r1.gifts.sort(), ['santa', 'xmastree']);
+  assert.equal(SH.visit(st, '2026-12-20'), null);
+  for (const d of ['2026-12-21', '2026-12-25', '2026-12-26', '2027-01-03', '2027-01-04']) SH.visit(st, d);
+  const r7 = SH.visit(st, '2027-02-10');   // 間があいても7日目
+  assert.equal(r7.stamp, 7); assert.equal(r7.notes, 60); assert.deepEqual(r7.gifts, []);
+  assert.ok(SH.ownedSet(st).has('kagami') && SH.ownedSet(st).has('santa'));
+  assert.equal(SH.notesSpent({ ...st, own: { santa: 't' } }), 0, 'おくり物は音符を使わない');
+});
+
+test('季節：年をまたぐ季節も判定できる。お店には季節の物がその季節だけ出る', () => {
+  assert.ok(SH.inSeason('winter', '2027-02-28') && SH.inSeason('winter', '2026-12-01') && !SH.inSeason('winter', '2027-03-01'));
+  assert.ok(SH.inSeason('newyear', '2026-12-31') && SH.inSeason('newyear', '2027-01-15') && !SH.inSeason('newyear', '2027-01-16'));
+  assert.ok(SH.shopItems('2026-12-24').some(i => i.id === 'snowman'));
+  assert.ok(!SH.shopItems('2026-07-01').some(i => i.id === 'snowman'));
+});
+
+test('引きつぎ：前のレベルとおつかいで手に入れていた物は、音符を使わずに持っている', () => {
+  assert.deepEqual(SH.legacyOwned(1, 0), []);
+  const l = SH.legacyOwned(30, 10);
+  for (const id of ['bowtie', 'flowers', 'house', 'swing', 'sign', 'balloon']) assert.ok(l.includes(id), id);
+  assert.ok(!l.includes('crown') && !l.includes('piano'));
+  const st = { own: { bowtie: 't' } };
+  assert.equal(SH.notesSpent(st, l), 0);
+  assert.ok(SH.ownedSet(st, { legacy: l }).has('house'));
+});
+
+test('同期：買った物と来た日は両方の端末の分を残す。音符は記録からの計算なので、二重にならない', () => {
+  const a = { updated_at: '2026-12-24T10:00:00Z', own: { beret: '2026-12-24T09:00:00Z' }, vis: ['2026-12-23', '2026-12-24'], wear: { H: 'beret' } };
+  const b = { updated_at: '2026-12-24T08:00:00Z', own: { bowtie: '2026-12-24T07:00:00Z', beret: '2026-12-24T08:30:00Z' }, vis: ['2026-12-22', '2026-12-24'] };
+  const m = mergeSettings(a, b);
+  assert.deepEqual(Object.keys(m.own).sort(), ['beret', 'bowtie']);
+  assert.equal(m.own.beret, '2026-12-24T08:30:00Z', '早く買った方の時刻');
+  assert.deepEqual(m.vis, ['2026-12-22', '2026-12-23', '2026-12-24']);
+  assert.deepEqual(m.wear, { H: 'beret' });
+  const m2 = mergeSettings(b, a);
+  assert.deepEqual(Object.keys(m2.own).sort(), ['beret', 'bowtie']);
+  assert.deepEqual(m2.vis, m.vis);
+});
+
+test('もようがえ：置き場所に合う物だけ置く。何も選んでいなければ、持っている物を高い順に並べる', () => {
+  const owned = new Set(['kennel', 'house', 'flowers', 'mushroom', 'pond', 'beret']);
+  const g = SH.gardenOf({ garden: null }, owned);
+  assert.equal(g.house, 'house');
+  assert.deepEqual([g.s1, g.s2, g.s3].sort(), ['flowers', 'mushroom', 'pond']);
+  assert.ok(!Object.values(g).includes('beret'));
+  assert.deepEqual(SH.gardenOf({ garden: { house: 'pond', s1: 'flowers', sky: 'balloon' } }, owned), { s1: 'flowers' });
+  assert.deepEqual(SH.wearOf({ wear: { H: 'beret', N: 'bowtie', E: 'beret' } }, owned), { H: 'beret' });
+});
+
+test('絵：品にはすべて画像と大きさがあり、庭とがちゃんの絵がこわれずに組み立てられる', () => {
+  for (const it of SH.ITEMS) {
+    const f = SH.isWear(it) ? `img/gachan-art/w-${it.id}.webp` : `img/garden/${it.id}.webp`;
+    assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), f);
+    if (!SH.isWear(it)) assert.ok(GSIZE[it.id], it.id);
+  }
+  for (const [sp] of SH.SPOTS) assert.ok(SPOT_XY[sp], sp);
+  const all = new Set(SH.ITEMS.map(i => i.id));
+  const garden = SH.gardenOf({ garden: null }, all);
+  const wear = { H: 'crown', E: 'glasses', N: 'scarf', B: 'badge', C: 'cape' };
+  for (const [hour, month] of [[6, 1], [12, 5], [17, 10], [23, 12]]) {
+    const h = gardenHtml({ garden, wear, hour, month });
+    assert.ok(!/NaN|undefined/.test(h));
+    for (const m of h.matchAll(/src="([^"?]+)/g)) assert.ok(fs.existsSync(new URL('../' + m[1], import.meta.url)), m[1]);
+  }
+  const fig = figureHtml({ wear, face: 'happy' });
+  assert.ok(fig.indexOf('w-cape') < fig.indexOf('gf-smile'), 'マントは体のうしろ');
+  assert.ok(fig.indexOf('w-crown') > fig.indexOf('gf-smile'), 'かんむりは顔の上');
+  assert.ok(fig.includes('f-happy'));
+});

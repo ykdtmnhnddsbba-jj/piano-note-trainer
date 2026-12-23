@@ -31,6 +31,10 @@ export const DEFAULT_SETTINGS = {
   dailyGoal: 30,
   letterName: '',   // おたよりの宛名（空なら「きみ」）
   dailyLetterDay: '',   // 毎朝の手紙を届けた日
+  own: {},                 // 買った物 { 品のID: 時刻 }（同期でどちらの端末の分も残す）
+  vis: [],                 // アプリを開いた日（ログインボーナス。同期でどちらの端末の分も残す）
+  wear: null,              // がちゃんが身につけている物 { 場所: 品のID }（null なら、前の「そうび」から引きつぐ）
+  garden: null,            // 庭に置いている物 { 置き場所: 品のID }（null なら、持っている物からおすすめに並べる）
   autoPlay: true,
   playAfter: true,         // 楽譜を見て答えるモードで、答えたあとに正解の音を鳴らす
   volume: 0.8,

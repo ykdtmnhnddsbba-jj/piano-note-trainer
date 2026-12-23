@@ -1,21 +1,23 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230612';
-import * as Q from './quiz.js?v=202612230612';
-import * as S from './store.js?v=202612230612';
-import { renderQuestion, viewFor } from './staff.js?v=202612230612';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230612';
-import * as ST from './stats.js?v=202612230612';
-import { DriveSync } from './sync.js?v=202612230612';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230612';
-import * as G from './gachan.js?v=202612230612';
-import * as FX from './sparkle.js?v=202612230612';
-import * as PF from './profile.js?v=202612230612';
-import * as LT from './letter.js?v=202612230612';
-import * as QU from './quest.js?v=202612230612';
-import { LINES, songOf } from './gachan-lines.js?v=202612230612';
-import * as K from './keyboard.js?v=202612230612';
-import { PianoMic, micSupported } from './mic.js?v=202612230612';
-import { Piano } from './audio.js?v=202612230612';
+import * as T from './theory.js?v=202612230631';
+import * as Q from './quiz.js?v=202612230631';
+import * as S from './store.js?v=202612230631';
+import { renderQuestion, viewFor } from './staff.js?v=202612230631';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230631';
+import * as ST from './stats.js?v=202612230631';
+import { DriveSync } from './sync.js?v=202612230631';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230631';
+import * as G from './gachan.js?v=202612230631';
+import * as SH from './shop.js?v=202612230631';
+import * as GD from './garden.js?v=202612230631';
+import * as FX from './sparkle.js?v=202612230631';
+import * as PF from './profile.js?v=202612230631';
+import * as LT from './letter.js?v=202612230631';
+import * as QU from './quest.js?v=202612230631';
+import { LINES, songOf } from './gachan-lines.js?v=202612230631';
+import * as K from './keyboard.js?v=202612230631';
+import { PianoMic, micSupported } from './mic.js?v=202612230631';
+import { Piano } from './audio.js?v=202612230631';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -302,9 +304,7 @@ function gcLevel() { return devMode() ? G.levelOf(1e9) : realLevel(); }
 function questInfo() {
   const day = S.localDate();
   const p = QU.questProgress(day, answers);
-  const st = QU.questStreak(answers, day);
-  if (devMode()) return { ...p, streak: st, deco: QU.DECOS.map(d => d.id), next: null };
-  return { ...p, streak: st, deco: QU.decosFor(st.best), next: QU.nextDeco(st.best) };
+  return { ...p, streak: QU.questStreak(answers, day) };
 }
 function renderQuest(qi) {
   const el = $('#gcQuest');
@@ -316,7 +316,7 @@ function renderQuest(qi) {
   const parts = [];
   if (qi.streak.current) parts.push(`${qi.streak.current}日続いています`);
   if (qi.streak.best > qi.streak.current) parts.push(`最長 ${qi.streak.best}日`);
-  parts.push(qi.next ? `${qi.next.days}日続くと庭に「${qi.next.name}」` : '庭の飾りは全部そろいました');
+  parts.push(qi.complete ? `きょうのおつかい完了（♪${SH.PAY.quest}）` : `できたら ♪${SH.PAY.quest}`);
   $('#gcqMeta').textContent = parts.join('・');
 }
 function renderGachan() {
@@ -324,23 +324,32 @@ function renderGachan() {
   const now = new Date();
   const qi = questInfo();
   renderQuest(qi);
-  const key = `${lv.level}|${now.getHours()}|${now.getMonth()}|${now.getDate()}|${qi.deco.length}|${JSON.stringify(settings.gachanLook || {})}`;
+  const garden = gardenNow(), wear = wearNow();
+  const night = now.getHours() >= 22 || now.getHours() < 5;
+  const key = `${now.getHours()}|${now.getMonth()}|${JSON.stringify(garden)}|${JSON.stringify(wear)}`;
   if (key !== gcSceneKey) {
-    $('#gcScene').innerHTML = G.sceneSvg(lv.level, { hour: now.getHours(), month: now.getMonth() + 1, date: now, deco: qi.deco, look: settings.gachanLook });
+    if (gardenRun) gardenRun.stop();
+    $('#gcScene').innerHTML = GD.gardenHtml({ garden, wear, hour: now.getHours(), month: now.getMonth() + 1, face: night ? 'sleep' : 'smile' });
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night });
     gcSceneKey = key;
-    startWalker();
   }
-  $('#gcLv').textContent = devMode() ? `Lv ${lv.level}・開発者モード` : `Lv ${lv.level}`;
-  $('#gcBar').style.width = lv.need ? `${Math.round((100 * lv.into) / lv.need)}%` : '100%';
-  $('#gcExpText').textContent = lv.need ? `次のレベルまで ${lv.need - lv.into} EXP` : 'レベル最大！';
-  const nu = G.nextUnlock(lv.level);
-  $('#gcNext').textContent = nu ? `Lv ${nu.lv} のごほうび：${nu.name}` : 'ごほうびは全部そろいました';
-  const seen = devMode() ? lv.level : settings.gachanSeen || 0;   // 開発者モードでは「レベルが上がった」扱いにしない
+  const bal = notesNow();
+  $('#gcNotesNum').textContent = fmtNotes(bal);
+  // つぎに交換できそうな品
+  const own = ownedNow();
+  const next = SH.shopItems(S.localDate()).filter(i => !own.has(i.id)).sort((a, b) => a.price - b.price);
+  const can = next.filter(i => i.price <= bal);
+  $('#gcNext').textContent = devMode() ? `Lv ${lv.level}・開発者モード（全部の品を試せます）`
+    : can.length ? `♪${fmtNotes(bal)}で「${can[can.length - 1].name}」と交換できるよ`
+    : next.length ? `あと♪${next[0].price - bal}で「${next[0].name}」と交換できるよ（正解1問で♪${SH.PAY.ok}）`
+    : 'おみせの品は全部そろいました';
+  const seen = devMode() ? lv.level : settings.gachanSeen || 0;
   const days = S.countByDay(answers);
   const lastDay = [...days.keys()].filter(d => d !== S.localDate()).sort().pop();
   const daysSince = lastDay ? Math.round((new Date(S.localDate() + 'T12:00:00') - new Date(lastDay + 'T12:00:00')) / 86400000) : 0;
   const line = G.homeLine(LINES, {
-    level: lv.level, seenLevel: seen || lv.level, now, total: answers.length, daysSince,
+    level: lv.level, seenLevel: seen || lv.level, now, total: answers.length, daysSince, st: lineState(),
     streak: S.streak(answers), today: days.get(S.localDate()) || 0, goal: settings.dailyGoal || 30,
     firstDay: [...days.keys()].sort()[0], quest: qi.quest.text, questDone: qi.complete,
   }, { recent: gcRecent() });
@@ -348,8 +357,34 @@ function renderGachan() {
   if (line && line.levelUp) gcJump();
   if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
   renderLetterBtn();
-  tryDeliverDaily();
+  if (!tryBonus()) tryDeliverDaily();
 }
+
+/* ---------- ログインボーナス：その日はじめて開いたとき（ホームで）。来た日の合計で7日ごとにスタンプ ---------- */
+function tryBonus() {
+  if (devMode() || !$('#home').classList.contains('on')) return false;
+  const day = S.localDate();
+  if ((settings.vis || []).includes(day)) return false;
+  const r = SH.visit(settings, day);
+  persistSettings();
+  if (!r) return false;
+  $('#bonusFig').innerHTML = GD.figureHtml({ wear: wearNow(), face: 'surprise', cls: 'bn-gachan' });
+  $('#bonusHello').textContent = r.count === 1 ? 'はじめまして！がちゃんの庭へようこそ' : 'おかえり！今日も来てくれたね';
+  $('#bonusNum').textContent = `+${r.notes}`;
+  $('#bonusStamps').innerHTML = Array.from({ length: 7 }, (_, i) => `<li class="${i < r.stamp ? 'on' : ''}${i === r.stamp - 1 ? ' now' : ''}">${i === 6 ? `+${SH.PAY.stamp7}` : i + 1}</li>`).join('');
+  $('#bonusNote').textContent = `がちゃんの庭に来たのは、ぜんぶで${r.count}日。お休みしても、スタンプは消えないよ。`;
+  $('#bonusGifts').innerHTML = r.gifts.map(id => `<div class="bn-gift">${itemThumb(SH.ITEM[id])}<span>${SH.SEASONS[SH.ITEM[id].season][0]}のプレゼント！<br>「${SH.ITEM[id].name}」</span></div>`).join('');
+  $('#bonusOverlay').hidden = false;
+  setTimeout(() => $('#btnBonusOk').focus(), 50);
+  gcSceneKey = '';
+  return true;
+}
+$('#btnBonusOk').addEventListener('click', () => {
+  $('#bonusOverlay').hidden = true;
+  renderGachan();
+  if (gardenRun) gardenRun.jump();
+  tryDeliverDaily();
+});
 /* ---------- がちゃんのおたより（毎朝の手紙と、週刊おたより） ----------
  * 毎朝の手紙：その日はじめてアプリを開いたとき、きのうのことを書いた手紙が1通とどく（ホームの上に小さく知らせる）。
  * 週刊おたより：月曜に前の週（月〜日）の手紙。月曜は毎朝の手紙といっしょにして1通にする。
@@ -420,7 +455,7 @@ function openLetter(key) {
   const it = items.find(x => x.key === key) || items[0];
   const today = S.localDate();
   const body = $('#letterBody');
-  body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook)}</span>
+  body.innerHTML = `<header class="lt-head"><span class="lt-stamp">${GD.figureHtml({ wear: wearNow(), cls: 'gc-mini', faces: ['smile'] })}</span>
     <div class="lt-head-txt"><div class="lt-week"></div><div class="lt-to"></div></div></header><div class="lt-main"></div><p class="lt-sign">がちゃんより</p>`;
   body.querySelector('.lt-to').textContent = LT.toLine(settings.letterName);   // 名前は文字として入れる
   const main = body.querySelector('.lt-main');
@@ -492,19 +527,81 @@ $('#btnArriveRead').addEventListener('click', () => openLetter(devMode() ? undef
 $('#btnArriveClose').addEventListener('click', hideArrive);
 
 /* ---------- がちゃんのステータス画面（ステータス・見た目・そうび・庭・持ち物） ---------- */
-let gsTab = 'status';
-const KIND_LABEL = { acc: '身につけるもの', hut: 'おうち', food: 'ごはん', garden: '庭のもの' };
-function gcLook() { return settings.gachanLook || {}; }
-function saveLook(patch) {
-  settings.gachanLook = { ...gcLook(), ...patch };
-  persistSettings();
-  gcSceneKey = '';
-  renderGachan();
-  renderGcStatus();
+let gsTab = 'shop';
+/* ---------- 音符・持ち物（記録から計算する。shop.js） ---------- */
+let legacyCache = { n: -1, v: [] };
+/* 新しい仕組みにする前（SWITCH_DAY より前）の記録で、レベルとおつかいで手に入れていた物 */
+function legacyItems() {
+  if (legacyCache.n === answers.length) return legacyCache.v;
+  const old = answers.filter(a => a.d && a.d < SH.SWITCH_DAY);
+  const lv = old.length ? G.levelOf(gcExp(old)).level : 1;
+  const qb = old.length ? QU.questStreak(old, SH.SWITCH_DAY).best : 0;
+  legacyCache = { n: answers.length, v: SH.legacyOwned(lv, qb) };
+  return legacyCache.v;
 }
-function lookNow() {
-  const lv = gcLevel().level;
-  return G.applyLook(G.stateAt(lv), settings.gachanLook);
+function ownedNow() { return SH.ownedSet(settings, { legacy: legacyItems(), dev: devMode() }); }
+function notesOf(list) { return SH.notesNow(settings, list, { legacy: legacyItems(), questDays: QU.questDays(list).length, level: G.levelOf(gcExp(list)).level }); }
+function notesNow() { return devMode() ? Infinity : notesOf(answers); }
+/* 前の「そうび」（gachanLook.equip）から、身につけている物を引きつぐ。きせかえで一度でも変えたら、そちらが勝つ */
+const OLD_EQUIP = { head: 'H', ears: 'H', neck: 'N', chest: 'B', back: 'C', face: 'E' };
+function wearNow() {
+  if (settings.wear == null) {
+    const eq = (settings.gachanLook || {}).equip || {}, w = {};
+    for (const [slot, k] of Object.entries(OLD_EQUIP)) if (eq[slot] && SH.ITEM[eq[slot]] && SH.ITEM[eq[slot]].kind === k && !w[k]) w[k] = eq[slot];
+    return SH.wearOf({ wear: w }, ownedNow());
+  }
+  return SH.wearOf(settings, ownedNow());
+}
+function gardenNow() { return SH.gardenOf(settings, ownedNow()); }
+/* 台詞の決まり（池がある時だけ池の話、など）に使う、いまの庭のようす */
+function lineState() {
+  const g = Object.values(gardenNow());
+  return { garden: g.map(id => (id === 'lamp' ? 'lamps' : id)), hut: g.includes('house') ? 'house' : g.includes('kennel') ? 'kennel' : 'none', acc: Object.values(wearNow()) };
+}
+const fmtNotes = n => (n === Infinity ? '∞' : String(n));
+
+/* ---------- 庭の画面 ---------- */
+let gardenRun = null;
+function itemThumb(it, wear = wearNow()) {
+  if (SH.isWear(it)) return GD.figureHtml({ wear: { ...wear, [it.kind]: it.id }, cls: 'gs-thumb-fig', faces: ['smile'], label: it.name });
+  return `<img class="gs-thumb-img" src="img/garden/${it.id}.webp" alt="" loading="lazy">`;
+}
+function gsShopHtml() {
+  const day = S.localDate(), own = ownedNow(), bal = notesNow();
+  const list = SH.shopItems(day);
+  const sea = list.filter(i => i.season);
+  const card = it => {
+    const have = own.has(it.id);
+    return `<div class="gs-card${have ? ' have' : ''}" data-id="${it.id}">${itemThumb(it)}<b>${it.name}</b>
+      ${have ? '<span class="gs-have">持っている</span>' : `<button class="btn ${bal >= it.price ? 'primary' : ''} gs-buy" data-buy="${it.id}" ${bal >= it.price ? '' : 'disabled'}>♪${it.price}</button>`}</div>`;
+  };
+  const gifts = SH.ITEMS.filter(i => i.price === 'gift' && SH.inSeason(i.season, day));
+  return `<div class="gs-wallet"><span aria-hidden="true">♪</span><b class="num">${fmtNotes(bal)}</b><small>練習・ログインボーナス・おつかいで、音符がたまるよ</small></div>
+    ${devMode() ? '<p class="hint">開発者モード：全部の品を持っている扱いです（記録は変わりません）</p>' : ''}
+    ${sea.length || gifts.length ? `<div class="label">季節の品（${[...new Set([...sea, ...gifts].map(i => SH.SEASONS[i.season][0]))].join('・')}）</div>
+      <div class="gs-grid">${sea.map(card).join('')}${gifts.map(it => `<div class="gs-card have" data-id="${it.id}">${itemThumb(it)}<b>${it.name}</b><span class="gs-have">${own.has(it.id) ? 'もらった' : 'この季節に来るともらえる'}</span></div>`).join('')}</div>` : ''}
+    <div class="label">身につける物</div><div class="gs-grid">${list.filter(i => SH.isWear(i) && !i.season).map(card).join('')}</div>
+    <div class="label">庭に置く物</div><div class="gs-grid">${list.filter(i => !SH.isWear(i) && !i.season).map(card).join('')}</div>
+    <p class="hint">買った物は「きせかえ」「もようがえ」で使えます。休んでも音符や物はへりません。</p>`;
+}
+function gsWearHtml() {
+  const own = ownedNow(), w = wearNow();
+  return `<div class="gs-preview gs-fig">${GD.figureHtml({ wear: w, cls: 'gs-big-fig', label: 'いまのがちゃん' })}</div>
+    ${SH.WEAR_SLOTS.map(([k, name]) => {
+      const have = SH.ITEMS.filter(i => i.kind === k && own.has(i.id));
+      if (!have.length) return '';
+      return `<div class="gs-slot"><div class="label">${name}</div><div class="seg" data-wear="${k}"><button data-v="" class="${w[k] ? '' : 'on'}">なし</button>${have.map(i => `<button data-v="${i.id}" class="${w[k] === i.id ? 'on' : ''}">${i.name}</button>`).join('')}</div></div>`;
+    }).join('') || '<p class="hint">まだ身につける物がありません。「おみせ」で音符と交換できます。</p>'}`;
+}
+function gsGardenHtml() {
+  const own = ownedNow(), g = gardenNow(), now = new Date();
+  return `<div class="gs-preview gs-garden-prev">${GD.gardenHtml({ garden: g, wear: wearNow(), hour: now.getHours(), month: now.getMonth() + 1 })}</div>
+    ${SH.SPOTS.map(([sp, kinds, name]) => {
+      const have = SH.ITEMS.filter(i => kinds.includes(i.kind) && own.has(i.id));
+      if (!have.length) return '';
+      return `<div class="gs-slot"><div class="label">${name}</div><div class="seg" data-spot="${sp}"><button data-v="" class="${g[sp] ? '' : 'on'}">なし</button>${have.map(i => `<button data-v="${i.id}" class="${g[sp] === i.id ? 'on' : ''}">${i.name}</button>`).join('')}</div></div>`;
+    }).join('') || '<p class="hint">まだ庭に置く物がありません。「おみせ」で音符と交換できます。</p>'}
+    <p class="hint">同じ物は1か所にだけ置けます。ほかの所に置くと、前の所からうつります。</p>`;
 }
 function gsStatusHtml() {
   const lv = gcLevel();
@@ -512,10 +609,11 @@ function gsStatusHtml() {
   const traits = PF.traitsAt(lv.level), next = PF.nextTrait(lv.level);
   const skills = PF.skillsOf(answers).map(s => (devMode() ? { ...s, got: true } : s));
   const row = d => `<div class="gs-stat"><span>${d.name}</span><span class="bar" title="${d.desc}"><i style="width:${Math.min(100, st[d.id] / 3)}%"></i></span><b class="num">${st[d.id]}</b></div>`;
-  return `<div class="gs-top">${G.tigerSvg(lv.level, 'gc-big', settings.gachanLook)}
+  return `<div class="gs-top">${GD.figureHtml({ wear: wearNow(), cls: 'gs-mid-fig' })}
       <div><span class="gs-title">${PF.titleOf(lv.level)}</span><h3>がちゃん <span class="num">Lv ${lv.level}</span></h3>
       <div class="gc-bar"><i style="width:${lv.need ? Math.round((100 * lv.into) / lv.need) : 100}%"></i></div>
-      <p class="gs-exp num">経験値 ${lv.exp}${lv.need ? `・次まで ${lv.need - lv.into}` : '・最大'}</p></div></div>
+      <p class="gs-exp num">経験値 ${lv.exp}${lv.need ? `・次まで ${lv.need - lv.into}` : '・最大'}</p>
+      <p class="gs-exp">レベルが上がるたびに ♪${SH.PAY.level}</p></div></div>
     <div class="gs-stats">${PF.STAT_DEFS.map(row).join('')}</div>
     <div class="field"><div class="label">特徴・特技（${traits.length}）</div>
       <ul class="gs-list">${traits.map(t => `<li><span class="gs-k">${t.kind}</span>${t.name}<small>${t.desc}</small></li>`).join('')}
@@ -523,157 +621,71 @@ function gsStatusHtml() {
     <div class="field"><div class="label">練習で覚えたスキル（${skills.filter(s => s.got).length}/${skills.length}）</div>
       <ul class="gs-list">${skills.map(s => `<li class="${s.got ? '' : 'locked'}"><span class="gs-k">${s.got ? 'できる' : 'まだ'}</span>${s.name}<small>${s.desc}</small></li>`).join('')}</ul></div>`;
 }
-function gsEquipHtml() {
-  const lv = gcLevel().level;
-  const st = G.stateAt(lv);
-  const now = lookNow();
-  const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => now.acc.includes(id)) || '']));
-  return `<div class="gs-preview">${G.tigerSvg(lv, 'gc-big', settings.gachanLook)}</div>
-    ${G.SLOTS.map(sl => {
-      const have = sl.items.filter(id => st.acc.includes(id));
-      const lock = sl.items.filter(id => !st.acc.includes(id)).map(id => G.UNLOCKS.find(u => u.id === id)).filter(Boolean);
-      return `<div class="gs-slot"><div class="label">${sl.name}</div>
-        <div class="seg" data-slot="${sl.id}"><button data-v="" class="${eq[sl.id] ? '' : 'on'}">なし</button>${have.map(id => `<button data-v="${id}" class="${eq[sl.id] === id ? 'on' : ''}">${G.nameOf(id)}</button>`).join('')}</div>
-        ${lock.length ? `<p class="hint">${lock.map(u => `Lv ${u.lv}で「${u.name}」`).join('、')}</p>` : ''}</div>`;
-    }).join('')}
-    <p class="hint">そうびは、ホームの庭のがちゃんにもすぐ反映されます。</p>`;
-}
-/* 見た目：立体かドット絵か。それぞれ今のがちゃん（そうびつき）で見比べて選ぶ */
-function gsLookHtml() {
-  const lv = gcLevel().level;
-  const style = G.styleOf(gcLook().style);
-  return `<div class="gs-looks" data-pick="style">${GC_STYLES.map(([v, t, d]) => `<button data-v="${v}" class="gs-look${style === v ? ' on' : ''}" aria-pressed="${style === v}">
-      ${G.tigerSvg(lv, 'gc-big', { ...gcLook(), style: v })}<b>${t}</b><small>${d}</small></button>`).join('')}</div>
-    <p class="hint">選んだ見た目は、ホームの庭にもすぐ反映されます。立体を選ぶと、庭も立体になります。</p>`;
-}
-function gsGardenHtml() {
-  const lv = gcLevel().level;
-  const st = G.stateAt(lv);
-  const now = lookNow();
-  const qi = questInfo();
-  const hide = new Set(gcLook().hide || []);
-  const gardenItems = st.garden.map(id => ({ id, name: G.nameOf(id) }));
-  const decoItems = QU.DECOS.filter(d => qi.deco.includes(d.id)).map(d => ({ id: d.id, name: d.name }));
-  const opt = (list, cur) => list.map(id => `<button data-v="${id}" class="${cur === id ? 'on' : ''}">${G.nameOf(id)}</button>`).join('');
-  const now2 = new Date();
-  return `<div class="gs-preview">${G.sceneSvg(lv, { hour: now2.getHours(), month: now2.getMonth() + 1, date: now2, deco: qi.deco, look: settings.gachanLook })}</div>
-    <div class="gs-slot"><div class="label">おうち</div><div class="seg" data-pick="hut">${opt(st.huts, now.hut)}</div></div>
-    <div class="gs-slot"><div class="label">ごはん</div><div class="seg" data-pick="food">${opt(st.foods, now.food)}</div></div>
-    ${gardenItems.length || decoItems.length ? `<div class="gs-slot"><div class="label">庭にかざるもの</div>
-      <div class="gs-switches">${[...gardenItems, ...decoItems].map(it => `<label><input type="checkbox" data-show="${it.id}" ${hide.has(it.id) ? '' : 'checked'}>${it.name}</label>`).join('')}</div></div>` : '<p class="hint">Lv 3 で庭に「小さな花」が増えます。</p>'}
-    <p class="hint">手に入れたものから、好きなものを選んで庭を作れます。ブランコは木があるときだけ出ます。</p>`;
-}
-function gsItemsHtml() {
-  const lv = gcLevel().level;
-  const qi = questInfo();
-  const groups = ['acc', 'hut', 'food', 'garden'];
-  const list = k => G.UNLOCKS.filter(u => u.kind === k).sort((a, b) => a.lv - b.lv)
-    .map(u => `<li class="${u.lv <= lv ? '' : 'locked'}"><span class="gs-k num">Lv ${u.lv}</span>${u.lv <= lv ? u.name : '？？？'}</li>`).join('');
-  return groups.map(k => `<div class="field"><div class="label">${KIND_LABEL[k]}</div><ul class="gs-list">${list(k)}</ul></div>`).join('')
-    + `<div class="field"><div class="label">おつかいのごほうび（続けた日数）</div><ul class="gs-list">${QU.DECOS.map(d => `<li class="${qi.deco.includes(d.id) ? '' : 'locked'}"><span class="gs-k num">${d.days}日</span>${qi.deco.includes(d.id) ? d.name : '？？？'}</li>`).join('')}</ul></div>`;
-}
 function renderGcStatus() {
   const ov = $('#gcStatusOverlay');
   if (!ov || ov.hidden) return;
   $$('#gsTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === gsTab));
-  const body = $('#gsBody');
-  body.innerHTML = gsTab === 'look' ? gsLookHtml() : gsTab === 'equip' ? gsEquipHtml() : gsTab === 'garden' ? gsGardenHtml() : gsTab === 'items' ? gsItemsHtml() : gsStatusHtml();
+  $('#gsBody').innerHTML = gsTab === 'wear' ? gsWearHtml() : gsTab === 'garden' ? gsGardenHtml() : gsTab === 'status' ? gsStatusHtml() : gsShopHtml();
 }
-function openGcStatus(tab = 'status') {
+function openGcStatus(tab = 'shop') {
   gsTab = tab;
   openSheet('#gcStatusOverlay');
   renderGcStatus();
 }
-/* がちゃんの見た目：立体（庭ごと Blender で作った画像）とドット絵。前にあった「新しいドット」「なめらか」は立体になる */
-const GC_STYLES = [['3d', '立体', '庭ごと立体の絵'], ['classic', 'ドット絵', 'はじめのころのドット絵']];
-$('#segGcStyle').innerHTML = GC_STYLES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
-$('#segGcStyle').addEventListener('click', e => {
-  const b = e.target.closest('button[data-v]');
-  if (!b) return;
-  saveLook({ style: b.dataset.v });
-  $$('#segGcStyle button').forEach(x => x.classList.toggle('on', x === b));
-});
+function afterChange() { persistSettings(); gcSceneKey = ''; renderGachan(); renderGcStatus(); }
 $('#btnDevForget').addEventListener('click', () => { devForget(); toast('この端末から開発者モードを消しました'); });
-$('#chkDev').addEventListener('change', e => { setDevMode(e.target.checked); toast(e.target.checked ? '開発者モード：全部解放して表示します（記録は変わりません）' : '開発者モードを切りました'); });
-$('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus(); });
-$('#btnGcLook').addEventListener('click', e => { e.stopPropagation(); openGcStatus('look'); });
+$('#chkDev').addEventListener('change', e => { setDevMode(e.target.checked); toast(e.target.checked ? '開発者モード：全部の品を試せます（記録は変わりません）' : '開発者モードを切りました'); });
+$('#btnGcStatus').addEventListener('click', e => { e.stopPropagation(); openGcStatus('status'); });
+$('#btnShop').addEventListener('click', e => { e.stopPropagation(); openGcStatus('shop'); });
+$('#btnWear').addEventListener('click', e => { e.stopPropagation(); openGcStatus('wear'); });
+$('#btnGarden').addEventListener('click', e => { e.stopPropagation(); openGcStatus('garden'); });
 $('#gsTabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { gsTab = b.dataset.v; renderGcStatus(); $('#gsBody').scrollTop = 0; } });
+let buyArm = '';
 $('#gsBody').addEventListener('click', e => {
+  const buyBtn = e.target.closest('[data-buy]');
+  if (buyBtn) {
+    const id = buyBtn.dataset.buy, it = SH.ITEM[id];
+    if (buyArm !== id) {   // 1回目は「交換する？」、2回目で交換（まちがって押しても買わない）
+      $$('#gsBody [data-buy]').forEach(b => { b.textContent = `♪${SH.ITEM[b.dataset.buy].price}`; b.classList.remove('arm'); });
+      buyArm = id; buyBtn.textContent = '交換する？'; buyBtn.classList.add('arm');
+      return;
+    }
+    buyArm = '';
+    if (devMode()) { toast('開発者モードでは、全部持っている扱いです'); return; }
+    const err = SH.buy(settings, id, { balance: notesNow(), owned: ownedNow(), day: S.localDate() });
+    if (err) { toast(err); renderGcStatus(); return; }
+    // 買った物は、空いていれば、すぐ身につける・庭に置く
+    if (SH.isWear(it)) { const w = wearNow(); settings.wear = w[it.kind] ? w : { ...w, [it.kind]: id }; }
+    else {
+      const g = { ...gardenNow() };
+      const sp = SH.SPOTS.find(([s, kinds]) => kinds.includes(it.kind) && !g[s]);
+      if (sp) { g[sp[0]] = id; settings.garden = g; }
+    }
+    afterChange();
+    toast(`「${it.name}」と交換しました`);
+    gcSay({ text: `「${it.name}」、ありがとう！大事にするね。`, raw: '' });
+    if (gardenRun) gardenRun.show('surprise', 1500);
+    FX.confetti({ n: 20 });
+    return;
+  }
   const b = e.target.closest('button[data-v]');
   if (!b) return;
-  const slot = b.closest('[data-slot]'), pick = b.closest('[data-pick]');
-  if (slot) {
-    const cur = lookNow();
-    const eq = Object.fromEntries(G.SLOTS.map(sl => [sl.id, sl.items.find(id => cur.acc.includes(id)) || '']));
-    eq[slot.dataset.slot] = b.dataset.v;
-    saveLook({ equip: eq });
-  } else if (pick) saveLook({ [pick.dataset.pick]: b.dataset.v });
-});
-$('#gsBody').addEventListener('change', e => {
-  const c = e.target.closest('input[data-show]');
-  if (!c) return;
-  const hide = new Set(gcLook().hide || []);
-  if (c.checked) hide.delete(c.dataset.show); else hide.add(c.dataset.show);
-  saveLook({ hide: [...hide] });
+  const wear = b.closest('[data-wear]'), spot = b.closest('[data-spot]');
+  if (wear) {
+    settings.wear = { ...wearNow(), [wear.dataset.wear]: b.dataset.v };
+    afterChange();
+  } else if (spot) {
+    const g = { ...gardenNow() };
+    for (const k of Object.keys(g)) if (b.dataset.v && g[k] === b.dataset.v) delete g[k];   // 同じ物は1か所だけ
+    g[spot.dataset.spot] = b.dataset.v;
+    settings.garden = g;
+    afterChange();
+  }
 });
 
-/* がちゃんが庭を歩く：ときどき左右に歩いて、たまに跳ねる。歩くときは横向きの絵に */
-let walker = null;
-const HOP = [-2, -4, -5, -5, -4, -2, 0];
-const WALK_RANGE = 22;   // 真ん中から左右に何ドットまで歩くか
-function startWalker() {
-  if (walker) clearInterval(walker.iv);
-  walker = null;
-  const root = $('#gcScene svg');
-  if (!root) return;
-  const mover = root.querySelector('.gc-mover'), front = root.querySelector('.gc-front'), side = root.querySelector('.gc-side');
-  const fa = root.querySelector('.gc-walk-a'), fb = root.querySelector('.gc-walk-b');
-  if (!mover || !side || !fa || !fb) return;
-  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const w = { x: 0, dir: 1, target: 0, mode: 'idle', until: performance.now() + 2500, step: 0, tick: 0, hop: -1 };
-  const apply = () => {
-    const y = w.hop >= 0 ? HOP[w.hop] : 0;
-    const walking = w.mode === 'walk';
-    mover.setAttribute('transform', walking && w.dir < 0 ? `translate(${64 + w.x} ${y}) scale(-1 1) translate(-64 0)` : `translate(${w.x} ${y})`);
-    front.style.display = walking ? 'none' : '';
-    side.style.display = walking ? '' : 'none';
-    fa.style.display = walking && w.step % 2 ? 'none' : '';
-    fb.style.display = walking && w.step % 2 ? '' : 'none';
-  };
-  w.iv = setInterval(() => {
-    if (document.hidden || !$('#home').classList.contains('on')) return;
-    const now = performance.now();
-    if (w.hop >= 0) { w.hop++; if (w.hop >= HOP.length) w.hop = -1; }
-    if (w.mode === 'idle' && now > w.until && w.hop < 0) {
-      if (Math.random() < 0.25) { w.hop = 0; w.until = now + 1800; }
-      else {
-        let t = Math.round((Math.random() * 2 - 1) * WALK_RANGE);
-        if (Math.abs(t - w.x) < 5) t = w.x > 0 ? -Math.round(WALK_RANGE / 2) : Math.round(WALK_RANGE / 2);
-        w.target = t; w.dir = Math.sign(t - w.x) || 1; w.mode = 'walk';
-      }
-    }
-    if (w.mode === 'walk' && w.tick++ % 2 === 0) {
-      w.x += w.dir; w.step++;
-      if (w.x === w.target) { w.mode = 'idle'; w.until = now + 2500 + Math.random() * 4000; if (Math.random() < 0.35) w.hop = 0; }
-    }
-    apply();
-  }, 90);
-  w.hopNow = () => { w.mode = 'idle'; w.until = performance.now() + 3500; w.hop = 0; apply(); };
-  walker = w;
-  apply();
-}
-
-function gcJump() {
-  if (walker) { walker.hopNow(); return; }
-  const t = $('#gcScene .gc-tiger');
-  if (!t) return;
-  t.classList.remove('jump');
-  void t.getBBox?.();
-  requestAnimationFrame(() => t.classList.add('jump'));
-  setTimeout(() => t.classList.remove('jump'), 700);
-}
+function gcJump() { if (gardenRun) gardenRun.jump(); }
 $('#gcStage').addEventListener('click', () => {
-  gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date() }));
+  gcSay(G.tapLine(LINES, gcLevel().level, { recent: gcRecent(), now: new Date(), st: lineState() }));
   gcJump();
 });
 /* 練習中のがちゃん：✕ の横にいて、正解で跳ねてにっこり、まちがいでしょんぼり。ひとことは進み具合の帯の上に出す。
@@ -693,7 +705,7 @@ function songLine(cat, vars = {}) {
   return l.text;
 }
 function buddyInit() {
-  $('#gcBuddyFig').innerHTML = G.tigerSvg(gcLevel().level, 'gc-buddy-svg', settings.gachanLook, { faces: true });
+  $('#gcBuddyFig').innerHTML = GD.figureHtml({ wear: wearNow(), cls: 'gc-buddy-gf', faces: ['smile', 'happy', 'sad'] });
   $('#gcBuddy').className = 'gc-buddy';
   clearTimeout(buddyT); clearTimeout(bubbleT);
   $('#gcPBubble').hidden = true;
@@ -704,7 +716,10 @@ function buddyReact(ok, text) {
   b.classList.remove('is-happy', 'is-sad');
   void b.offsetWidth;   // 続けて正解しても、もう一度跳ねるように
   b.classList.add(ok ? 'is-happy' : 'is-sad');
-  buddyT = setTimeout(() => b.classList.remove('is-happy', 'is-sad'), ok ? 1000 : 1500);
+  const f = b.querySelector('.gf');
+  const face = x => { if (f) f.className = f.className.replace(/\bf-\w+/, 'f-' + x); };
+  face(ok ? 'happy' : 'sad');
+  buddyT = setTimeout(() => { b.classList.remove('is-happy', 'is-sad'); face('smile'); }, ok ? 1000 : 1500);
   if (text) buddySay(text);
 }
 function buddySay(text) {
@@ -961,7 +976,6 @@ function renderSettings() {
   $('#chkAutoPlay').checked = !!settings.autoPlay;
   $('#chkPlayAfter').checked = !!settings.playAfter;
   $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
-  $$('#segGcStyle button').forEach(b => b.classList.toggle('on', b.dataset.v === G.styleOf((settings.gachanLook || {}).style)));
   renderSettingsDev();
   renderDriveBox();
 }
@@ -1162,10 +1176,9 @@ function masterySvg(keys) {
 
 function gachanStatsHtml() {
   const lv = gcLevel();
-  return `<div class="field"><div class="label">がちゃん（Lv ${lv.level}・経験値 ${lv.exp}）</div>
+  return `<div class="field"><div class="label">がちゃん（Lv ${lv.level}・音符 ♪${fmtNotes(notesNow())}）</div>
     <p class="gc-profile">青い虎の男の子。6月29日生まれのかに座、千葉育ち。好きな色は青、得意なことは服のコーディネートと相談に乗ること。みんなのまとめ役。</p>
-    <ul class="gc-unlocks">${G.UNLOCKS.filter(u => u.lv > 1).map(u => `<li class="${u.lv <= lv.level ? 'got' : ''}"><span class="num">Lv ${u.lv}</span>${u.lv <= lv.level ? u.name : '？？？'}</li>`).join('')}</ul>
-    <p class="hint">経験値：正解 10、まちがい 2、1.5秒未満の正解 +3、30問以上練習した日 +100、タイムアタックの自己ベスト更新 +50、毎日のおつかい達成 +30。</p></div>`;
+    <p class="hint">音符：正解 ♪${SH.PAY.ok}、まちがい ♪${SH.PAY.ng}（1日 ♪${SH.PAY.dayCap}まで）、${SH.PAY.practiceMin}問以上練習した日 ♪${SH.PAY.practiceDay}、ログインボーナス ♪${SH.PAY.visit}（7日目は ♪${SH.PAY.stamp7}）、おつかい達成 ♪${SH.PAY.quest}、レベルが上がるたび ♪${SH.PAY.level}。</p></div>`;
 }
 
 function taStatsHtml() {
@@ -1907,29 +1920,23 @@ function gcResult(s, taInfo) {
   const ids = new Set(session.answers.map(a => a.id));
   const prevAnswers = answers.filter(a => !ids.has(a.id));
   const before = G.levelOf(gcExp(prevAnswers));
-  const after = realLevel();   // 経験値やレベルアップは本当の記録で数える（開発者モードでも同じ）
+  const after = realLevel();   // 経験値・レベル・音符は本当の記録で数える（開発者モードでも同じ）
   const day = S.localDate();
   const questNow = QU.questProgress(day, answers).complete && !QU.questProgress(day, prevAnswers).complete;
-  const bestBefore = QU.questStreak(prevAnswers, day).best, stNow = QU.questStreak(answers, day);
-  const newDecos = QU.DECOS.filter(x => x.days > bestBefore && x.days <= stNow.best);
-  const gain = after.exp - before.exp;
+  const stNow = QU.questStreak(answers, day);
+  const notesGain = notesOf(answers) - notesOf(prevAnswers);
   const r = { level: after.level, fromLevel: before.level, levelUp: after.level > before.level, rate: s.rate, avgMs: s.avgMs, answered: s.answered, correct: s.correct };
   if (taInfo) Object.assign(r, { ta: true, newRecord: taInfo.isNew, best: taInfo.best });
   let line = G.resultLine(LINES, r, { recent: gcRecent() });
-  if (!r.levelUp && (questNow || newDecos.length)) {
-    const cat = newDecos.length ? 'deco_new' : 'quest_done';
-    line = G.pickLine(LINES, cat, G.stateAt(after.level), { recent: gcRecent(), vars: { streak: stNow.current, deco: newDecos.length ? newDecos[newDecos.length - 1].name : '' } }) || line;
-  }
+  if (!r.levelUp && questNow) line = G.pickLine(LINES, 'quest_done', lineState(), { recent: gcRecent(), vars: { streak: stNow.current } }) || line;
   gcRemember(line);
-  $('#gcMini').innerHTML = G.tigerSvg(gcLevel().level, 'gc-mini', settings.gachanLook);
+  const face = s.answered && s.rate < 0.5 ? 'smile' : 'happy';
+  $('#gcMini').innerHTML = GD.figureHtml({ wear: wearNow(), face, cls: 'gc-mini', faces: [face] });
   $('#gcSay').textContent = line ? line.text : '';
-  const got = G.unlocksBetween(before.level, after.level);
-  $('#gcGain').innerHTML = `<b>+${gain} EXP</b>` + (r.levelUp ? `・レベル ${after.level} になりました` : `・次のレベルまで ${after.need - after.into} EXP`)
-    + (got.length ? `<br>ごほうび：${got.map(u => u.name).join('、')}` : '')
-    + (questNow ? `<br>きょうのおつかい達成（+30 EXP）` : '')
-    + (newDecos.length ? `<br>庭の飾り：${newDecos.map(x => x.name).join('、')}` : '');
+  $('#gcGain').innerHTML = `<b>♪+${notesGain}</b>・<span class="num">+${after.exp - before.exp} EXP</span>` + (r.levelUp ? `・レベル ${after.level} になりました` : '')
+    + (questNow ? '<br>きょうのおつかい達成' : '') + '<br><small>音符は「おみせ」で、服や庭の物と交換できるよ</small>';
   if (r.levelUp) { settings.gachanSeen = after.level; persistSettings(); }
-  if (r.levelUp || questNow || newDecos.length || (s.rate >= 0.9 && s.answered >= 5)) setTimeout(() => FX.confetti({ n: r.levelUp ? 36 : 24 }), 250);
+  if (r.levelUp || questNow || (s.rate >= 0.9 && s.answered >= 5)) setTimeout(() => FX.confetti({ n: r.levelUp ? 36 : 24 }), 250);
 }
 
 function finishSession() {

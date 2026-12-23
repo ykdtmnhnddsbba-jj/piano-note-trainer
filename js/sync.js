@@ -7,7 +7,8 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612230612';
+import { mergeAnswers, exportObject } from './store.js?v=202612230631';
+import { mergeShop } from './shop.js?v=202612230631';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -26,10 +27,12 @@ export function mergeSettings(local, remote) {
   // 読んだおたよりの週は、どちらの端末で読んだものも残す
   const read = [...new Set([...(local.letterRead || []), ...(remote.letterRead || [])])].sort().reverse().slice(0, 30);
   const extra = read.length ? { letterRead: read } : {};
+  // 買った物と、アプリを開いた日（ログインボーナス）は、どちらの端末の分も残す
+  if (local.own || remote.own || local.vis || remote.vis) Object.assign(extra, mergeShop(local, remote));
   if ((remote.updated_at || '') > (local.updated_at || '')) {
     return Object.assign({}, local, remote, { custom: Object.assign({}, local.custom, remote.custom || {}) }, extra);
   }
-  return read.length ? Object.assign({}, local, extra) : local;
+  return Object.keys(extra).length ? Object.assign({}, local, extra) : local;
 }
 
 export class DriveSync {

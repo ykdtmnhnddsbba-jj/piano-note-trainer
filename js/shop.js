@@ -1,0 +1,176 @@
+/* 音符（おかね）・ショップ・ログインボーナス・季節の品・がちゃんの庭のもようがえ
+ *
+ * 音符の数は保存しない。練習の記録・来た日・買った物から、毎回計算する（notesNow）。
+ * だから2台で同期しても、二重にもらったり消えたりしない。休んでもへらない。
+ * もらい方や値段を変えると、今までの分も計算しなおしになる。
+ *
+ * 設定（settings）に入るもの。どれも Google ドライブで同期される：
+ *   own:    { 品のID: 買った時刻 }       … どちらかの端末で買った物は残す（足し合わせ）
+ *   vis:    ['YYYY-MM-DD', …]             … アプリを開いた日（ログインボーナス）。足し合わせ
+ *   wear:   { 場所: 品のID }               … がちゃんが身につけている物（新しい方の設定が勝つ）
+ *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
+ * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
+
+/* 品 [ID, 名前, 種類, 値段, 季節]
+ * 種類（身につける）: H=あたま E=め N=くび B=むね C=せなか G=手
+ * 種類（庭）: house=おうち（左の奥）tree=木（右の奥）big=大きな物（まん中の奥）small=小さな物（手前）sky=空の物 fence=さく
+ * 値段：数は音符。'gift' はその季節に来たらもらえる物。0 ははじめから持っている物 */
+export const ITEMS = [
+  // 身につける物
+  ['bowtie', '青いちょうネクタイ', 'N', 60], ['bell', '鈴の首わ', 'N', 80], ['bluescarf', '青いマフラー', 'N', 120], ['scarf', '赤いマフラー', 'N', 120],
+  ['beret', '青いベレーぼう', 'H', 100], ['crown', '金のかんむり', 'H', 400], ['phones', 'ヘッドホン', 'H', 180],
+  ['glasses', 'まるいめがね', 'E', 90], ['badge', '7色のバッジ', 'B', 150], ['cape', 'むらさきのマント', 'C', 260],
+  ['santa', 'サンタのぼうし', 'H', 'gift', 'xmas'], ['muff-snow', '雪もようのマフラー', 'N', 140, 'winter'], ['kadomatsu-pin', '松のかみかざり', 'H', 'gift', 'newyear'],
+  // 庭
+  ['kennel', '小さな木のおうち', 'house', 150], ['house', '赤い屋根のおうち', 'house', 420],
+  ['tree', '大きな木', 'tree', 160],
+  ['piano', '庭のグランドピアノ', 'big', 500], ['swing', 'ブランコ', 'big', 260],
+  ['flowers', '花だん', 'small', 50], ['mushroom', 'きのこ', 'small', 40], ['pond', '小さな池', 'small', 220], ['lamp', 'ランタン', 'small', 90], ['sign', 'がちゃんのかんばん', 'small', 70],
+  ['fence', '白いさく', 'fence', 80],
+  ['balloon', '空の気球', 'sky', 240],
+  ['xmastree', 'クリスマスツリー', 'big', 'gift', 'xmas'], ['snowman', '雪だるま', 'small', 100, 'winter'], ['kagami', 'かがみもち', 'small', 'gift', 'newyear'],
+].map(([id, name, kind, price, season]) => ({ id, name, kind, price, season: season || null }));
+export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+export const WEAR_SLOTS = [['H', 'あたま'], ['E', 'め'], ['N', 'くび'], ['B', 'むね'], ['C', 'せなか'], ['G', '手']];
+export const isWear = it => 'HENBCG'.includes(it.kind) && it.kind.length === 1;
+/* 庭の置き場所 [名前, 置ける種類, 見出し] */
+export const SPOTS = [
+  ['house', ['house'], 'おうち'], ['tree', ['tree'], '木'], ['big', ['big'], 'まん中の奥'],
+  ['s1', ['small'], '手前（左）'], ['s2', ['small'], '手前（右）'], ['s3', ['small'], '池のあたり'],
+  ['fence', ['fence'], 'さく'], ['sky', ['sky'], '空'],
+];
+
+/* 季節 [名前, はじまり, おわり]（月日の数）。のがしても次の年にまた来る */
+export const SEASONS = {
+  xmas: ['クリスマス', 1201, 1225], winter: ['冬', 1201, 228], newyear: ['お正月', 1229, 115],
+};
+export function inSeason(key, day) {
+  const s = SEASONS[key];
+  if (!s) return true;
+  const md = +day.slice(5, 7) * 100 + +day.slice(8, 10);
+  return s[1] <= s[2] ? md >= s[1] && md <= s[2] : md >= s[1] || md <= s[2];
+}
+/* お店にならぶ物（季節の物は、その季節だけ） */
+export const shopItems = day => ITEMS.filter(i => typeof i.price === 'number' && i.price > 0 && (!i.season || inSeason(i.season, day)));
+
+/* 音符のもらい方 */
+export const PAY = {
+  ok: 2,          // 正解1問
+  ng: 1,          // まちがえても、がんばった分
+  dayCap: 240,    // 1日に問題でもらえる上限
+  practiceDay: 20,// practiceMin 問以上練習した日
+  practiceMin: 10,
+  visit: 10,      // アプリを開いた日
+  stamp7: 50,     // 7日ごとのスタンプ（つづけてでなくてよい）
+  quest: 30,      // おつかいができた日
+  level: 30,      // がちゃんのレベルが1つ上がるごと（経験値も、むだにならない）
+};
+
+/* もらった音符（記録から計算） */
+export function notesEarned(answers, vis = [], questDays = 0, level = 1) {
+  const perDay = new Map();
+  for (const a of answers) {
+    if (a.v === 'fail' || !a.d) continue;
+    const p = perDay.get(a.d) || { n: 0, pay: 0 };
+    p.n++; p.pay += a.ok ? PAY.ok : PAY.ng;
+    perDay.set(a.d, p);
+  }
+  let total = 0;
+  for (const p of perDay.values()) total += Math.min(PAY.dayCap, p.pay) + (p.n >= PAY.practiceMin ? PAY.practiceDay : 0);
+  const days = new Set(vis).size;
+  total += days * PAY.visit + Math.floor(days / 7) * PAY.stamp7;
+  total += questDays * PAY.quest;
+  total += Math.max(0, level - 1) * PAY.level;
+  return total;
+}
+
+/* 新しい仕組みにする前に、レベルとおつかいで手に入れていた物（記録から計算するので、同期してもずれない） */
+export const SWITCH_DAY = '2026-12-24';
+const OLD_UNLOCK = { bowtie: 2, flowers: 3, bell: 5, fence: 6, beret: 7, kennel: 8, tree: 10, bluescarf: 13, mushroom: 14, scarf: 15, pond: 18, phones: 20, badge: 24, glasses: 25, swing: 26, house: 28, lamp: 33, cape: 35, crown: 50 };
+const OLD_DECO = { sign: 5, balloon: 10, piano: 14 };
+export function legacyOwned(oldLevel = 1, oldQuestBest = 0) {
+  const out = [];
+  for (const [id, lv] of Object.entries(OLD_UNLOCK)) if (oldLevel >= lv && ITEM[id]) out.push(id);
+  for (const [id, d] of Object.entries(OLD_DECO)) if (oldQuestBest >= d && ITEM[id]) out.push(id);
+  return out;
+}
+
+/* 季節のおくり物：その季節のあいだに来た日があれば、もらえる */
+export function giftsOwned(vis = []) {
+  return ITEMS.filter(i => i.price === 'gift' && vis.some(d => inSeason(i.season, d))).map(i => i.id);
+}
+
+/* 持っている物。free はお金を使わずに手に入れた物 */
+export function ownedSet(settings, { legacy = [], dev = false } = {}) {
+  if (dev) return new Set(ITEMS.map(i => i.id));
+  const s = new Set([...ITEMS.filter(i => i.price === 0).map(i => i.id), ...legacy, ...giftsOwned(settings.vis || [])]);
+  for (const id of Object.keys(settings.own || {})) if (ITEM[id]) s.add(id);
+  return s;
+}
+export function notesSpent(settings, legacy = []) {
+  const free = new Set([...legacy, ...giftsOwned(settings.vis || [])]);
+  let n = 0;
+  for (const id of Object.keys(settings.own || {})) {
+    const it = ITEM[id];
+    if (it && typeof it.price === 'number' && !free.has(id)) n += it.price;
+  }
+  return n;
+}
+export function notesNow(settings, answers, { legacy = [], questDays = 0, level = 1 } = {}) {
+  return notesEarned(answers, settings.vis || [], questDays, level) - notesSpent(settings, legacy);
+}
+
+/* 買う。買えないときは理由を返す（settings はそのまま） */
+export function buy(settings, id, { balance, owned, day, now = new Date().toISOString() }) {
+  const it = ITEM[id];
+  if (!it) return 'ない品です';
+  if (owned.has(id)) return 'もう持っています';
+  if (typeof it.price !== 'number' || it.price <= 0) return 'お店では買えません';
+  if (it.season && !inSeason(it.season, day)) return 'いまは売っていません';
+  if (balance < it.price) return '音符がたりません';
+  settings.own = Object.assign({}, settings.own, { [id]: now });
+  return null;
+}
+
+/* ログインボーナス：はじめて開いた日に1回。来た日の合計で7日ごとにスタンプ */
+export function visit(settings, day) {
+  const vis = settings.vis || [];
+  if (vis.includes(day)) return null;
+  settings.vis = [...vis, day].sort();
+  const n = settings.vis.length;
+  return { day, count: n, stamp: ((n - 1) % 7) + 1, notes: PAY.visit + (n % 7 === 0 ? PAY.stamp7 : 0),
+    gifts: ITEMS.filter(i => i.price === 'gift' && inSeason(i.season, day) && !vis.some(d => inSeason(i.season, d))).map(i => i.id) };
+}
+
+/* 庭の並べ方。garden が null（一度も変えていない）なら、持っている物から、おすすめに並べる */
+export function gardenOf(settings, owned) {
+  if (settings.garden) {
+    const g = {};
+    for (const [sp, id] of Object.entries(settings.garden)) if (id && owned.has(id) && spotFits(sp, id)) g[sp] = id;
+    return g;
+  }
+  const g = {};
+  const pick = kind => [...owned].map(id => ITEM[id]).filter(i => i && i.kind === kind).sort((a, b) => (+b.price || 0) - (+a.price || 0)).map(i => i.id);
+  for (const [sp, kinds] of SPOTS) {
+    const used = new Set(Object.values(g));
+    const c = kinds.flatMap(pick).find(id => !used.has(id));
+    if (c) g[sp] = c;
+  }
+  return g;
+}
+export const spotFits = (sp, id) => { const s = SPOTS.find(x => x[0] === sp); return !!(s && ITEM[id] && s[1].includes(ITEM[id].kind)); };
+
+/* 身につけている物。wear が null なら、なにもつけない（持っている物は、きせかえで選ぶ） */
+export function wearOf(settings, owned) {
+  const w = {};
+  for (const [sl, id] of Object.entries(settings.wear || {})) if (id && owned.has(id) && ITEM[id] && ITEM[id].kind === sl) w[sl] = id;
+  return w;
+}
+
+/* 同期：持ち物と来た日は、どちらの端末の物も残す */
+export function mergeShop(a = {}, b = {}) {
+  const own = Object.assign({}, b.own || {}, a.own || {});
+  for (const [k, t] of Object.entries(b.own || {})) if (a.own && a.own[k] && t < a.own[k]) own[k] = t;
+  const vis = [...new Set([...(a.vis || []), ...(b.vis || [])])].sort();
+  return { own, vis };
+}

@@ -3,9 +3,9 @@
  * 絵はこのファイルの点の並びと四角形から作る。なめらか版は gachan-vec.js、立体版（庭ごと Blender で写した画像）は garden3d.js。
  * 経験値は回答の記録から計算するので、回答と一緒に Google ドライブで同期される。 */
 
-import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612230612';
-import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612230612';
-import { ART } from './gachan-art-data.js?v=202612230612';
+import { smoothFront, smoothSide, frontGeo, sideGeo, auraFront, auraSide } from './gachan-vec.js?v=202612230631';
+import { img as img3, has3d, accLayers, tigerName, sky3d, garden3d, glow3d, rectOf } from './garden3d.js?v=202612230631';
+import { ART } from './gachan-art-data.js?v=202612230631';
 
 /* ===================== 経験値とレベル ===================== */
 
@@ -1362,7 +1362,7 @@ export function pickLine(lines, cat, st, { rng = Math.random, recent = [], vars 
 export function homeLine(lines, ctx, opts = {}) {
   const rng = opts.rng || Math.random;
   opts = { ...opts, hour: ctx.now.getHours() };
-  const st = stateAt(ctx.level);
+  const st = ctx.st || stateAt(ctx.level);   // 庭にある物（新しい庭では、置いている物）
   const vars = { days: ctx.streak ? ctx.streak.days : 0, next: ctx.streak ? ctx.streak.days + 1 : 1, goal: ctx.goal, left: Math.max(0, ctx.goal - ctx.today), lv: ctx.level, quest: ctx.quest || '' };
   const nu = nextUnlock(ctx.level);
   if (ctx.seenLevel && ctx.level > ctx.seenLevel) {
@@ -1395,7 +1395,7 @@ export function tapLine(lines, level, opts = {}) {
   const list = [['tap', 40], ['idle', 22], ['motif', 14], ['members', 10], ['imp', 12], ['song', 14], ['tips', 18], ['garden', 8], ['cheer', 7]];
   if (['ev_gachan_birthday', 'ev_debut', 'ev_departure', 'ev_period'].includes(ev)) list.push([ev, 40]);
   const cat = weighted(list, rng);
-  return pickLine(lines, cat, stateAt(level), { ...opts, hour: opts.now ? opts.now.getHours() : null });
+  return pickLine(lines, cat, opts.st || stateAt(level), { ...opts, hour: opts.now ? opts.now.getHours() : null });
 }
 
 /* 練習のあとのひとこと */

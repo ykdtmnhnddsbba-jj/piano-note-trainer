@@ -993,3 +993,109 @@ html:not([data-theme="pop"]) .bkey {
 @keyframes laIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes laWiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-6deg); } }
 .lt-sub { margin: 14px 0 8px; padding-top: 10px; border-top: 2px dashed color-mix(in srgb, var(--paper-ink) 18%, transparent); font-weight: 900; font-size: .88rem; }
+
+/* ================= がちゃんの庭（水彩の絵。2026-12 作り直し） ================= */
+.gc-head-r { display: flex; align-items: center; gap: 6px; }
+.gc-notes { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px 3px 8px; border-radius: 99px; font-weight: 800;
+  background: color-mix(in srgb, #f3c64a 26%, var(--chip-bg)); border: 1px solid color-mix(in srgb, #c9952a 45%, transparent); color: var(--ink); }
+.gc-notes > span { color: #c27a12; font-size: .95em; }
+.gc-stage { background: #cfe6f5; border-color: color-mix(in srgb, #6a5a48 28%, transparent); border-radius: 16px; }
+.gc-scene-wrap { overflow: hidden; }
+.gc-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 2px; }
+.gc-tool { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; border-radius: 12px; font: inherit; font-size: .74rem; font-weight: 800;
+  color: var(--ink); background: var(--chip-bg); border: var(--card-border); cursor: pointer; white-space: nowrap; }
+.gc-tool .gt-ico { font-size: 1.15rem; line-height: 1.2; }
+.gc-tool:active { transform: translateY(1px); }
+
+/* 庭の絵（1200×900 を、上 100 だけ切って見せる） */
+.gd { position: relative; width: 100%; aspect-ratio: 4 / 3; margin-top: -8.333%; overflow: hidden; line-height: 0; user-select: none; -webkit-user-select: none; }
+.gd > * { position: absolute; }
+.gd-sky { inset: 0; background: linear-gradient(#a9d3f0, #d8ecf7 42%, #f4f1e4 58%); }
+.gd-morning .gd-sky { background: linear-gradient(#b9d6ef, #f6dcc8 46%, #f7efdc 58%); }
+.gd-evening .gd-sky { background: linear-gradient(#8fa4d8, #f2b38f 40%, #f8dcb8 58%); }
+.gd-night .gd-sky { background: linear-gradient(#1f2b55, #3b4a7e 44%, #6e6f97 58%); }
+.gd-clouds, .gd-land { left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.gd-clouds { animation: gdCloud 60s ease-in-out infinite alternate; opacity: .95; }
+.gd-night .gd-clouds { opacity: .35; }
+@keyframes gdCloud { from { transform: translateX(-2%); } to { transform: translateX(2%); } }
+.gd-item { height: auto; pointer-events: none; }
+.gd-dim { inset: 0; pointer-events: none; }
+.gd-evening .gd-dim { background: rgba(255, 150, 90, .12); mix-blend-mode: multiply; }
+.gd-night .gd-dim { background: rgba(30, 40, 100, .42); mix-blend-mode: multiply; }
+.gd-snow { inset: 0; pointer-events: none; opacity: .9;
+  background-image: radial-gradient(circle, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle, #fff 0 1.1px, transparent 1.6px);
+  background-size: 60px 60px, 37px 37px; background-position: 0 0, 18px 11px; animation: gdSnow 9s linear infinite; }
+@keyframes gdSnow { to { background-position: 30px 240px, 2px 185px; } }
+
+/* がちゃん（庭の中）。下のまん中を合わせる */
+.gd-mover { bottom: 5%; width: 23%; transform: translateX(-50%); z-index: 2; }
+.gd-hop { position: relative; z-index: 1; }
+.gd-hop.hop { animation: gdHop .6s cubic-bezier(.3, .7, .4, 1); }
+.gd-flip { transform-origin: 50% 100%; transition: transform .25s; }
+.gd-gachan { animation: gdBreath 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.gd-mover.walking .gd-gachan { animation: gdWalk .42s ease-in-out infinite; }
+.gd-shadow { position: absolute; left: 18%; right: 18%; bottom: -2%; height: 7%; border-radius: 50%; background: rgba(70, 60, 40, .22); filter: blur(2px); z-index: 0; }
+@keyframes gdBreath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, .988); } }
+@keyframes gdWalk { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-2.5%) rotate(-2deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-2.5%) rotate(2deg); } }
+@keyframes gdHop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.06, .92); } 45% { transform: translateY(-22%) scale(.97, 1.04); } 80% { transform: translateY(0) scale(1.04, .95); } }
+
+/* がちゃんの絵（表情は重ねて1つだけ見せる） */
+.gf { position: relative; display: block; width: 100%; line-height: 0; }
+.gf > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.gf > .gf-face { opacity: 0; }
+.gf.f-smile .gf-smile, .gf.f-normal .gf-normal, .gf.f-happy .gf-happy, .gf.f-sad .gf-sad, .gf.f-sleep .gf-sleep, .gf.f-surprise .gf-surprise { opacity: 1; }
+/* 表情が1つだけのときは、いつもそれを見せる */
+.gf > .gf-face:only-of-type { opacity: 1; }
+
+/* 練習中・結果・手紙 */
+.gc-buddy .gc-buddy-gf { width: 50px; margin: 0 auto; }
+.gc-result > span { width: 64px; }
+.gc-mini { width: 100%; }
+.gc-gain small { opacity: .8; }
+
+/* おみせ・きせかえ・もようがえ */
+.gs-tabs { grid-template-columns: repeat(4, 1fr); }
+.gs-wallet { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 4px; border-radius: 14px;
+  background: color-mix(in srgb, #f3c64a 18%, var(--chip-bg)); border: var(--card-border); }
+.gs-wallet > span { color: #c27a12; font-size: 1.2rem; }
+.gs-wallet b { font-size: 1.35rem; }
+.gs-wallet small { flex-basis: 100%; font-size: .72rem; color: var(--ink-soft); }
+.gs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.gs-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 14px; text-align: center;
+  background: var(--chip-bg); border: var(--card-border); }
+.gs-card b { font-size: .76rem; line-height: 1.3; min-height: 2.6em; display: flex; align-items: center; }
+.gs-card .gs-thumb-img, .gs-card .gs-thumb-fig { width: 76px; height: 76px; object-fit: contain; }
+.gs-card .gs-thumb-fig { width: 72px; height: auto; }
+.gs-card.have { opacity: .78; }
+.gs-have { font-size: .68rem; color: var(--ink-soft); line-height: 1.3; }
+.gs-buy { padding: 4px 10px; min-height: 0; font-size: .8rem; font-weight: 800; }
+.gs-buy.arm { background: #e8783c; border-color: #e8783c; color: #fff; }
+.gs-fig .gs-big-fig { width: 170px; }
+.gs-garden-prev { border-radius: 14px; overflow: hidden; border: var(--card-border); }
+.gs-garden-prev .gd { margin-top: -8.333%; }
+.gs-top .gs-mid-fig { width: 112px; }
+
+/* ログインボーナス */
+.bonus-overlay { align-items: center; }
+.bonus { text-align: center; max-width: 380px; margin: auto; padding: 18px 18px 16px; }
+.bonus h2 { margin: 2px 0 4px; font-size: 1.15rem; }
+.bn-hello { margin: 0; font-weight: 800; color: var(--accent); }
+.bn-fig { width: 150px; margin: 0 auto; animation: gdHop .7s .2s cubic-bezier(.3, .7, .4, 1) 2; }
+.bn-get { margin: 4px 0 8px; font-size: 1.05rem; font-weight: 800; }
+.bn-get > span { color: #c27a12; }
+.bn-get b { font-size: 1.4rem; color: var(--accent); }
+.bn-stamps { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0; margin: 0 0 6px; }
+.bn-stamps li { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: .72rem; font-weight: 800;
+  border: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent); color: var(--ink-soft); }
+.bn-stamps li.on { border-style: solid; border-color: #e0a63a; background: #ffe7a6; color: #8a5a10; }
+.bn-stamps li.now { animation: gcPop .5s .4s ease-out both; box-shadow: 0 0 0 3px color-mix(in srgb, #e0a63a 35%, transparent); }
+.bn-note { margin: 0 0 8px; }
+.bn-gifts { display: grid; gap: 6px; margin-bottom: 10px; }
+.bn-gift { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--chip-bg); border: var(--card-border); text-align: left; font-size: .82rem; font-weight: 700; }
+.bn-gift img, .bn-gift .gf { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.bn-gift .gf { width: 47px; height: auto; }
+.bonus .btn { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gd *, .bn-fig, .bn-stamps li { animation: none !important; }
+}
