@@ -9,9 +9,9 @@
  * 飾る場所（place）は、庭（garden.js の PLACES.garden）か、家の中の部屋（room.js の roomPlace）。setPlace で切りかえ、あとは同じ動き。
  * かべ紙とゆか（place.whole の場所）は印を出さず、品をおすと、その部屋ぜんたいに使う。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=202612230832';
-import * as GD from './garden.js?v=202612230832';
-import * as RM from './room.js?v=202612230832';
+import * as SH from './shop.js?v=202612230838';
+import * as GD from './garden.js?v=202612230838';
+import * as RM from './room.js?v=202612230838';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -283,6 +283,8 @@ export function createGachanUi(ctx) {
     const y = body.scrollTop, html = tab === 'shop' ? shopHtml() : tab === 'wear' ? wearHtml() : tab === 'garden' ? decoHtml() : ctx.status();
     body.innerHTML = html;
     body.scrollTop = y;
+    // よこに長いえらびボタンは、えらんだ所が見えるように送る
+    for (const c of body.querySelectorAll('.gs-chips')) { const b = c.querySelector('[aria-pressed="true"]'); if (b && c.scrollWidth > c.clientWidth) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; }
     if (tab === 'shop') shopStage(); else if (tab === 'wear') wearStage(); else if (tab === 'garden') decoStage();
     if (editing) foot.innerHTML = btn('undo', askUndo ? 'ぜんぶ元にもどす？' : tab === 'wear' ? '着がえずにもどる' : 'かえずにもどる') + btn('done', 'できた', true);
     fitThumbs(body); fitThumbs(stage);
