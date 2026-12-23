@@ -49,11 +49,43 @@ test('はじめの日の練習で、すぐいくつか取れる', () => {
   assert.equal(st.flame.next, 3);
 });
 
-test('つづけた日・週・もどってきた・土日', () => {
+test('つづけた日・週・土日', () => {
   const a = [1, 2, 3, 4, 5, 9, 10].flatMap(d => ans(d, 12, 3));       // 12/1 は火曜
   const m = measure(a);
-  assert.equal(m.flame, 5); assert.equal(m.mic, 7); assert.equal(m.pot, 1); assert.equal(m.flag, 1);
+  assert.equal(m.flame, 5); assert.equal(m.mic, 7); assert.equal(m.flag, 1);
   assert.equal(m.bento, 1);                                             // 12/5 土
+});
+
+test('1週間に100問：月曜はじまりの週ごとに数える', () => {
+  assert.equal(measure([1, 2, 3].flatMap(d => ans(d, 12, 33))).pot, 0);                    // 99問
+  assert.equal(measure([...ans(1, 12, 60), ...ans(6, 12, 40)]).pot, 1);                     // 火と日は同じ週
+  assert.equal(measure([...ans(6, 12, 60), ...ans(7, 12, 40)]).pot, 0);                     // 日と月は別の週
+  assert.equal(measure([...ans(1, 12, 100), ...ans(8, 12, 120)]).pot, 2);
+});
+
+test('その月の自己ベスト：こえた日だけ数え、月がかわると新しく始まる', () => {
+  const days = L => L.flatMap(([d, n]) => ans(d, 12, n));
+  assert.equal(measure(days([[1, 10]])).record, 0);                                          // はじめの日は、もとの記録
+  assert.equal(measure(days([[1, 10], [2, 10], [3, 12], [4, 5], [5, 13]])).record, 2);       // 同じ数はこえていない
+  const jan = days([[1, 50]]), feb = days([[1, 5], [2, 6]]).map(a => ({ ...a, id: 'f' + a.id, d: a.d.replace('2026-12', '2027-01'), t: a.t + 31 * 864e5 }));
+  assert.equal(measure([...jan, ...feb]).record, 1);
+});
+
+test('音を聴く練習をしなくても、全部の種類の実績が金まで届く', () => {
+  const A = [ans(1, 9, 1), ans(1, 10, 1, { c: 'bass' }), ans(1, 11, 1, { l: 'grand' }), ans(1, 12, 1, { qt: 'mel', qg: 'a' }), ans(1, 13, 1, { qt: 'chd', qg: 'b' }), ans(1, 14, 1, { i: 'voice', v: 'ok' }), ans(1, 15, 1, { lv: 'weak' }), ans(1, 16, 1, { l: 'grand', du: 1 })].flat();
+  const pad = TROPHIES.find(t => t.id === 'pad'), m = measure(A);
+  assert.ok(m.pad >= pad.tiers[2]); assert.equal(m.ramen, 1);
+  assert.ok(!TROPHIES.some(t => /聴|休んだ|もどって/.test(t.goal + t.name)));
+});
+
+test('条件を入れかえた2つ：前に取った段階・日付・音符はそのままで、二重に入らない', () => {
+  const old = { pot: ['2026-12-01', '2026-12-10'], record: ['2026-12-02'] }, led = s => ledgerRows(s).reduce((l, [k, n]) => grant(l, k, n), {});
+  const A = award(statusOf(measure([]), old), old, '2026-12-24');
+  assert.deepEqual(A.saved, old); assert.deepEqual(A.news, []);
+  const w = [...ans(1, 12, 100), ...ans(8, 12, 120)], B = award(statusOf(measure(w), old), old, '2026-12-24');
+  assert.deepEqual(B.saved.pot, old.pot); assert.deepEqual(B.saved.record, old.record);
+  assert.ok(!B.news.some(n => n.id === 'pot' || n.id === 'record'));
+  assert.equal(balance(ledgerRows(old).reduce((l, [k, n]) => grant(l, k, n), led(old))), balance(led(old)));
 });
 
 test('連続・はやさ・まちがえた音のやり直し', () => {
@@ -65,7 +97,7 @@ test('連続・はやさ・まちがえた音のやり直し', () => {
 test('いろいろな読み方', () => {
   const mel = ans(1, 12, 4, { qt: 'mel', qg: 'x1' }), chd = ans(1, 12, 3, { qt: 'chd', qg: 'x2' });
   const m = measure([...mel, ...chd, ...ans(1, 13, 10, { c: 'bass', n: 'A2' }), ...ans(1, 14, 2, { c: 'ear', m: 'hear' }), ...ans(1, 15, 2, { i: 'voice', v: 'ok' }), ...ans(1, 16, 2, { lv: 'weak' }), ...ans(1, 17, 2, { l: 'grand', du: 1, ks: 'G', n: 'F#4' }), ...ans(1, 18, 1, { v: 'fail', ok: false })]);
-  assert.equal(m.lyric, 1); assert.equal(m.koma, 1); assert.equal(m.speaker, 1); assert.equal(m.lownote, 10); assert.equal(m.record, 2);
+  assert.equal(m.lyric, 1); assert.equal(m.koma, 1); assert.equal(m.speaker, 1); assert.equal(m.lownote, 10);
   assert.equal(m.bubble, 2); assert.equal(m.firstaid, 2); assert.equal(m.harmony, 2); assert.equal(m.globe, 2); assert.equal(m.mirrorball, 2);
   assert.equal(m.pad, 9); assert.equal(m.harisen, 0);
 });

@@ -5,7 +5,11 @@
  * Web MIDI は PC・Android の Chrome / Edge で使える（iPhone・iPad のブラウザは非対応）。
  * 判定の部分は test/midi.test.mjs で検証。
  */
-import { midiOf } from './theory.js?v=202612230853';
+<<<<<<< HEAD
+import { midiOf } from './theory.js?v=202612231009';
+=======
+import { midiOf } from './theory.js?v=202612231009';
+>>>>>>> origin/main
 
 const PC_TO_LETTER = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
 
