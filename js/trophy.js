@@ -4,7 +4,7 @@
  * 取った段階と日付は settings.trophies = { ID: [木の日, 銀の日, 金の日] } に残す。
  * 一度取った段階は、計算しなおした数が小さくなっても消さない（別の端末の記録が間に入ると、連続の数などは変わることがある）。
  * 2台で同時に取っても、同じIDの同じ段階は1つなので、音符は二重にならない。 */
-import { TROPHIES, PIANOS, RAINBOW, ROOMS, NOTES } from './trophy-data.js?v=202612230844';
+import { TROPHIES, PIANOS, RAINBOW, ROOMS, NOTES } from './trophy-data.js?v=202612231003';
 
 export const ALL = [...TROPHIES, ...PIANOS, RAINBOW];
 export const BY_ID = Object.fromEntries(ALL.map(t => [t.id, t]));
@@ -22,9 +22,9 @@ const LEVELS = ['intermediate', 'advanced', 'expert'];
  * ctx: { vis: 来た日, letters: 読んだ週のおたよりの数, wear: 服の数, garden: 庭の物の数, gifts: 季節のおくり物の数, bought: 買った数, level, questDays, questBest } */
 export function measure(answers, ctx = {}) {
   const list = answers.filter(a => a && a.v !== 'fail' && a.d);
-  const day = new Map(), okDay = new Map(), tDay = new Map(), bDay = new Map(), lettersDay = new Map(), months = new Map(), weeks = new Map();
+  const day = new Map(), okDay = new Map(), tDay = new Map(), bDay = new Map(), lettersDay = new Map(), months = new Map(), weeks = new Map(), weekSum = new Map();
   const morning = new Set(), night = new Set(), snack = new Set(), dinner = new Set(), lunch = new Set(), hours = new Set(), dayKinds = new Map(), kinds = new Set(), keys = new Set(), lv = new Map(), groups = new Map();
-  const c = { ok: 0, ng: 0, ear: 0, treble: 0, bass: 0, voice: 0, grand: 0, ks: 0, weak: 0, low: 0, high: 0, fast: 0, quick: 0, dual: 0, acc: 0 };
+  const c = { ok: 0, ng: 0, treble: 0, bass: 0, voice: 0, grand: 0, ks: 0, weak: 0, low: 0, high: 0, fast: 0, quick: 0, dual: 0, acc: 0 };
   for (const a of list) {
     inc(day, a.d);
     const h = new Date(a.t || 0).getHours();
@@ -39,7 +39,7 @@ export function measure(answers, ctx = {}) {
     if (!a.ok) { c.ng++; continue; }
     c.ok++; inc(okDay, a.d);
     const st = stepOf(a.n);
-    if (ear) c.ear++; else if (a.c === 'treble') c.treble++; else if (a.c === 'bass') c.bass++;
+    if (ear) { /* 音を聴く練習は、譜表の数には入れない */ } else if (a.c === 'treble') c.treble++; else if (a.c === 'bass') c.bass++;
     if (a.i === 'voice') c.voice++;
     if (a.l === 'grand') c.grand++;
     if (a.ks) c.ks++;
@@ -51,14 +51,17 @@ export function measure(answers, ctx = {}) {
     if (st !== null) { if (st <= C3) c.low++; if (st >= G5) c.high++; keys.add(semi(a.n)); const s = lettersDay.get(a.d) || new Set(); s.add(st % 7); lettersDay.set(a.d, s); }
   }
   const days = [...day.keys()].sort();
-  let streak = 0, run = 0, back = 0, weekend = 0, more = 0, prev = null, prevCount = 0;
+  let streak = 0, run = 0, weekend = 0, more = 0, prev = null, prevCount = 0, best = 0, bestMonth = '', records = 0;
   for (const d of days) {
     const n = dayNo(d);
     run = prev !== null && n - prev === 1 ? run + 1 : 1;
-    if (prev !== null && n - prev >= 4) back++;
     if (prev !== null && n - prev === 1 && day.get(d) > prevCount) more++;
     streak = Math.max(streak, run); prev = n; prevCount = day.get(d);
-    inc(months, d.slice(0, 7)); inc(weeks, Math.floor((n + 3) / 7));   // 月曜はじまりの週
+    inc(months, d.slice(0, 7)); inc(weeks, Math.floor((n + 3) / 7)); inc(weekSum, Math.floor((n + 3) / 7), day.get(d));   // 月曜はじまりの週
+    // 1日の正解数の、その月の自己ベスト。月ごとに新しく始まるので、多い日が1日あっても行きづまらない
+    if (d.slice(0, 7) !== bestMonth) { bestMonth = d.slice(0, 7); best = 0; }
+    const ok = okDay.get(d) || 0;
+    if (ok > best) { if (best) records++; best = ok; }
     if ((n + 3) % 7 >= 5) weekend++;
   }
   const s = sequences(list);
@@ -67,8 +70,8 @@ export function measure(answers, ctx = {}) {
   const early = new Set(days.filter(d => +d.slice(8, 10) <= 3).map(d => d.slice(0, 7))).size;
   const span = days.length > 1 ? dayNo(days[days.length - 1]) - dayNo(days[0]) : 0;
   return {
-    flame: streak, mic: days.length, salt: new Set(ctx.vis || []).size, don: count(day, n => n >= 30), flag: count(weeks, n => n >= 5), tambourine: count(months, n => n >= 15), pot: back, sunrise: morning.size, chopper: s.thrice, bottle: s.long15,
-    bigstar: c.ok, winkheart: count(okDay, n => n >= 30), film: s.runs20, manga: ctx.letters || 0, shinai: s.sharp, ogi: s.jumps, record: c.ear, wings: s.firstTen, cat: hours.size, spray: s.cleaned,
+    flame: streak, mic: days.length, salt: new Set(ctx.vis || []).size, don: count(day, n => n >= 30), flag: count(weeks, n => n >= 5), tambourine: count(months, n => n >= 15), pot: count(weekSum, n => n >= 100), sunrise: morning.size, chopper: s.thrice, bottle: s.long15,
+    bigstar: c.ok, winkheart: count(okDay, n => n >= 30), film: s.runs20, manga: ctx.letters || 0, shinai: s.sharp, ogi: s.jumps, record: records, wings: s.firstTen, cat: hours.size, spray: s.cleaned,
     cup: c.treble, goggles: c.bass, bubble: c.voice, speaker: G.filter(g => g.qt === 'chd' && g.n >= 3).length, book: c.grand, pad: kinds.size, car: keys.size, globe: c.ks, hamburg: dinner.size, race: s.race,
     firstaid: c.weak, balance: both, telescope: night.size, jacket: ctx.wear || 0, pan: ctx.level || 1, lownote: c.low, bandage: s.fixed, hangul: s.solid, tomato: early, whitetee: more,
     ballet: ctx.questDays || 0, sunflower: ctx.questBest || 0, giraffe: c.high, bento: weekend, pochi: ctx.gifts || 0, chicks: ctx.garden || 0, lyric: G.filter(g => g.qt === 'mel' && g.n >= 4).length, pudding: snack.size, ramen: count(dayKinds, x => x.size >= 3), dolphin: s.rescue,
