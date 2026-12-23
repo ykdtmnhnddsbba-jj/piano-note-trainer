@@ -20,13 +20,14 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612230840">
-<link rel="stylesheet" href="css/trophy.css?v=202612230840">
+<link rel="stylesheet" href="css/style.css?v=202612230854">
+<link rel="stylesheet" href="css/trophy.css?v=202612230854">
+<link rel="stylesheet" href="css/guests.css?v=202612230854">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612230840"></script>
+<script type="module" src="js/app.js?v=202612230854"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -83,9 +84,11 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
       <span class="gc-bubble" id="gcBubble" aria-live="polite"></span>
     </button>
     <button class="gc-house" id="btnHouse"><span></span></button>
+    <div class="gv-layer" id="gcGuests"></div>
     <button class="gc-side prev" data-side="-1" hidden>‹</button><button class="gc-side next" data-side="1" hidden>›</button>
     </div>
     <div class="gc-rooms" id="gcRooms" role="group" aria-label="行く所をえらぶ" hidden></div>
+    <button class="gv-strip" id="btnGuests" aria-label="お客さんの図鑑を開く" hidden></button>
     <div class="gc-tools">
       <button class="gc-tool" id="btnShop"><span class="gt-ico" aria-hidden="true">🛍</span>おみせ</button>
       <button class="gc-tool" id="btnWear"><span class="gt-ico" aria-hidden="true">🎀</span>きせかえ</button>
@@ -352,6 +355,18 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
   <div class="seg" id="trTabs"><button data-v="rooms">トロフィーの部屋</button><button data-v="list">実績の一覧</button></div>
   <div id="trBody"></div>
 </main>
+
+<main class="screen page" id="guestOverlay" aria-labelledby="guestTitle">
+  <header class="panel-head"><button class="icon-btn page-back" data-back aria-label="もどる" hidden>‹</button><h2 id="guestTitle" tabindex="-1">お客さんの図鑑</h2></header>
+  <div id="gvBody"></div>
+</main>
+
+<div class="sheet-overlay bonus-overlay" id="gvPopOverlay" hidden>
+  <section class="panel tr-award" role="dialog" aria-modal="true" aria-labelledby="gvPopTitle">
+    <div id="gvPopBody"></div>
+    <div class="row-btns"><button class="btn-ghost" data-close>とじる</button><button class="btn-primary" id="btnGvBook">図鑑を見る</button></div>
+  </section>
+</div>
 
 <div class="sheet-overlay bonus-overlay" id="trAwardOverlay" hidden>
   <section class="panel tr-award" role="dialog" aria-modal="true" aria-labelledby="trAwardTitle">

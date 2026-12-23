@@ -1,26 +1,27 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230840';
-import * as Q from './quiz.js?v=202612230840';
-import * as S from './store.js?v=202612230840';
-import { renderQuestion, viewFor } from './staff.js?v=202612230840';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230840';
-import * as ST from './stats.js?v=202612230840';
-import { DriveSync, trimRead } from './sync.js?v=202612230840';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230840';
-import * as G from './gachan.js?v=202612230840';
-import * as SH from './shop.js?v=202612230840';
-import { createTrophies } from './trophy-app.js?v=202612230840';
-import * as GD from './garden.js?v=202612230840';
-import * as RM from './room.js?v=202612230840';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230840';
-import * as FX from './sparkle.js?v=202612230840';
-import * as PF from './profile.js?v=202612230840';
-import * as LT from './letter.js?v=202612230840';
-import * as QU from './quest.js?v=202612230840';
-import { LINES, songOf } from './gachan-lines.js?v=202612230840';
-import * as K from './keyboard.js?v=202612230840';
-import { PianoMic, micSupported } from './mic.js?v=202612230840';
-import { Piano } from './audio.js?v=202612230840';
+import * as T from './theory.js?v=202612230854';
+import * as Q from './quiz.js?v=202612230854';
+import * as S from './store.js?v=202612230854';
+import { renderQuestion, viewFor } from './staff.js?v=202612230854';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230854';
+import * as ST from './stats.js?v=202612230854';
+import { DriveSync, trimRead } from './sync.js?v=202612230854';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230854';
+import * as G from './gachan.js?v=202612230854';
+import * as SH from './shop.js?v=202612230854';
+import { createTrophies } from './trophy-app.js?v=202612230854';
+import * as GD from './garden.js?v=202612230854';
+import { createGuests } from './guests-app.js?v=202612230854';
+import * as RM from './room.js?v=202612230854';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230854';
+import * as FX from './sparkle.js?v=202612230854';
+import * as PF from './profile.js?v=202612230854';
+import * as LT from './letter.js?v=202612230854';
+import * as QU from './quest.js?v=202612230854';
+import { LINES, songOf } from './gachan-lines.js?v=202612230854';
+import * as K from './keyboard.js?v=202612230854';
+import { PianoMic, micSupported } from './mic.js?v=202612230854';
+import { Piano } from './audio.js?v=202612230854';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -389,7 +390,7 @@ function renderScene() {
     $('#gcScene').innerHTML = inRoom ? html.replace(/decoding="async"/g, 'decoding="sync"') : html;
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const asleep = !!$('#gcScene .rm-inbed');
-    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night: asleep || new Date().getHours() >= 22 || new Date().getHours() < 5, walk: !asleep });
+    gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night: asleep || new Date().getHours() >= 22 || new Date().getHours() < 5, walk: !asleep, range: () => guests.range() });
     gcSceneKey = key;
     // 家（庭）と、青い扉（部屋）をおす所。がちゃんをさわる所とは別のボタン
     const b = $('#btnHouse');
@@ -406,6 +407,7 @@ function renderScene() {
     }
     nav.innerHTML = [['', '🌷 庭'], ...rooms.map(r => [r.id, r.name])].map(([id, n]) => `<button data-room="${id}" aria-pressed="${id === inRoom}">${n}</button>`).join('');
   }
+  guests.paint();
   $('#gcNotesNum').textContent = fmtNotes(notesNow());
 }
 function renderGachan() {
@@ -667,7 +669,19 @@ const trophies = createTrophies({
   onNotes: () => { if ($('#home').classList.contains('on')) renderGachan(); },
 });
 let trophyTimer = null;
-function checkTrophies(ms = 400) { clearTimeout(trophyTimer); trophyTimer = setTimeout(() => { if (trophies.waiting()) return checkTrophies(1500); notesNow(); trophies.check(); }, ms); }
+function checkTrophies(ms = 400) { clearTimeout(trophyTimer); trophyTimer = setTimeout(() => { if (trophies.waiting()) return checkTrophies(1500); notesNow(); guests.check(); trophies.check(); }, ms); }
+/* ---------- 庭のお客さんと図鑑（guests-app.js） ---------- */
+const TONE = { ド: 60, レ: 62, ミ: 64, ファ: 65, ソ: 67, ラ: 69, シ: 71 };
+const guests = createGuests({
+  settings: () => settings, answers: () => answers, day: () => S.localDate(), dev: devMode, show: () => show('guestOverlay'),
+  save: () => { S.keepSettings(settings); drive.schedule(); },
+  garden: gardenNow, home: homeNow, streakAt: d => S.streak(answers, d).days, inRoom: () => !!inRoom,
+  onHome: () => $('#home').classList.contains('on'), wait: () => trophies.waiting(),
+  figure: () => GD.figureHtml({ wear: wearNow(), face: 'happy', faces: ['happy'] }),
+  tone: n => { piano.unlock(); piano.play(TONE[n]).catch(err => toast(err.message)); },
+  arrived: names => { gcSay({ text: `あっ、${names}が遊びに来てくれたよ！`, raw: '' }); gcJump(); },
+  party: () => FX.confetti({ n: 24 }), onNotes: () => { $('#gcNotesNum').textContent = fmtNotes(notesNow()); },
+});
 const fmtNotes = n => (n === Infinity ? '∞' : String(n));
 
 /* ---------- 庭の画面 ---------- */

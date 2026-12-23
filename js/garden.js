@@ -2,10 +2,10 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise、身につける物 w-名前、まわりに漂うつぶ a-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=202612230840';
-import { GSIZE, GART_V } from './garden-data.js?v=202612230840';
-import { AURA } from './aura-data.js?v=202612230840';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230840';
+import { ART } from './gachan-art-data.js?v=202612230854';
+import { GSIZE, GART_V } from './garden-data.js?v=202612230854';
+import { AURA } from './aura-data.js?v=202612230854';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=202612230854';
 
 const V = ART.v;
 const GV = GART_V;
@@ -102,8 +102,9 @@ export const PLACES = {
 };
 
 /* がちゃんを動かす：ときどき左右に歩く・跳ねる・まばたき・話すときは口を動かす。夜はときどき目を閉じる
+ * range：歩くはば（よこ %。お客さんが来ている日は、せまくなる）
  * walk=false：ベッドでねている時など、その場から動かない（話しかけると少しだけ目をあけて、またねる） */
-export function startGarden(root, { reduced = false, night = false, walk = true } = {}) {
+export function startGarden(root, { reduced = false, night = false, walk = true, range = () => [46, 66] } = {}) {
   const mover = root.querySelector('.gd-mover'), flip = root.querySelector('.gd-flip'), hop = root.querySelector('.gd-hop'), fig = root.querySelector('.gd-gachan');
   if (!mover || !fig) return null;
   let base = night ? 'sleep' : 'smile';
@@ -129,8 +130,9 @@ export function startGarden(root, { reduced = false, night = false, walk = true 
     if (mode === 'idle' && now > until) {
       if (Math.random() < 0.25) { hopNow(); until = now + 2200; }
       else {
-        target = 46 + Math.random() * 20;
-        if (Math.abs(target - x) < 4) target = x > 56 ? 47 : 65;
+        const [lo, hi] = range();
+        target = lo + Math.random() * (hi - lo);
+        if (Math.abs(target - x) < 4) target = x > (lo + hi) / 2 ? lo + 1 : hi - 1;
         dir = Math.sign(target - x) || 1; mode = 'walk';
         flip.style.transform = dir < 0 ? 'scaleX(-1)' : '';
         mover.classList.add('walking');

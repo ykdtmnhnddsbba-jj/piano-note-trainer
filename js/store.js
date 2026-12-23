@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS = {
   led: {},                 // 音符の通帳（もらった数・払った数をその時のまま。js/notes.js。同期でどちらの端末の分も残す）
   wear: null,              // がちゃんが身につけている物 { 場所: 品のID }（null なら、前の「そうび」から引きつぐ）
   garden: null,            // 庭に置いている物 { 置き場所: 品のID }（null なら、持っている物からおすすめに並べる）
+  guests: null,            // 庭のお客さんに会った記録 { 日付: ['a:id', 'b:id'] }（guests.js。同期でどちらの端末の分も残す）
   room: null,              // 家の中に置いている物 { '部屋-場所': 品のID }（null なら、はじめから持っている物を並べる。room.js）
   autoPlay: true,
   playAfter: true,         // 楽譜を見て答えるモードで、答えたあとに正解の音を鳴らす
