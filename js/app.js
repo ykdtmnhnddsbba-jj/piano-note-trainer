@@ -1,26 +1,26 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612230759';
-import * as Q from './quiz.js?v=202612230759';
-import * as S from './store.js?v=202612230759';
-import { renderQuestion, viewFor } from './staff.js?v=202612230759';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612230759';
-import * as ST from './stats.js?v=202612230759';
-import { DriveSync, trimRead } from './sync.js?v=202612230759';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230759';
-import * as G from './gachan.js?v=202612230759';
-import * as SH from './shop.js?v=202612230759';
-import { createTrophies } from './trophy-app.js?v=202612230759';
-import * as GD from './garden.js?v=202612230759';
-import * as RM from './room.js?v=202612230759';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230759';
-import * as FX from './sparkle.js?v=202612230759';
-import * as PF from './profile.js?v=202612230759';
-import * as LT from './letter.js?v=202612230759';
-import * as QU from './quest.js?v=202612230759';
-import { LINES, songOf } from './gachan-lines.js?v=202612230759';
-import * as K from './keyboard.js?v=202612230759';
-import { PianoMic, micSupported } from './mic.js?v=202612230759';
-import { Piano } from './audio.js?v=202612230759';
+import * as T from './theory.js?v=202612230802';
+import * as Q from './quiz.js?v=202612230802';
+import * as S from './store.js?v=202612230802';
+import { renderQuestion, viewFor } from './staff.js?v=202612230802';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612230802';
+import * as ST from './stats.js?v=202612230802';
+import { DriveSync, trimRead } from './sync.js?v=202612230802';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612230802';
+import * as G from './gachan.js?v=202612230802';
+import * as SH from './shop.js?v=202612230802';
+import { createTrophies } from './trophy-app.js?v=202612230802';
+import * as GD from './garden.js?v=202612230802';
+import * as RM from './room.js?v=202612230802';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612230802';
+import * as FX from './sparkle.js?v=202612230802';
+import * as PF from './profile.js?v=202612230802';
+import * as LT from './letter.js?v=202612230802';
+import * as QU from './quest.js?v=202612230802';
+import { LINES, songOf } from './gachan-lines.js?v=202612230802';
+import * as K from './keyboard.js?v=202612230802';
+import { PianoMic, micSupported } from './mic.js?v=202612230802';
+import { Piano } from './audio.js?v=202612230802';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -338,7 +338,7 @@ function renderScene() {
   const html = sceneHtml(inRoom), key = `${home}|${inRoom}|${html}`;   // 家が大きくなると、絵が同じ部屋でも、行ける部屋がふえる
   if (key !== gcSceneKey) {
     if (gardenRun) gardenRun.stop();
-    $('#gcScene').innerHTML = html;
+    $('#gcScene').innerHTML = inRoom ? html.replace(/decoding="async"/g, 'decoding="sync"') : html;
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const asleep = !!$('#gcScene .rm-inbed');
     gardenRun = GD.startGarden($('#gcScene .gd'), { reduced, night: asleep || new Date().getHours() >= 22 || new Date().getHours() < 5, walk: !asleep });
@@ -351,6 +351,11 @@ function renderScene() {
     b.firstElementChild.textContent = inRoom ? '庭へ出る' : '中に入る';
     const nav = $('#gcRooms');
     nav.hidden = !inRoom;
+    for (const b of document.querySelectorAll('.gc-side')) {
+      const to = besideRoom(+b.dataset.side);
+      b.hidden = !to;
+      if (to) b.setAttribute('aria-label', `となりの部屋へ：${RM.ROOMS.find(r => r.id === to).name}`);
+    }
     nav.innerHTML = [['', '🌷 庭'], ...rooms.map(r => [r.id, r.name])].map(([id, n]) => `<button data-room="${id}" aria-pressed="${id === inRoom}">${n}</button>`).join('');
   }
   $('#gcNotesNum').textContent = fmtNotes(notesNow());
@@ -676,13 +681,90 @@ async function goRoom(room) {
   renderScene();
   void box.offsetWidth; box.classList.add('enter');
   sayRoom(room ? '' : 'お外は気持ちいいね！');
+  readyBeside();
+}
+/* ---------- となりの部屋へスライド ----------
+ * 部屋の絵を左右にスライドするか、はしの矢印をおす。指について動き、となりの部屋が見えてくる。
+ * はしの部屋では少し動いてもどるだけで、庭には出ない（外へは青い扉から）。たての動きは、ページのスクロールのまま（css の touch-action） */
+function besideRoom(dir, from = inRoom) {
+  const l = RM.roomsFor(homeNow()).map(r => r.id), i = l.indexOf(from);
+  return i < 0 ? '' : l[i + dir] || '';
+}
+const readyBeside = () => { if (inRoom) for (const d of [-1, 1]) { const to = besideRoom(d); if (to) RM.preload(sceneHtml(to)); } };
+function sideRoom(room, dir) {
+  const wrap = $('#gcScene'), old = wrap.querySelector('.rm-side');
+  if (old && old.dataset.room === room) return;
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'rm-side'; el.dataset.room = room; el.style.left = `${dir * 100}%`;
+  el.innerHTML = sceneHtml(room).replace(/decoding="async"/g, 'decoding="sync"');
+  wrap.append(el);
+}
+let sliding = false;
+/* to：行く部屋（'' なら、もとの部屋にもどる）、dir：1=右の部屋（絵は左へ動く） */
+function slideEnd(to, dir) {
+  const wrap = $('#gcScene'), my = ++roomMove;
+  const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  sliding = true;
+  wrap.classList.add('slide');
+  wrap.style.setProperty('--dx', to ? `${-dir * 100}%` : '0px');
+  setTimeout(() => {
+    sliding = false;
+    wrap.classList.remove('slide');
+    wrap.style.removeProperty('--dx');
+    const s = wrap.querySelector('.rm-side');
+    if (s) s.remove();
+    if (!to || my !== roomMove) return;
+    inRoom = to; renderScene(); sayRoom(); readyBeside();
+  }, reduced ? 0 : 260);
+}
+async function slideTo(to) {
+  if (sliding || !to || to === inRoom) return;
+  const ids = RM.ROOMS.map(r => r.id), dir = ids.indexOf(to) > ids.indexOf(inRoom) ? 1 : -1, from = inRoom;
+  $('.gc-stage-box').classList.remove('enter');
+  await RM.preload(sceneHtml(to), 1500);
+  if (sliding || inRoom !== from) return;
+  sideRoom(to, dir);
+  void $('#gcScene').offsetWidth;
+  slideEnd(to, dir);
+}
+for (const b of document.querySelectorAll('.gc-side')) b.addEventListener('click', () => slideTo(besideRoom(+b.dataset.side)));
+{
+  const box = $('.gc-stage-box');
+  let g = null, moved = false;
+  box.addEventListener('pointerdown', e => { moved = false; g = inRoom && !sliding && e.isPrimary && !e.button && !e.target.closest('.gc-side') ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), on: false, dx: 0 } : null; });
+  box.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }
+      if (Math.abs(dx) < 10) return;
+      g.on = moved = true;
+      box.classList.remove('enter');
+      try { box.setPointerCapture(g.id); } catch (err) { /* つかめなくても動く */ }
+    }
+    const dir = dx < 0 ? 1 : -1, to = besideRoom(dir);
+    if (to) sideRoom(to, dir);
+    g.dx = dx; g.dir = dir; g.to = to;
+    $('#gcScene').style.setProperty('--dx', `${to ? dx : dx * 0.18}px`);
+  });
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const w = box.clientWidth, fast = Math.abs(g.dx) > 24 && Math.abs(g.dx) / (performance.now() - g.t) > 0.45;
+    if (g.on) slideEnd(e.type === 'pointerup' && g.to && (Math.abs(g.dx) > w * 0.28 || fast) ? g.to : '', g.dir);
+    g = null;
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  // スライドしたあとの指ばなしで、扉やがちゃんを押したことにしない
+  box.addEventListener('click', e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function sayRoom(text = '') {
   roomSaid = text || RM.roomLine(inRoom, roomNow(), { night: RM.isBedtime(new Date().getHours()), last: roomSaid });
   gcSay({ text: roomSaid, raw: '' });
 }
 $('#btnHouse').addEventListener('click', () => goRoom(inRoom ? '' : 'main'));
-$('#gcRooms').addEventListener('click', e => { const b = e.target.closest('button[data-room]'); if (b) goRoom(b.dataset.room); });
+$('#gcRooms').addEventListener('click', e => { const b = e.target.closest('button[data-room]'); if (b) (inRoom && b.dataset.room ? slideTo : goRoom)(b.dataset.room); });
 $('#gcStage').addEventListener('click', () => {
   // 部屋の中では、部屋や家具の話もする
   if (inRoom && ($('#gcScene .rm-inbed') || Math.random() < 0.6)) { sayRoom(); return gcJump(); }

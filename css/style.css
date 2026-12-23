@@ -1081,6 +1081,16 @@ html:not([data-theme="pop"]) .bkey {
 .gc-stage-box.wait .gc-scene-wrap { opacity: .55; transition: opacity .2s .15s; }
 .gc-stage-box.enter .gc-scene-wrap { animation: rmEnter .5s ease-out; }
 @keyframes rmEnter { from { clip-path: circle(6% at 20% 56%); } to { clip-path: circle(125% at 20% 56%); } }
+/* となりの部屋へのスライド（js/app.js）。よこの動きだけを受け取り、たてはページのスクロールのまま */
+.gc-stage-box, .gc-stage-box button { touch-action: pan-y; }
+.gc-scene-wrap { position: relative; }
+.gc-scene-wrap > .gd, .gc-scene-wrap > .rm-side { transform: translateX(var(--dx, 0px)); }
+.gc-scene-wrap.slide > .gd, .gc-scene-wrap.slide > .rm-side { transition: transform .25s cubic-bezier(.25, .8, .35, 1); }
+.rm-side { position: absolute; top: 0; width: 100%; }
+.gc-side { position: absolute; top: 34%; width: 27px; height: 60px; padding: 0; border: 0; border-radius: 12px; display: grid; place-items: center; font: 900 1.5rem/1 system-ui, sans-serif; color: #5a4632; background: rgba(255, 252, 240, .82); box-shadow: 0 0 0 1.5px rgba(90, 70, 40, .35), 0 1px 4px rgba(60, 40, 20, .25); cursor: pointer; }
+.gc-side.prev { left: 1px; border-radius: 4px 14px 14px 4px; } .gc-side.next { right: 1px; border-radius: 14px 4px 4px 14px; }
+.gc-side[hidden] { display: none; }
+.gc-side:focus-visible { outline: 3px solid var(--accent); }
 .gc-rooms { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
 .gc-rooms::-webkit-scrollbar { display: none; }
 .gc-rooms[hidden] { display: none; }
