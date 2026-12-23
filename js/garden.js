@@ -2,9 +2,9 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=202612230633';
-import { GSIZE } from './garden-data.js?v=202612230633';
-import { ITEM } from './shop.js?v=202612230633';
+import { ART } from './gachan-art-data.js?v=202612230644';
+import { GSIZE } from './garden-data.js?v=202612230644';
+import { ITEM } from './shop.js?v=202612230644';
 
 const V = ART.v;
 const GV = '202612230700';

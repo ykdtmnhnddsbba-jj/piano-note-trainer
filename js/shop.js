@@ -12,7 +12,7 @@
  *   garden: { 置き場所: 品のID }           … 庭に置いている物（新しい方の設定が勝つ）。null ならおすすめの並べ方
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230633';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612230644';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
