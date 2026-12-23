@@ -1,7 +1,7 @@
 /* 「実績」の画面のHTML（部屋・一覧・くわしく・取ったときのお知らせ）。判定は trophy.js、一覧は trophy-data.js
  * トロフィーは、実績を取ると決まった場所に自動で飾られる（並べる・外す操作はない） */
-import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=065946';
-import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=065946';
+import { ROOMS, TROPHIES, TIER_NAMES } from './trophy-data.js?v=070647';
+import { BY_ID, noteFor, goalText, summary, nextUp } from './trophy.js?v=070647';
 
 const TV = '202612231';
 const src = n => `img/trophy/${n}.webp?v=${TV}`;
@@ -10,7 +10,8 @@ const jd = d => { const [, m, x] = d.split('-').map(Number); return `${m}月${x}
 const num = n => Number(n).toLocaleString('ja-JP');
 
 /* 部屋の絵（1000×1380）の中の場所。棚の上の面は y=560 と 920 */
-const X = [140, 380, 620, 860], SHELF = [560, 920];
+const X = [120, 310, 500, 690, 880], SHELF = [560, 920];
+const inRoom = id => TROPHIES.filter(t => t.room === id);
 const stars = tier => `<span class="tr-stars" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= tier ? 'on' : ''}">★</i>`).join('')}</span>`;
 const stateText = s => (s.tier ? TIER_NAMES[s.tier] : 'まだ');
 
@@ -23,8 +24,8 @@ export function trophyPic(id, tier, cls = '') {
 
 export function roomTabs(status, cur) {
   return `<div class="tr-dots" role="tablist" aria-label="部屋をえらぶ">${ROOMS.map(r => {
-    const n = TROPHIES.filter(t => t.room === r.id && status[t.id].tier).length;
-    return `<button role="tab" data-room="${r.id}" aria-selected="${r.id === cur}" class="${r.id === cur ? 'on' : ''}" style="--rc:${r.color}" aria-label="${r.name}（${n}/8）"><i></i><small class="num">${n}/8</small></button>`;
+    const L = inRoom(r.id), n = L.filter(t => status[t.id].tier).length;
+    return `<button role="tab" data-room="${r.id}" aria-selected="${r.id === cur}" class="${r.id === cur ? 'on' : ''}" style="--rc:${r.color}" aria-label="${r.name}（${n}/${L.length}）"><i></i><small class="num">${n}/${L.length}</small></button>`;
   }).join('')}</div>`;
 }
 
@@ -38,9 +39,9 @@ export function roomHtml(id, status, { fig = '', fresh = new Set(), sel = '' } =
   const p = status['piano-' + id];
   return `<div class="tr-room" style="--rc:${r.color}">
     <img class="tr-bg" src="${src('room-' + id)}" alt="" draggable="false">
-    ${TROPHIES.filter(t => t.room === id).map(t => btn(t, X[t.slot % 4], SHELF[t.slot >> 2] + 6, 200)).join('')}
+    ${TROPHIES.filter(t => t.room === id).map(t => btn(t, X[t.slot % 5], SHELF[Math.floor(t.slot / 5)] + 6, 182)).join('')}
     ${btn(BY_ID['piano-' + id], 330, 1332, 400)}
-    ${p.tier ? '' : `<span class="tr-piano-note">あと${8 - p.value}つでピアノがとどくよ</span>`}
+    ${p.tier ? '' : `<span class="tr-piano-note">あと${inRoom(id).length - p.value}こでピアノがとどくよ</span>`}
     ${fig ? `<span class="tr-fig">${fig}</span>` : ''}
   </div>`;
 }

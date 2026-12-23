@@ -11,7 +11,7 @@
  *   opts.keySig : 調号（'G'、'Bb' など。'C' か省略で調号なし）
  *   opts.ink / opts.noteColor : 色
  */
-import { vexKey } from './theory.js?v=065946';
+import { vexKey } from './theory.js?v=070647';
 
 const W = 250;
 const LINE = 10; // 線の間隔（VexFlow 既定）
