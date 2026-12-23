@@ -30,12 +30,31 @@ test('タイムアタックのお題：2026-12-24 からは出ない。前の日
   const swapped = [];
   for (let t = Date.UTC(2026, 10, 1); t < Date.UTC(2029, 0, 1); t += 864e5) {
     const day = new Date(t).toISOString().slice(0, 10), was = old(day), now = Q.questOf(day).id;
-    if (day >= '2026-12-24' && was === 'ta1') { assert.notEqual(now, 'ta1', day); swapped.push(day); } else assert.equal(now, was, day);
+    if (day >= '2026-12-24' && was === 'ta1') { assert.notEqual(now, 'ta1', day); swapped.push(day); } else if (day >= '2026-12-24' && was === 'ear10') assert.equal(now, 'run5x3', day); else assert.equal(now, was, day);
   }
   assert.deepEqual(swapped.slice(0, 4), ['2026-12-28', '2027-01-01', '2027-01-20', '2027-01-24']);
   // 前にタイムアタックでできた日は、できた日のまま
   const past = ['2026-12-04', '2026-12-11', '2026-12-15'];
   assert.deepEqual(Q.questDays(past.map(d => rec(d, { ta: 'ta1' }))), past);
+});
+
+test('音を聴くお題：2026-12-24 からは「5問連続の正解を3回」。前にできた日はそのまま', () => {
+  const ear = [], was = [];
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2029, 0, 1); t += 864e5) {
+    const day = new Date(t).toISOString().slice(0, 10), id = Q.questOf(day).id;
+    if (id === 'ear10') was.push(day);
+    if (id === 'run5x3') ear.push(day);
+  }
+  assert.ok(was.length > 3 && was.every(d => d < '2026-12-24'));
+  assert.ok(ear.every(d => d >= '2026-12-24'));
+  assert.deepEqual(ear.slice(0, 3), ['2027-01-06', '2027-01-20', '2027-01-25']);          // 1/20 は、タイムアタックの引き直しで当たっていた日
+  assert.deepEqual(Q.questDays(was.flatMap(d => Array.from({ length: 10 }, () => rec(d, { c: 'ear', ok: false })))), was);
+  // 数え方：まちがえたら数え直し。どの譜表、どの問題でも進む
+  const run = (n, x) => Array.from({ length: n }, (_, i) => rec('2027-01-06', { t: Date.parse('2027-01-06T10:00:00') + i * 1000, ...x }));
+  const cut = run(15); cut[7].ok = false;
+  assert.equal(Q.questProgress('2027-01-06', run(14)).done, 2);
+  assert.equal(Q.questProgress('2027-01-06', cut).done, 2);
+  for (const x of [{ c: 'treble' }, { c: 'bass' }, { c: 'ear' }, { l: 'grand' }, { lv: 'weak' }, { qt: 'mel', qg: 'a' }, { ms: 9000 }]) assert.ok(Q.questProgress('2027-01-06', run(15, x)).complete);
 });
 
 test('進みぐあい：その日の記録だけで数え、聞き取れなかった回は数えない', () => {
