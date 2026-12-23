@@ -9,9 +9,9 @@
  * - 弾いた問題は、ふだんの練習の記録に1回だけ入る（lv='stage', rc=会の名前）。発表会のごほうびは、通帳の a:rc:会の名前 の1行
  * - 記録 settings.recitals = { 会の名前: {…} }。会の名前は 'w:月曜の日付' か 'm:YYYY-MM' で、公開したら変えない。
  *   同期はどちらの端末の分も残し、同じ会を2台で弾いたら先の方。ごほうびも、通帳の行の名前が同じなので1回 */
-import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=202612232307';
-import { addDays, weekStart, weekLabel } from './letter.js?v=202612232307';
-import { decorate, fixBarAccidentals } from './quiz.js?v=202612232307';
+import { parseNote, toId, diatonicIndex, midiOf, fullName, staffStep } from './theory.js?v=202612232312';
+import { addDays, weekStart, weekLabel } from './letter.js?v=202612232312';
+import { decorate, fixBarAccidentals } from './quiz.js?v=202612232312';
 
 export const REWARD = { w: 50, m: 150 };
 export const WEEK_NOTES = 10;

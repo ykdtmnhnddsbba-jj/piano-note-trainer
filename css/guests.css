@@ -56,7 +56,7 @@
 .gv-detail { margin: 0 0 12px; padding: 12px 14px 14px; border-radius: 16px; background: var(--chip-bg); border: var(--card-border); font-size: .84rem; line-height: 1.6; }
 .gv-scene { display: flex; justify-content: center; align-items: flex-end; gap: 4%; height: 168px; padding: 10px; border-radius: 14px; background: linear-gradient(#bfe0f5, #e8f3f3 58%, #c3ddae 58.5%); }
 .gv-hero { width: auto; height: 100%; max-width: 62%; object-fit: contain; object-position: 50% 100%; }
-.gv-fig { flex: none; width: 118px; }
+.gv-fig { flex: none; width: 136px; }
 .gv-detail h4 { margin: 10px 0 0; font-size: 1.1rem; font-weight: 900; } .gv-detail h4 small { margin-left: 8px; font-size: .76rem; font-weight: 500; color: var(--ink-soft); }
 .gv-lv { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; } .gv-detail .gv-hearts i { font-size: 1rem; color: color-mix(in srgb, var(--ink) 22%, transparent); } .gv-detail .gv-hearts .on { color: #ee7f8f; }
 .gv-next { margin: 0; font-size: .76rem; color: var(--ink-soft); }
