@@ -9,9 +9,9 @@
  * 飾る場所（place）は、庭（garden.js の PLACES.garden）か、家の中の部屋（room.js の roomPlace）。setPlace で切りかえ、あとは同じ動き。
  * かべ紙とゆか（place.whole の場所）は印を出さず、品をおすと、その部屋ぜんたいに使う。
  * 記録や音符には直接さわらず、app.js から渡された ctx を通す */
-import * as SH from './shop.js?v=074736';
-import * as GD from './garden.js?v=074736';
-import * as RM from './room.js?v=074736';
+import * as SH from './shop.js?v=075240';
+import * as GD from './garden.js?v=075240';
+import * as RM from './room.js?v=075240';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -219,7 +219,7 @@ export function createGachanUi(ctx) {
     const kinds = [...new Set(place.spots.flatMap(s => s[1]))];
     const mine = SH.ITEMS.filter(i => kinds.includes(i.kind) && own.has(i.id));
     const note = i => { const sp = whereIs(i.id, g); return whole(sp) ? '使っているよ' : sp ? `「${esc(spotName(sp))}」に` : 'しまってある'; };
-    const go = placeChips([['garden', '🌷 庭'], ...rooms().map(r => [r.id, r.name]), ...(ctx.home() < SH.HOMES.length ? [['+', '＋ 部屋をふやす']] : [])]);
+    const go = placeChips([['garden', '🌷 庭'], ...rooms().map(r => [r.id, r.name]), ...(ctx.home() < SH.HOMES.length ? [['+', '＋ おうちを大きく']] : [])]);
     if (spot) {
       const [, ks, name] = place.spots.find(s => s[0] === spot), fit = mine.filter(i => ks.includes(i.kind));
       const kn = ks.map(k => SH.KIND_NAMES[k]).join('・');

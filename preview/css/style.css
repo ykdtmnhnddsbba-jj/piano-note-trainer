@@ -1075,6 +1075,7 @@ html:not([data-theme="pop"]) .bkey {
 .gc-house { position: absolute; padding: 0; border: 0; background: none; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gc-house > span { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 20%); padding: 3px 9px; border-radius: 99px; white-space: nowrap; font-size: .66rem; font-weight: 800; line-height: 1.35;
   color: #4a3d2e; background: rgba(255, 252, 240, .94); box-shadow: 0 0 0 1.5px rgba(90, 70, 40, .45), 0 1px 4px rgba(60, 40, 20, .25); }
+.gc-house:not(.in) > span { transform: translate(-50%, 72%); }
 .gc-house:active { background: rgba(255, 255, 255, .28); }
 .gc-house:focus-visible { outline: 3px solid var(--accent); }
 .gc-stage-box.wait .gc-scene-wrap { opacity: .55; transition: opacity .2s .15s; }

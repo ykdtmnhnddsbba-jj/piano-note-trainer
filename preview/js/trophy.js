@@ -4,7 +4,7 @@
  * 取った段階と日付は settings.trophies = { ID: [木の日, 銀の日, 金の日] } に残す。
  * 一度取った段階は、計算しなおした数が小さくなっても消さない（別の端末の記録が間に入ると、連続の数などは変わることがある）。
  * 2台で同時に取っても、同じIDの同じ段階は1つなので、音符は二重にならない。 */
-import { TROPHIES, PIANOS, RAINBOW, ROOMS, NOTES } from './trophy-data.js?v=074736';
+import { TROPHIES, PIANOS, RAINBOW, ROOMS, NOTES } from './trophy-data.js?v=075240';
 
 export const ALL = [...TROPHIES, ...PIANOS, RAINBOW];
 export const BY_ID = Object.fromEntries(ALL.map(t => [t.id, t]));

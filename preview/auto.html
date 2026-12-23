@@ -1,0 +1,31 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><style>body{margin:0;font:12px monospace}iframe{width:375px;height:667px;border:0}</style><pre id="o">RUN</pre><iframe id="f"></iframe><script>
+const log=[],w=ms=>new Promise(r=>setTimeout(r,ms)),D=()=>f.contentDocument,$=s=>D().querySelector(s),st=()=>JSON.parse(localStorage.getItem('pntx_settings_v1'));
+const ok=(n,c,x)=>log.push((c?'ok   ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));
+const load=u=>new Promise(r=>{f.onload=()=>setTimeout(r,2500);f.src=u});
+const click=async s=>{const e=typeof s==='string'?$(s):s;if(!e){log.push('FAIL none '+s);return}e.click();await w(350)};
+const act=(a,id)=>`#gcStatusOverlay [data-act="${a}"][data-id="${id}"]`;
+(async()=>{try{
+const errs=[];
+await load('index.html?home=2&n=3000&hour=12');f.contentWindow.addEventListener('error',e=>errs.push(e.message));
+D().querySelectorAll('[data-close],.bonus .btn-primary').forEach(b=>b.offsetParent&&b.click());await w(1500);D().querySelectorAll('button').forEach(b=>{if(b.offsetParent&&b.textContent==='とじる')b.click()});await w(500);
+ok('家の中の絵は、入るまで読まない',!f.contentWindow.performance.getEntriesByType('resource').some(r=>r.name.includes('/img/room/')));
+const hb=$('#btnHouse').getBoundingClientRect();ok('家のボタンの大きさ '+Math.round(hb.width)+'x'+Math.round(hb.height),hb.width>44&&hb.height>44);
+await click('#btnHouse');await w(1500);ok('家に入る',!!$('#gcScene .rm-main')&&!!$('#gcScene img[src*="shell-main2"]'));ok('入った部屋の絵が全部出ている',[...D().querySelectorAll('#gcScene img')].every(i=>i.complete&&i.naturalWidth));
+const db=$('#btnHouse').getBoundingClientRect();ok('扉の大きさ '+Math.round(db.width)+'x'+Math.round(db.height),db.width>44&&db.height>90);
+const hit=D().elementFromPoint(db.x+db.width/2,db.y+db.height/2);await click('#gcStage');ok('がちゃんにさわると話す',$('#gcBubble').textContent.length>3,$('#gcBubble').textContent);ok('さわっても部屋にいる',!!$('#gcScene .rm-main'));
+await click('#btnShop');await click(act('cat','room'));const n0=+$('#gsNotesNum').textContent;
+await click(act('pick','teddy'));ok('小物の印は3つ',D().querySelectorAll('#gsStage .gs-spot').length===3,D().querySelectorAll('#gsStage .gs-spot').length);ok('試すだけなら変わらない',st().room===null&&+$('#gsNotesNum').textContent===n0);
+await click(act('spot','main-shelf'));ok('だんろの上にためせる',!!$('#gsStage .fresh[src*="teddy"]'));await click(act('ask',''));await click(act('buy',''));ok('買うと、えらんだ所に置かれる',st().room&&st().room['main-shelf']==='teddy',st().room);ok('音符が100へる',+$('#gsNotesNum').textContent===n0-100,$('#gsNotesNum').textContent);ok('ほかの物はそのまま',st().room['main-big']==='bed-wood'&&st().room['main-s1']==='stool',st().room);ok('庭の並びはさわっていない',st().garden===null);
+await click(act('pick','wall-star'));ok('かべ紙は印なし',!$('#gsStage .gs-spot'));ok('かべ紙をためせる',!!$('#gsStage .rm-wall[src*="wall-star"]'));await click(act('ask',''));await click(act('buy',''));ok('かべ紙を買うと使われる',st().room['main-wall']==='wall-star');
+await click('#gsTabs [data-v="garden"]');ok('もようがえは、いまいる部屋から',!!$('#gsStage .rm-main'));const b4=JSON.stringify(st().room);await click(act('hold','wall-star'));ok('かべ紙をもう一度おすと、もとにもどる',!st().room['main-wall']&&!!$('#gsStage .rm-wall[src*="wall-cream"]'));
+await click(act('hold','teddy'));await click(act('spot','main-s1'));ok('入れかえ',st().room['main-s1']==='teddy'&&st().room['main-shelf']==='stool',st().room);
+await click(act('undo',''));await click(act('undo',''));ok('かえずにもどる',JSON.stringify(st().room)===b4&&$('#gcStatusOverlay').hidden,st().room);
+await click('#btnShop');await click(act('cat','home'));await click(act('pick','home-3'));log.push('     '+$('#gsStage .gs-info').textContent);await click(act('ask',''));await click(act('buy',''));await click('#gcStatusOverlay [data-close]');ok('家が大きくなると、部屋がふえる',!!$('#gcRooms [data-room="music"]')&&!$('#gcRooms [data-room="bed"]'));
+await click('#gcRooms [data-room="music"]');await w(1200);ok('おんがくの部屋へうつる',!!$('#gcScene .rm-music'));await click('#btnGarden');ok('もようがえも、おんがくの部屋',!!$('#gsStage .rm-music'));await click(act('hold','teddy'));log.push('     '+$('.gs-hold').textContent);await click(act('spot','music-s1'));ok('ほかの部屋からうつせる',st().room['music-s1']==='teddy'&&!st().room['main-shelf'],st().room);await click(act('hold','wall-star'));ok('かべ紙は2つの部屋で使える',st().room['music-wall']==='wall-star'&&st().room['main-wall']==='wall-star');
+await click(act('place','garden'));ok('庭のもようがえへ',!!$('#gsStage .gd-land')&&!!$(act('homeup','')));await click(act('done',''));ok('できたのあとも部屋にいる',!!$('#gcScene .rm-music'));
+ok('横にはみ出さない',D().documentElement.scrollWidth<=f.contentWindow.innerWidth,D().documentElement.scrollWidth);
+await click('#btnHouse');await w(500);ok('扉から庭へ',!!$('#gcScene .gd-land')&&$('#gcRooms').hidden);
+const room=JSON.stringify(st().room);await load('index.html?hour=22&x=1#keep');ok('開き直しても残る',JSON.stringify(st().room)===room);await click('#btnHouse');await w(1500);ok('夜はベッドでねる',!!$('#gcScene .rm-inbed')&&D().querySelectorAll('#gcScene .gd-gachan').length===1);await click('#gcStage');log.push('     '+$('#gcBubble').textContent);
+ok('エラーなし',!errs.length,errs);log.push('DONE');
+}catch(e){log.push('EXC '+e.stack)}o.textContent=log.join('\n');})();
+</script>
