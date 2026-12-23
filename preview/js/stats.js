@@ -1,7 +1,7 @@
 /* 成績の集計（画面に依存しない。test/stats.test.mjs で検証） */
-import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=065332';
-import { addDays, localDate } from './store.js?v=065332';
-import { noteStats } from './quiz.js?v=065332';
+import { naturalRange, toId, parseNote, midiOf } from './theory.js?v=065416';
+import { addDays, localDate } from './store.js?v=065416';
+import { noteStats } from './quiz.js?v=065416';
 
 const valid = list => list.filter(a => a.v !== 'fail');
 

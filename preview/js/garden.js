@@ -2,14 +2,14 @@
  * 絵：img/gachan-art/（表情 normal・smile・happy・sad・sleep・surprise と、身につける物 w-名前）
  *     img/garden/（庭の物）、img/garden-bg/（地面・雲）。どれも水彩と色えんぴつのタッチ
  * 庭は横1200×縦900の絵として考え、物は置き場所（SPOT_XY）の下のまん中を合わせて置く */
-import { ART } from './gachan-art-data.js?v=065332';
-import { GSIZE, GART_V } from './garden-data.js?v=065332';
-import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=065332';
+import { ART } from './gachan-art-data.js?v=065416';
+import { GSIZE, GART_V } from './garden-data.js?v=065416';
+import { ITEM, SPOTS, HOMES, gardenOf, spotFits } from './shop.js?v=065416';
 
 const V = ART.v;
 const GV = GART_V;
 export const FACES = ['smile', 'normal', 'happy', 'sad', 'sleep', 'surprise'].filter(f => ART.faces[f]);
-const BEHIND = new Set(['cape']);           // 体のうしろに重ねる物
+const BEHIND = new Set(['cape', 'batwing', 'umbrella']);           // 体のうしろに重ねる物
 const WEAR_ORDER = ['C', 'N', 'B', 'E', 'H', 'G'];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
