@@ -1,9 +1,9 @@
 /* 実績の画面を動かす（開く・部屋の切りかえ・取ったときのお知らせ）。app.js から createTrophies で使う
  * 判定は trophy.js、HTML は trophy-ui.js。ここは settings.trophies（取った段階と日付）と、通帳 settings.led に書く */
-import { ROOMS } from './trophy-data.js?v=202612230723';
-import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=202612230723';
-import * as U from './trophy-ui.js?v=202612230723';
-import { grant } from './notes.js?v=202612230723';
+import { ROOMS } from './trophy-data.js?v=202612230736';
+import { measure, statusOf, award, ledgerRows, BY_ID } from './trophy.js?v=202612230736';
+import * as U from './trophy-ui.js?v=202612230736';
+import { grant } from './notes.js?v=202612230736';
 
 /* deps:
  *   settings() いまの設定 / answers() 記録 / save() 設定を保存して同期 / day() きょう
