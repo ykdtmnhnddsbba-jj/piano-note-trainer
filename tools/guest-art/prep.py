@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 import guest_out
 from prep import clean      # がちゃんの絵と同じ、ふちのごみ取り
 
-IDS = {'kuma', 'kitsune', 'usagi', 'neko', 'harinezumi', 'penguin'}
+IDS = {'raion', 'momoneko', 'kawauso', 'ooinu', 'murakitsune', 'koara',
+       'kuma', 'kitsune', 'usagi', 'neko', 'harinezumi', 'penguin'}      # 2行目は前の主役
 SIDE = 380
 
 

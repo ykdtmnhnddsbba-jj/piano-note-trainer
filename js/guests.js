@@ -6,9 +6,9 @@
  *   2台で別々に来ていたら、どちらも残す（同じ日の同じ子は1回と数える）。来ない日が続いても、なかよしは下がらない
  * ・なかよしの段階が上がると音符をくれる。通帳（notes.js）の a:g:id:段階 の行なので、2台でも1回だけ
  * ・アプリを開かなかった日の分や、ほかの端末で練習した日の分は、あとから数える */
-import { grant } from './notes.js?v=202612232312';
-import { questOf } from './quest.js?v=202612232312';
-import { GUESTS, GUEST } from './guests-data.js?v=202612232312';
+import { grant } from './notes.js?v=202612240912';
+import { questOf } from './quest.js?v=202612240912';
+import { GUESTS, GUEST } from './guests-data.js?v=202612240912';
 
 export const GUEST_FROM = '2026-12-23';   // この日の練習から来る
 export const NEED = 10;
@@ -62,7 +62,7 @@ export const NEWCOMER = 3;   // 来た日が3日続けて知っている子だ�
 /* だれが来るかを決める。pool は絵のある子。先に来ている子（there）とはちがう子で、2人目は、主役と小さなお客さんが1人ずつになるように */
 export function choose(slot, c, log, { pool = GUESTS, there = [] } = {}) {
   const past = Object.keys(log || {}).filter(d => d < c.day).sort(), met = new Set(past.flatMap(d => guestsOn(log, d)));
-  const can = pool.filter(g => !there.includes(g.id) && canCome(g, c));
+  const can = pool.filter(g => !g.old && !there.includes(g.id) && canCome(g, c));   // 前の主役（old）は、もう来ない
   if (!can.length) return null;
   const fresh = can.filter(g => !met.has(g.id)), seen = new Set(), recent = past.slice(-NEWCOMER);
   for (const d of past.slice(0, -NEWCOMER)) for (const id of guestsOn(log, d)) seen.add(id);

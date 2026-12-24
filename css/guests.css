@@ -75,5 +75,6 @@
 @media (prefers-reduced-motion: reduce) { .gv-move, .gv.hi .gv-move, .gv-say, .gv-pop figure { animation: none !important; } }
 /* 主役の足もとの影（小さな子は、絵に影が入っている） */
 .gv-big::before { content: ''; position: absolute; left: 16%; right: 16%; bottom: -2.5%; height: 7%; border-radius: 50%; background: rgba(70, 60, 40, .22); filter: blur(2px); }
-.gv-big[data-guest="kitsune"]::before, .gv-big[data-guest="neko"]::before { left: 12%; right: 34%; }   /* しっぽの分、体が左に寄っている */
+.gv-big[data-guest="kitsune"]::before, .gv-big[data-guest="neko"]::before, .gv-big[data-guest="murakitsune"]::before { left: 12%; right: 34%; }   /* しっぽの分、体が左に寄っている */
+.gv-big:is([data-guest="raion"], [data-guest="momoneko"], [data-guest="kawauso"], [data-guest="ooinu"])::before { left: 15%; right: 27%; }
 .gv-big .gv-move { position: relative; }

@@ -13,7 +13,7 @@ globalThis.window = { scrollBy() {} };
 globalThis.matchMedia = () => ({ matches: true });
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 const { createGuests } = await import('../js/guests-app.js');
-const { placeOf, POOL } = await import('../js/guests-ui.js');
+const { placeOf, POOL, bookOf, bookHtml } = await import('../js/guests-ui.js');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const click = el => { assert.ok(el, '押す物がない'); el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); };
 
@@ -40,7 +40,7 @@ test('10問で来て、窓が出て、庭にいて、話せる。同期の途中
 });
 test('図鑑：会った子は名前、まだの子は手がかり', () => {
   click($('#btnGvBook')); assert.equal($('#gvPopOverlay').hidden, true); assert.equal(shown, 1);
-  assert.equal($$('.gv-card').length, POOL.length); assert.equal($$('.gv-card.met').length, 1);
+  assert.equal($$('.gv-card').length, POOL.filter(g => !g.old).length); assert.equal($$('.gv-card.met').length, 1);
   assert.ok($('.gv-detail h4'));
   click($('.gv-card.yet')); assert.ok($('.gv-hint')); assert.equal($$('.gv-detail').length, 1);
   click($('.gv-card.yet')); assert.equal($('.gv-detail'), null);
@@ -62,4 +62,10 @@ test('庭の場所：3人まで、絵の中に入り、重ならない', () => {
     for (const p of l) assert.ok(p.x >= 0 && p.x + p.w <= 1200 && p.y >= 100 && p.y + p.h <= 900, `${p.id} ${p.x} ${p.y}`);
     l.forEach((p, i) => l.slice(i + 1).forEach(q => assert.ok(p.x + p.w <= q.x + 8 || q.x + q.w <= p.x + 8 || p.y + p.h <= q.y + 8 || q.y + q.h <= p.y + 8, `${p.id}と${q.id}`)));
   }
+});
+test('図鑑：前の主役は、会ったことがある人にだけ、別の見出しで残る', () => {
+  const f = met => Object.fromEntries(POOL.map(g => [g.id, { id: g.id, times: met.includes(g.id) ? 3 : 0, first: GUEST_FROM, last: GUEST_FROM, level: met.includes(g.id) ? 2 : 0, next: 4 }]));
+  const none = bookHtml(f([]), { day: GUEST_FROM }), some = bookHtml(f(['kuma', 'risu']), { day: GUEST_FROM, sel: 'kuma' });
+  assert.equal(bookOf(f([])).length, 24); assert.ok(!none.includes('前に来てくれた') && !none.includes('kuma'));
+  assert.ok(some.includes('前に来てくれたお友だち') && some.includes('ドーナ') && some.includes('会えた思い出')); assert.ok(/>2<\/b><small class="num">\/25/.test(some));
 });

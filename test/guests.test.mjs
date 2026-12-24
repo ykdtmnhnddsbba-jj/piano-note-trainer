@@ -20,7 +20,8 @@ const ctx = o => ({ day: '2027-05-10', hour: 12, garden: new Set(), home: 1, str
 test('一覧：IDが重ならず、好きな物・段階・絵がそろっている', () => {
   assert.equal(GUEST_ART.kotori.length, 2);
   assert.equal(new Set(GUESTS.map(g => g.id)).size, GUESTS.length);
-  assert.equal(GUESTS.filter(g => g.big).length, 6);
+  assert.deepEqual([GUESTS.filter(g => g.big && !g.old).length, GUESTS.filter(g => g.old).length], [6, 6]);
+  assert.equal(new Set(GUESTS.filter(g => g.big && !g.old).map(g => g.note)).size, 6);   // ドからラが1匹ずつ
   for (const g of GUESTS) {
     for (const i of [...g.likes, ...(g.alt || [])]) assert.ok(ITEM[i], `${g.id}: ${i}`);
     assert.ok(g.kind && g.like && g.hint && g.say.some(([l]) => l === 1) && g.say.some(([l]) => l === 5), g.id);
@@ -103,8 +104,9 @@ test('まだ会っていない子が来られるなら、長く待たせない',
   for (const [hour, items] of [[8, ['tree']], [21, []], [17, ['pond', 'flowers', 'tree']]]) {
     const log = {}; let dry = 0;
     for (let i = 0; i < 400; i++) {
-      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !met[g.id] && R.canCome(g, c));
+      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !g.old && !met[g.id] && R.canCome(g, c));
       const id = R.choose('a', c, log); log[c.day] = ['a:' + id];
+      assert.ok(!GUEST[id].old, id);   // 前の主役は、もう来ない
       dry = left && met[id] ? dry + 1 : 0;
       assert.ok(dry <= R.NEWCOMER, `${c.day}`);
     }
@@ -115,4 +117,14 @@ test('音符の通帳：おみやげは、ほかの行に影響しない', () =>
   R.settleGuests(s, fullDay(day0), opt());
   assert.equal(balance(s.led), before + 20);
   assert.ok(Object.keys(s.led).filter(k => k.startsWith('a:g:')).length === 2);
+});
+test('前の主役に会った記録は、入れかえのあとも消えない。おみやげも二重にならない', () => {
+  const s = { led: {}, guests: { [day0]: ['a:kuma', 'b:risu'], [add(day0, 1)]: ['a:penguin'] } }, was = JSON.stringify(s.guests);
+  R.settleGuests(s, [], opt()); assert.equal(balance(s.led), 30);
+  const d2 = add(day0, 2), all = [0, 1, 2].flatMap(i => fullDay(add(day0, i)));
+  R.settleGuests(s, all, opt({ today: d2 }));
+  assert.deepEqual(s.guests[day0], JSON.parse(was)[day0]); assert.ok(s.guests[add(day0, 1)].includes('a:penguin'));
+  assert.ok(R.guestsOn(s.guests, d2).every(id => !GUEST[id].old));
+  const m = mergeSettings({ updated_at: '2', guests: {}, led: {} }, { updated_at: '1', guests: { [day0]: ['a:neko'] }, led: {} });
+  assert.deepEqual(m.guests[day0], ['a:neko']);
 });

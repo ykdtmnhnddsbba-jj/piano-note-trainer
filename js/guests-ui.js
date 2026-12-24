@@ -1,12 +1,14 @@
 /* 庭のお客さんのHTML（庭にいる姿・庭の下の知らせ・図鑑・はじめて会った時の窓）。決まりは guests.js、動かすのは guests-app.js */
-import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612232312';
-import { GUESTS, GUEST } from './guests-data.js?v=202612232312';
-import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612232312';
-import { ITEM } from './shop.js?v=202612232312';
-import { itemSrc } from './garden.js?v=202612232312';
+import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612240912';
+import { GUESTS, GUEST } from './guests-data.js?v=202612240912';
+import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612240912';
+import { ITEM } from './shop.js?v=202612240912';
+import { itemSrc } from './garden.js?v=202612240912';
 
 /* 絵のある子だけ（主役は、絵がとどいた子から） */
 export const POOL = GUESTS.filter(g => GUEST_ART[g.id]);
+/* 図鑑に出す子：いま来る子と、会ったことがある前の主役（old）。会った数が減って見えないように、数にも入れる */
+export const bookOf = friends => POOL.filter(g => !g.old || friends[g.id].level);
 const src = id => `img/guest/${id}.webp?v=${GUEST_V}`;
 const pct = v => `${+(100 * v).toFixed(3)}%`;
 const jd = d => { const [, m, x] = d.split('-').map(Number); return `${m}月${x}日`; };
@@ -48,7 +50,7 @@ const likesHtml = g => {
 };
 /* 図鑑の1ページ目：一覧。friends は { id: friendOf の結果 } */
 export function bookHtml(friends, { day, sel = '', figure = '' } = {}) {
-  const met = POOL.filter(g => friends[g.id].level).length;
+  const all = bookOf(friends), met = all.filter(g => friends[g.id].level).length;
   const card = g => {
     const f = friends[g.id];
     return `<button class="gv-card ${f.level ? 'met' : 'yet'}${f.level === 5 ? ' best' : ''}${sel === g.id ? ' sel' : ''}" data-book="${g.id}" aria-expanded="${sel === g.id}" aria-label="${f.level ? `${nameOf(g.id)}、${LEVELS[f.level]}` : 'まだ会っていないお客さん'}">${pic(g.id, '', true)}<b>${f.level ? nameOf(g.id) : '？'}</b>${f.level ? hearts(f.level) : `<small>${inTime(g, day) || (g.alt || []).length ? 'いま会えるかも' : 'べつの季節'}</small>`}</button>`;
@@ -63,9 +65,9 @@ export function bookHtml(friends, { day, sel = '', figure = '' } = {}) {
     }
     return out;
   };
-  return `<p class="gv-sum">会ったお客さん <b class="num">${met}</b><small class="num">/${POOL.length}</small></p>
+  return `<p class="gv-sum">会ったお客さん <b class="num">${met}</b><small class="num">/${all.length}</small></p>
     <p class="hint">1日に10問練習すると1人、おつかいができると、もう1人遊びに来ます。来ない日があっても、なかよしは減りません。</p>
-    ${group('がちゃんのお友だち', POOL.filter(g => g.big))}${group('小さなお客さん', POOL.filter(g => !g.big))}`;
+    ${group('がちゃんのお友だち', all.filter(g => g.big && !g.old))}${group('小さなお客さん', all.filter(g => !g.big))}${group('前に来てくれたお友だち', all.filter(g => g.old))}`;
 }
 export function detailHtml(f, figure = '') {
   const g = GUEST[f.id];
@@ -75,10 +77,10 @@ export function detailHtml(f, figure = '') {
     <div class="gv-scene">${f.level >= 3 && figure ? `<span class="gv-fig">${figure}</span>` : ''}${pic(g.id, 'gv-hero')}</div>
     <h4>${nameOf(g.id)}${g.name ? `<small>${g.kind}</small>` : ''}</h4>
     <p class="gv-lv">${hearts(f.level)}<b>${LEVELS[f.level]}</b></p>
-    <p class="gv-next">${f.next ? `あと${f.next}回会うと「${LEVELS[f.level + 1]}」（♪${GIFT[f.level + 1]}）` : 'いちばんのなかよしです'}</p>
+    <p class="gv-next">${g.old ? '会えた思い出は、ずっとここに残るよ' : f.next ? `あと${f.next}回会うと「${LEVELS[f.level + 1]}」（♪${GIFT[f.level + 1]}）` : 'いちばんのなかよしです'}</p>
     <dl><dt>会った日</dt><dd><span class="num">${f.times}</span>回（${jd(f.first)}${f.times > 1 ? `〜${jd(f.last)}` : ''}）</dd><dt>好きな物</dt><dd>${g.like}</dd></dl>
     ${likesHtml(g)}
-    <ul class="gv-lines">${linesOf(g.id, f.level).map(t => `<li>${t}</li>`).join('')}${more ? `<li class="yet">なかよくなると、あと${more}つ聞けるよ</li>` : ''}</ul>
+    <ul class="gv-lines">${linesOf(g.id, f.level).map(t => `<li>${t}</li>`).join('')}${more && !g.old ? `<li class="yet">なかよくなると、あと${more}つ聞けるよ</li>` : ''}</ul>
     ${g.note ? `<button class="chip" data-tone="${g.note}">♪ ${g.note}の音を聴く</button>` : ''}
   </section>`;
 }
