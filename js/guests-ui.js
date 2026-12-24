@@ -1,9 +1,9 @@
 /* 庭のお客さんのHTML（庭にいる姿・庭の下の知らせ・図鑑・はじめて会った時の窓）。決まりは guests.js、動かすのは guests-app.js */
-import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612240915';
-import { GUESTS, GUEST } from './guests-data.js?v=202612240915';
-import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612240915';
-import { ITEM } from './shop.js?v=202612240915';
-import { itemSrc } from './garden.js?v=202612240915';
+import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612240919';
+import { GUESTS, GUEST } from './guests-data.js?v=202612240919';
+import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612240919';
+import { ITEM } from './shop.js?v=202612240919';
+import { itemSrc } from './garden.js?v=202612240919';
 
 /* 絵のある子だけ（主役は、絵がとどいた子から） */
 export const POOL = GUESTS.filter(g => GUEST_ART[g.id]);

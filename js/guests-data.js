@@ -6,10 +6,9 @@
  *   old    前の主役（2026-12-24 まで来ていた6匹）。もう来ない。会ったことがある人の図鑑にだけ残る。記録に残るので消さない
  *   season 来る時期 [[はじまりMMDD, おわりMMDD], …]（年をまたいでよい。なければ一年中）
  *   hours  来る時間 [はじまり, おわり]（その日、来る条件がそろった練習の時刻。夜をまたいでよい）
- *   likes  好きな庭の物。置いてあると来やすい
+ *   likes  好きな庭の物。小さなお客さんは、置いてあると来やすい。主役は図鑑に出すだけ（Taro の希望で、だれが来るかは時刻や庭の物に関係なくランダム）
  *   need   'likes'＝好きな物が1つもなければ来ない、'home:2'＝おうちが2段階目から、'streak:7'＝7日続けて練習した日から
  *   alt    この物があれば、時期の外でも来る
- *   peak   とくに来やすい時間
  *   w      来やすさ（なければ 2）
  *   h      庭での高さ（主役だけ。がちゃんの見た目は 272）
  *   at     いる場所：ground 地面・air 空・tree 木の上（木がなければ地面）。flip は左を向いた絵（左がわに来た時は裏返す）
@@ -18,39 +17,39 @@
 const FLOWERS = ['flowers', 'tulip', 'hedge', 'rosearch', 'himawari', 'ajisai'], WATER = ['pond', 'pool', 'fountain'], TREES = ['tree', 'sakura', 'momiji'];
 
 export const GUESTS = [
-  { id: 'raion', big: true, kind: 'ライオン', name: 'かげ', note: 'ド', at: 'ground', h: 289, likes: ['hanabi', 'fence', 'sign', 'momiji'], peak: [5, 10],
-    like: '朝のランニングと、もえるような赤', hint: 'タオルを首にかけた、熱い子。朝に練習すると来やすいよ。',
+  { id: 'raion', big: true, kind: 'ライオン', name: 'かげ', note: 'ド', at: 'ground', h: 289, likes: ['hanabi', 'fence', 'sign', 'momiji'],
+    like: '朝のランニングと、もえるような赤', hint: 'タオルを首にかけた、熱い子。いつ来るかは、おたのしみ。',
     say: [[1, 'おっす！この庭、あつくなりそうだね！'], [1, 'ドは、黒いけん2つの、すぐ左だよ！'], [2, '朝のランニングの帰りに、きみの音が聞こえたんだ。'], [3, 'まちがえても、ちゃんと前に進んでる。その調子！'], [4, 'おなかがすいたら、まぐろ丼を作ってあげるね！'], [5, 'きみは、さいこうの仲間だ！これからも、いっしょに走ろう！']] },
-  { id: 'momoneko', big: true, kind: 'ねこ', name: 'あらちゃん', note: 'レ', at: 'ground', h: 274, likes: ['sakura', 'piano', 'balloon', 'swing'], peak: [21, 5],
-    like: 'マンガと、さくらの木', hint: '気ままな子。夜おそくの練習だと、来やすいよ。さくらの木も好き。',
+  { id: 'momoneko', big: true, kind: 'ねこ', name: 'あらちゃん', note: 'レ', at: 'ground', h: 274, likes: ['sakura', 'piano', 'balloon', 'swing'],
+    like: 'マンガと、さくらの木', hint: 'ウインクがとくいな、気ままな子。いつ来るかは、おたのしみ。',
     say: [[1, 'ふらっと来ちゃった。いまのウインク、見えた？'], [1, 'レは、黒いけん2つの、あいだだよ。'], [2, 'マンガを読んでたら、いい音がしてきたんだ。'], [3, 'ピアノも剣道も、まずは、しせいからだよ。'], [4, 'こんなに気ままなのに、ここには毎日来たくなるんだ。'], [5, 'きみの音は、映画のいちばんいい場面みたいだよ。']] },
-  { id: 'kawauso', big: true, kind: 'カワウソ', name: 'もってぃー', note: 'ミ', at: 'ground', h: 270, likes: ['pond', 'pool', 'fountain', 'bench'], peak: [14, 17],
-    like: '水あそびと、カフェの時間', hint: 'おでこに水中めがね。昼すぎの練習だと、来やすいよ。水のある庭が好き。',
+  { id: 'kawauso', big: true, kind: 'カワウソ', name: 'もってぃー', note: 'ミ', at: 'ground', h: 270, likes: ['pond', 'pool', 'fountain', 'bench'],
+    like: '水あそびと、カフェの時間', hint: 'おでこに水中めがね。話を聞くのがじょうずな子。いつ来るかは、おたのしみ。',
     say: [[1, 'すいーっと、泳いできたよ。'], [1, 'ミは、黒いけん2つの、すぐ右だよ。'], [2, 'なるほど、いい音だね。もっと聞かせて。'], [3, '泳ぐ時の息つぎみたいに、休符もだいじなんだよ。'], [4, 'ひと休みする？ベンチで、カフェごっこしようよ。'], [5, 'きみの音なら、いつまででも聞いていられるよ。']] },
-  { id: 'ooinu', big: true, kind: '大きな犬', name: 'みなち', note: 'ファ', at: 'ground', h: 294, likes: ['himawari', 'flowers', 'tulip', 'swing'], peak: [10, 14],
-    like: 'ひまわりと、おいしいもの', hint: 'いちばん背が高くて、人なつっこい子。お昼ごろの練習だと、来やすいよ。',
+  { id: 'ooinu', big: true, kind: '大きな犬', name: 'みなち', note: 'ファ', at: 'ground', h: 294, likes: ['himawari', 'flowers', 'tulip', 'swing'],
+    like: 'ひまわりと、おいしいもの', hint: 'いちばん背が高くて、人なつっこい子。いつ来るかは、おたのしみ。',
     say: [[1, 'やっと会えた！しっぽが止まらないよ！'], [1, 'ファは、黒いけん3つの、すぐ左だよ！'], [2, '背のびすると、となりの庭まで見えるんだ。'], [3, 'つま先まで、ていねいに。バレエもピアノも、いっしょだね。'], [4, 'いっしょに食べるプリンが、いちばんおいしいね！'], [5, 'きみの足音なら、遠くからでもすぐわかるよ！']] },
-  { id: 'murakitsune', big: true, kind: 'きつね', name: 'よこ', note: 'ソ', at: 'ground', h: 283, likes: ['lamp', 'jack', 'fence', 'tsukimi'], peak: [19, 24],
-    like: '作戦会議と、野球', hint: '野球帽をかぶった作戦家。夜の練習だと、来やすいよ。ランタンが好き。',
+  { id: 'murakitsune', big: true, kind: 'きつね', name: 'よこ', note: 'ソ', at: 'ground', h: 283, likes: ['lamp', 'jack', 'fence', 'tsukimi'],
+    like: '作戦会議と、野球', hint: '野球帽をかぶった作戦家。いつ来るかは、おたのしみ。',
     say: [[1, 'しーっ。いま、おもしろい作戦を考えてるんだ。'], [1, 'ソは、黒いけん3つの、左はしとまん中のあいだだよ。'], [2, 'ねらいをさだめて…ストライク！いまの音、ど真ん中。'], [3, 'ポーカーフェイスのつもりが、きみの音で、にやけちゃった。'], [4, 'つぎの発表会、どんな演出にする？いっしょに考えよう。'], [5, '作戦、大成功。きみと、しんゆうになれたからね。']] },
-  { id: 'koara', big: true, kind: 'コアラ', name: 'ばっきー', note: 'ラ', at: 'ground', h: 274, likes: ['tree', 'momiji', 'rainbow', 'presents'], peak: [16, 20],
-    like: 'ダンスと、コーヒーのかおり', hint: 'スニーカーをはいた、ダンスの好きな子。夕方の練習だと、来やすいよ。木も好き。',
+  { id: 'koara', big: true, kind: 'コアラ', name: 'ばっきー', note: 'ラ', at: 'ground', h: 274, likes: ['tree', 'momiji', 'rainbow', 'presents'],
+    like: 'ダンスと、コーヒーのかおり', hint: 'スニーカーをはいた、ダンスの好きな子。いつ来るかは、おたのしみ。',
     say: [[1, 'やあ。いい音がするから、体が動いちゃうよ。'], [1, 'ラは、黒いけん3つの、まん中と右はしのあいだだよ。'], [2, 'ひと息いれる？コーヒーの、いいかおりがするよ。'], [3, 'おかたづけも譜読みも、1つずつやれば終わるよ。'], [4, '差し入れ、持ってきたよ。みんなで食べよう。'], [5, 'ぼくらがドからラで、がちゃんがシ。7匹で、ドレミだね。']] },
 
   // 前の主役
-  { id: 'kuma', big: true, old: true, kind: 'くま', name: 'ドーナ', note: 'ド', at: 'ground', h: 280, likes: ['swing', 'bench', 'tree', 'mushroom'], peak: [10, 16],
+  { id: 'kuma', big: true, old: true, kind: 'くま', name: 'ドーナ', note: 'ド', at: 'ground', h: 280, likes: ['swing', 'bench', 'tree', 'mushroom'],
     like: 'ブランコと、ひなたぼっこ', hint: 'おっとりした力持ち。ブランコやベンチがある庭が好きみたい。',
     say: [[1, 'こんにちは。いい庭だねえ。'], [1, 'ドは、黒いけん2つの、すぐ左だよ。'], [2, 'きみのピアノ、森まで聞こえてたよ。'], [3, 'ゆっくりでいいんだよ。ぼくも、いつもゆっくり。'], [4, 'ここに来ると、ほっとするんだ。'], [5, 'きみは、ぼくのいちばんの友だちだよ。']] },
-  { id: 'kitsune', big: true, old: true, kind: 'きつね', name: 'レモン', note: 'レ', at: 'ground', h: 262, likes: ['lamp', 'momiji', 'tree', 'jack'], peak: [16, 24],
+  { id: 'kitsune', big: true, old: true, kind: 'きつね', name: 'レモン', note: 'レ', at: 'ground', h: 262, likes: ['lamp', 'momiji', 'tree', 'jack'],
     like: '夕方の庭と、ランタンのあかり', hint: '少し照れ屋。夕方から夜に練習すると、来やすいよ。',
     say: [[1, 'え、えっと…おじゃまします。'], [1, 'レは、黒いけん2つの、あいだだよ。'], [2, 'ほんとはね、前から来てみたかったの。'], [3, 'きみの前だと、あまりはずかしくないな。'], [4, 'しっぽ、さわってもいいよ。少しだけね。'], [5, 'ずっと友だちでいてね。約束だよ。']] },
-  { id: 'usagi', big: true, old: true, kind: 'うさぎ', name: 'ミルク', note: 'ミ', at: 'ground', h: 285, likes: ['flowers', 'tulip', 'tsukimi', 'hedge'], peak: [5, 10],
+  { id: 'usagi', big: true, old: true, kind: 'うさぎ', name: 'ミルク', note: 'ミ', at: 'ground', h: 285, likes: ['flowers', 'tulip', 'tsukimi', 'hedge'],
     like: 'お花と、朝の空気', hint: 'のんびりした子。朝に練習すると来やすいよ。花も好き。',
     say: [[1, 'わあ、お花のいいにおい。'], [1, 'ミは、黒いけん2つの、すぐ右だよ。'], [2, '耳がいいから、小さな音もちゃんと聞こえるの。'], [3, 'まちがえた音も、わたしはけっこう好き。'], [4, 'きみの音は、遠くからでもすぐわかるよ。'], [5, 'この花かざり、きみとおそろいにしたいな。']] },
-  { id: 'neko', big: true, old: true, kind: 'ねこ', name: 'ファニー', note: 'ファ', at: 'ground', h: 260, likes: ['piano', 'bench', 'fence', 'lamp'], peak: [19, 5],
+  { id: 'neko', big: true, old: true, kind: 'ねこ', name: 'ファニー', note: 'ファ', at: 'ground', h: 260, likes: ['piano', 'bench', 'fence', 'lamp'],
     like: 'グランドピアノの上', hint: 'すまし顔の音楽好き。庭にピアノがあると、よく来るよ。',
     say: [[1, 'ごきげんよう。通りかかっただけよ。'], [1, 'ファは、黒いけん3つの、すぐ左よ。'], [2, 'なかなか、いい音じゃない。'], [3, 'べつに、毎日聞きに来てもいいんだけど。'], [4, 'きみの演奏会には、いちばん前の席をお願いね。'], [5, 'ここがいちばん落ち着くの。ないしょよ。']] },
-  { id: 'harinezumi', big: true, old: true, kind: 'はりねずみ', name: 'ソラ', note: 'ソ', at: 'ground', h: 220, likes: ['mushroom', 'momiji', 'flowers', 'bench'], peak: [14, 19],
+  { id: 'harinezumi', big: true, old: true, kind: 'はりねずみ', name: 'ソラ', note: 'ソ', at: 'ground', h: 220, likes: ['mushroom', 'momiji', 'flowers', 'bench'],
     like: 'きのこと、赤いマフラー', hint: 'いつもにこにこ。きのこのそばが好きみたい。',
     say: [[1, 'えへへ、来ちゃった！'], [1, 'ソは、黒いけん3つの、左はしとまん中のあいだだよ。'], [2, 'ぼくの針ね、うれしいとふわふわになるんだ。'], [3, 'きみががんばると、ぼくもにこにこしちゃう。'], [4, 'つぎは、木の実を持ってくるね！'], [5, 'きみに会えた日は、ぜんぶいい日！']] },
   { id: 'penguin', big: true, old: true, kind: 'ペンギン', name: 'ララ', note: 'ラ', at: 'ground', h: 242, season: [[1201, 229]], alt: ['pool'], likes: ['snowman', 'kamakura', 'pool'],

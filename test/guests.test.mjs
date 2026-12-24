@@ -128,3 +128,14 @@ test('前の主役に会った記録は、入れかえのあとも消えない�
   const m = mergeSettings({ updated_at: '2', guests: {}, led: {} }, { updated_at: '1', guests: { [day0]: ['a:neko'] }, led: {} });
   assert.deepEqual(m.guests[day0], ['a:neko']);
 });
+test('主役は、時刻や庭の物に関係なく、同じくらいの割合で来る', () => {
+  const now = GUESTS.filter(g => g.big && !g.old), log = { [day0]: ['a:raion'] };
+  const pick = (d, o) => R.choose('a', ctx({ day: d, ...o }), log, { pool: now });
+  const n = {};
+  for (let i = 1; i <= 3000; i++) {
+    const d = add('2027-01-01', i), id = pick(d, { hour: 8 }); n[id] = (n[id] || 0) + 1;
+    for (const o of [{ hour: 13 }, { hour: 22 }, { hour: 2, garden: new Set(['tree', 'pond', 'lamp', 'himawari']) }]) assert.equal(pick(d, o), id);
+  }
+  assert.equal(n.raion, undefined);   // きのう来た子は、続けては来ない
+  assert.equal(Object.keys(n).length, 5); for (const x of Object.values(n)) assert.ok(x > 500 && x < 700, JSON.stringify(n));
+});

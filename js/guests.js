@@ -1,14 +1,14 @@
 /* 庭のお客さんの決まり（だれが来るか・会った記録・なかよし・おみやげ）。画面は guests-ui.js と guests-app.js
  *
  * ・その日に NEED 問練習すると1人、その日のおつかいができると、もう1人来る
- * ・だれが来るかは、季節・練習した時刻・庭に置いた物・日付で決まる。同じ記録なら、どの端末でも同じ子になる
+ * ・主役はランダム（日付から決めるので、同じ記録なら、どの端末でも同じ子になる）。小さなお客さんは、季節・練習した時刻・庭に置いた物でも変わる
  * ・会った記録は settings.guests に { 日付: ['a:id', 'b:id'] } で残す（a=練習の分、b=おつかいの分）。消したり減らしたりはしない
  *   2台で別々に来ていたら、どちらも残す（同じ日の同じ子は1回と数える）。来ない日が続いても、なかよしは下がらない
  * ・なかよしの段階が上がると音符をくれる。通帳（notes.js）の a:g:id:段階 の行なので、2台でも1回だけ
  * ・アプリを開かなかった日の分や、ほかの端末で練習した日の分は、あとから数える */
-import { grant } from './notes.js?v=202612240915';
-import { questOf } from './quest.js?v=202612240915';
-import { GUESTS, GUEST } from './guests-data.js?v=202612240915';
+import { grant } from './notes.js?v=202612240919';
+import { questOf } from './quest.js?v=202612240919';
+import { GUESTS, GUEST } from './guests-data.js?v=202612240919';
 
 export const GUEST_FROM = '2026-12-23';   // この日の練習から来る
 export const NEED = 10;
@@ -33,8 +33,8 @@ export function canCome(g, c) {
   if (k === 'streak') return c.streak >= +n;
   return true;
 }
-/* 来やすさ：好きな物が置いてあると3倍、いまだけの季節の子・とくに好きな時間・まだ会っていない子は2倍ずつ */
-const weight = (g, c, met) => (g.w || 2) * (g.season && inTime(g, c.day) ? 2 : 1) * (g.likes.some(i => c.garden.has(i)) ? 3 : 1) * (g.peak && inHours(c.hour, g.peak) ? 2 : 1) * (met.has(g.id) ? 1 : 2);
+/* 来やすさ：主役はみんな同じ（ランダム）。小さなお客さんは、好きな物が置いてあると3倍、いまだけの季節の子・まだ会っていない子は2倍ずつ */
+const weight = (g, c, met) => (g.big ? 1 : (g.w || 2) * (g.season && inTime(g, c.day) ? 2 : 1) * (g.likes.some(i => c.garden.has(i)) ? 3 : 1) * (met.has(g.id) ? 1 : 2));
 function draw(list, c, met, seed) {
   const ws = list.map(g => weight(g, c, met));
   let r = hash(seed) * ws.reduce((a, b) => a + b, 0);
