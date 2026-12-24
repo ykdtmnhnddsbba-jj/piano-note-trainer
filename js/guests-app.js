@@ -1,6 +1,6 @@
 /* 庭のお客さんを動かす（来た分を数える・庭に出す・話す・図鑑の画面）。app.js から createGuests で使う */
-import * as R from './guests.js?v=202612240912';
-import * as U from './guests-ui.js?v=202612240912';
+import * as R from './guests.js?v=202612240915';
+import * as U from './guests-ui.js?v=202612240915';
 
 /* deps:
  *   settings() / answers() / save() 保存して同期 / day() きょう / dev() 開発者モード

@@ -1,9 +1,9 @@
 /* 庭のお客さんのHTML（庭にいる姿・庭の下の知らせ・図鑑・はじめて会った時の窓）。決まりは guests.js、動かすのは guests-app.js */
-import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612240912';
-import { GUESTS, GUEST } from './guests-data.js?v=202612240912';
-import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612240912';
-import { ITEM } from './shop.js?v=202612240912';
-import { itemSrc } from './garden.js?v=202612240912';
+import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612240915';
+import { GUESTS, GUEST } from './guests-data.js?v=202612240915';
+import { LEVELS, GIFT, linesOf, nameOf, inTime } from './guests.js?v=202612240915';
+import { ITEM } from './shop.js?v=202612240915';
+import { itemSrc } from './garden.js?v=202612240915';
 
 /* 絵のある子だけ（主役は、絵がとどいた子から） */
 export const POOL = GUESTS.filter(g => GUEST_ART[g.id]);
@@ -55,7 +55,7 @@ export function bookHtml(friends, { day, sel = '', figure = '' } = {}) {
     const f = friends[g.id];
     return `<button class="gv-card ${f.level ? 'met' : 'yet'}${f.level === 5 ? ' best' : ''}${sel === g.id ? ' sel' : ''}" data-book="${g.id}" aria-expanded="${sel === g.id}" aria-label="${f.level ? `${nameOf(g.id)}、${LEVELS[f.level]}` : 'まだ会っていないお客さん'}">${pic(g.id, '', true)}<b>${f.level ? nameOf(g.id) : '？'}</b>${f.level ? hearts(f.level) : `<small>${inTime(g, day) || (g.alt || []).length ? 'いま会えるかも' : 'べつの季節'}</small>`}</button>`;
   };
-  const group = (t, l) => (l.length ? `<h3 class="gv-h">${t}<small class="num">${l.filter(g => friends[g.id].level).length}/${l.length}</small></h3>${rows(l)}` : '');
+  const group = (t, l) => (l.length ? `<h3 class="gv-h">${t}${l[0].old ? '' : `<small class="num">${l.filter(g => friends[g.id].level).length}/${l.length}</small>`}</h3>${rows(l)}` : '');
   // くわしくは、おした絵の行のすぐ下に出す（3つで1行）
   const rows = l => {
     let out = '';
