@@ -94,6 +94,7 @@ test('台詞：庭にまだないものの話はしない', () => {
   assert.equal(G.allowed('池の魚とは…ライバル関係。', lv60), true);
   assert.equal(G.allowed('池があったら魚と遊べるのになあ。', lv60), false);
   assert.equal(G.allowed('いつか噴水のある庭にしたい。', lv60), false);
+  assert.equal(G.allowed('庭のちょうちょ、オレの友だちなんだ。', lv60), false);
   assert.equal(G.allowed('小屋の窓から見る夕日がいちばん好き。', lv1), false);
 });
 

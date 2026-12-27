@@ -1,6 +1,6 @@
 /* 庭のお客さんを動かす（来た分を数える・庭に出す・話す・図鑑の画面）。app.js から createGuests で使う */
-import * as R from './guests.js?v=202612270040';
-import * as U from './guests-ui.js?v=202612270040';
+import * as R from './guests.js?v=202612272334';
+import * as U from './guests-ui.js?v=202612272334';
 
 /* deps:
  *   settings() / answers() / save() 保存して同期 / day() きょう / dev() 開発者モード
@@ -13,11 +13,11 @@ export function createGuests(deps) {
   const layer = $('#gcGuests'), strip = $('#btnGuests'), body = $('#gvBody'), pop = $('#gvPopOverlay');
   let sel = '', key = '', said = '', timer = null, told = '', hello = '';
   const log = () => deps.settings().guests || {};
-  const today = () => R.guestsOn(log(), deps.day()).filter(id => U.POOL.some(g => g.id === id));
+  const today = () => R.guestsOn(log(), deps.day()).filter(id => U.POOL.some(g => g.id === id) && !R.isAway(id));   // もう来ない子は、きょうの記録にあっても出さない
   const friends = () => {
     const m = R.meetings(log());
-    // 開発者モード：全員と会ったことにして見せる（記録は変えない）
-    return Object.fromEntries(U.POOL.map(g => [g.id, deps.dev() ? { id: g.id, times: 30, first: deps.day(), last: deps.day(), level: 5, next: 0 } : R.friendOf(g.id, m[g.id])]));
+    // 開発者モード：いま来る子と、前の主役に、みんな会ったことにして見せる（記録は変えない）
+    return Object.fromEntries(U.POOL.map(g => [g.id, deps.dev() && !g.rest ? { id: g.id, times: 30, first: deps.day(), last: deps.day(), level: 5, next: 0 } : R.friendOf(g.id, m[g.id])]));
   };
 
   /* 庭の絵の上の姿と、下の1行。中身が変わった時だけ描き直す */
@@ -43,13 +43,14 @@ export function createGuests(deps) {
     deps.save();
     paint();
     const now = today(), come = now.filter(id => !was.split(',').includes(id));
-    if (r.news.length) {
-      $('#gvPopBody').innerHTML = U.popHtml(r.news);
-      sel = r.news[0].id;
+    const news = r.news.filter(n => !R.isAway(n.id));   // もう来ない子の分は、音符だけ足して、窓は出さない（前の版の端末で会っていた時）
+    if (news.length) {
+      $('#gvPopBody').innerHTML = U.popHtml(news);
+      sel = news[0].id;
       pop.hidden = false;
       deps.party(); deps.onNotes();
       setTimeout(() => $('#btnGvBook').focus({ preventScroll: true }), 50);
-    }
+    } else if (r.news.length) deps.onNotes();
     if (come.length && told !== now.join()) { told = now.join(); hello = come.map(R.nameOf).join('と'); greet(); }
     return true;
   }

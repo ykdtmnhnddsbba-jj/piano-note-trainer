@@ -51,7 +51,7 @@ test('10問で1人、おつかいでもう1人。何度数えても、ふえな�
   const r = R.settleGuests(s, fullDay(day0), opt());
   assert.equal(r.news.length, 2);
   assert.equal(R.guestsOn(s.guests, day0).length, 2);
-  assert.equal(R.guestsOn(s.guests, day0).filter(id => GUEST[id].big).length, 1);   // 主役と小さなお客さんが1人ずつ
+  assert.equal(R.guestsOn(s.guests, day0).filter(id => GUEST[id].big).length, 2);   // 小さなお客さんはお休みなので、2人とも主役
   assert.equal(balance(s.led), 20);
   const was = JSON.stringify(s);
   assert.equal(R.settleGuests(s, fullDay(day0), opt()).changed, false);
@@ -104,9 +104,9 @@ test('まだ会っていない子が来られるなら、長く待たせない',
   for (const [hour, items] of [[8, ['tree']], [21, []], [17, ['pond', 'flowers', 'tree']]]) {
     const log = {}; let dry = 0;
     for (let i = 0; i < 400; i++) {
-      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !g.old && !met[g.id] && R.canCome(g, c));
+      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !R.isAway(g.id) && !met[g.id] && R.canCome(g, c));
       const id = R.choose('a', c, log); log[c.day] = ['a:' + id];
-      assert.ok(!GUEST[id].old, id);   // 前の主役は、もう来ない
+      assert.ok(!R.isAway(id), id);   // 前の主役と、お休み中の子は来ない
       dry = left && met[id] ? dry + 1 : 0;
       assert.ok(dry <= R.NEWCOMER, `${c.day}`);
     }
@@ -127,6 +127,34 @@ test('前の主役に会った記録は、入れかえのあとも消えない�
   assert.ok(R.guestsOn(s.guests, d2).every(id => !GUEST[id].old));
   const m = mergeSettings({ updated_at: '2', guests: {}, led: {} }, { updated_at: '1', guests: { [day0]: ['a:neko'] }, led: {} });
   assert.deepEqual(m.guests[day0], ['a:neko']);
+});
+test('小さなお客さんは、みんなお休み。庭に何があっても、1年中来ない', () => {
+  assert.equal(GUESTS.filter(g => g.rest).length, 18); assert.ok(GUESTS.every(g => !!g.big !== !!g.rest));
+  const items = new Set(GUESTS.flatMap(g => g.likes)), log = {};
+  for (let i = 0; i < 366; i++) {
+    const c = ctx({ day: add(day0, i), hour: [6, 12, 18, 23][i % 4], garden: items, home: 5, streak: i + 1 }), a = R.choose('a', c, log), b = R.choose('b', c, log, { there: [a] });
+    assert.ok(GUEST[a].big && GUEST[b].big && a !== b && !R.isAway(a) && !R.isAway(b), `${a} ${b}`);
+    log[c.day] = ['a:' + a, 'b:' + b];
+  }
+});
+test('きょう小さなお客さんが来ていたら、記録は残して、かわりの主役が来る。前の日の分はふやさない', () => {
+  const d1 = add(day0, 1), all = [...fullDay(day0), ...fullDay(d1)];
+  const s = { led: {}, guests: { [day0]: ['a:kotori', 'b:raion'], [d1]: ['a:risu', 'b:shimaenaga'] } };
+  R.settleGuests(s, all, opt({ today: d1 }));
+  assert.deepEqual(s.guests[day0], ['a:kotori', 'b:raion']);
+  assert.deepEqual(s.guests[d1].slice(0, 2), ['a:risu', 'b:shimaenaga']); assert.equal(s.guests[d1].length, 4);
+  assert.equal(R.guestsOn(s.guests, d1).filter(id => !R.isAway(id)).length, 2);
+  assert.equal(R.friendOf('risu', R.meetings(s.guests).risu).level, 1);
+  const was = JSON.stringify(s); assert.equal(R.settleGuests(s, all, opt({ today: d1 })).changed, false); assert.equal(JSON.stringify(s), was);
+  // つぎの日になっても、ふえない
+  assert.equal(R.settleGuests(s, all, opt({ today: add(d1, 1) })).changed, false);
+});
+test('前の版の端末が、あとから小さなお客さんを書いても、記録はまざって残り、2台とも同じになる', () => {
+  const A = { updated_at: '2', led: {}, guests: {} }, B = { updated_at: '1', led: {}, guests: { [day0]: ['a:kotori', 'b:raion'] } }, all = fullDay(day0);
+  R.settleGuests(A, all, opt());
+  const x = mergeSettings(A, B), y = mergeSettings(B, A);
+  for (const s of [x, y]) { R.settleGuests(s, all, opt()); assert.ok(s.guests[day0].includes('a:kotori')); assert.equal(R.settleGuests(s, all, opt()).changed, false); }
+  assert.deepEqual(x.guests, y.guests); assert.equal(balance(x.led), balance(y.led));
 });
 test('主役は、時刻や庭の物に関係なく、同じくらいの割合で来る', () => {
   const now = GUESTS.filter(g => g.big && !g.old), log = { [day0]: ['a:raion'] };
