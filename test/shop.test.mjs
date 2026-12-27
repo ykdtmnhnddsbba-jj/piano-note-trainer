@@ -42,7 +42,10 @@ test('買い物：音符がへる。たりない・持っている・季節外�
 
 test('ログインボーナス：1日1回。7日目に+50。季節に来るとおくり物。休んでもスタンプは消えない', () => {
   const st = {};
+  const before = JSON.stringify(st), look = SH.visitOf(st, '2026-12-20');
+  assert.equal(JSON.stringify(st), before, '見るだけでは、受け取ったことにならない');
   const r1 = SH.visit(st, '2026-12-20');
+  assert.deepEqual(look, r1);
   assert.equal(r1.count, 1); assert.equal(r1.stamp, 1); assert.equal(r1.notes, 10);
   assert.deepEqual(r1.gifts.sort(), ['santa', 'xmastree']);
   assert.equal(SH.visit(st, '2026-12-20'), null);

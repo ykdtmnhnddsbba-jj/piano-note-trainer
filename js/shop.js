@@ -14,7 +14,7 @@
  *   家の大きさは own の 'home-2'〜'home-5'（下の HOMES）。持ち物と同じく足し合わせなので、同期で小さくもどらない
  * 品のID・置き場所の名前は、公開したら変えない（記録がその名前で残るため） */
 
-import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612240919';
+import { PAY, dayPay, settle, balance, mergeLedger } from './notes.js?v=202612270040';
 export { PAY };
 
 /* 品 [ID, 名前, 種類, 値段, 季節]
@@ -227,14 +227,19 @@ export function buy(settings, id, { balance, owned, day, now = new Date().toISOS
   return null;
 }
 
-/* ログインボーナス：はじめて開いた日に1回。来た日の合計で7日ごとにスタンプ */
-export function visit(settings, day) {
+/* ログインボーナス：はじめて開いた日に1回。来た日の合計で7日ごとにスタンプ
+ * visitOf は中身を見るだけ（何も書かない）。visit は受け取り（vis に書く）。もう受け取った日は、どちらも null */
+export function visitOf(settings, day) {
   const vis = settings.vis || [];
   if (vis.includes(day)) return null;
-  settings.vis = [...vis, day].sort();
-  const n = settings.vis.length;
+  const n = new Set([...vis, day]).size;
   return { day, count: n, stamp: ((n - 1) % 7) + 1, notes: PAY.visit + (n % 7 === 0 ? PAY.stamp7 : 0),
     gifts: ITEMS.filter(i => i.price === 'gift' && inSeason(i.season, day) && !vis.some(d => inSeason(i.season, d))).map(i => i.id) };
+}
+export function visit(settings, day) {
+  const r = visitOf(settings, day);
+  if (r) settings.vis = [...(settings.vis || []), day].sort();
+  return r;
 }
 
 /* 庭の並べ方。garden が null（一度も変えていない）なら、持っている物から、おすすめに並べる */

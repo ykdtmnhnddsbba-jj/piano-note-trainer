@@ -7,11 +7,11 @@
  * ドライブには piano-note-trainer-data.json を1つ置く。回答記録は id の和集合で合わせるので、同期で記録が消えない。
  * 読み込みに失敗したときは保存しない（他の端末の記録を上書きしないため）。
  */
-import { mergeAnswers, exportObject } from './store.js?v=202612240919';
-import { mergeTrophies } from './trophy.js?v=202612240919';
-import { mergeRecitals } from './recital.js?v=202612240919';
-import { mergeShop } from './shop.js?v=202612240919';
-import { mergeGuests } from './guests.js?v=202612240919';
+import { mergeAnswers, exportObject } from './store.js?v=202612270040';
+import { mergeTrophies } from './trophy.js?v=202612270040';
+import { mergeRecitals } from './recital.js?v=202612270040';
+import { mergeShop } from './shop.js?v=202612270040';
+import { mergeGuests } from './guests.js?v=202612270040';
 
 export const FILE_NAME = 'piano-note-trainer-data.json';
 export const DEFAULT_CLIENT_ID = '568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
@@ -51,15 +51,17 @@ export function mergeSettings(local, remote) {
 }
 
 export class DriveSync {
-  constructor({ getData, setData, onState }) {
+  constructor({ getData, setData, onState, onBooted }) {
     this.getData = getData;   // () => { settings, answers }
     this.setData = setData;   // ({ settings, answers }) => void
     this.onState = onState || (() => {});
+    this.onBooted = onBooted || (() => {});   // 起動時の同期が終わった（booting が false になった）
     this.st = loadState();
     this.busy = false;
     this.timer = null;
     this.GA = window.TechoGoogle ? window.TechoGoogle.create({ site: 'piano', clientId: () => DEFAULT_CLIENT_ID }) : null;
     this.state = this.st.linked ? 'need' : 'off';
+    this.booting = !!this.GA && this.st.linked;   // 起動時の同期が終わるまで true（startup）
   }
 
   get available() { return !!this.GA; }
@@ -84,8 +86,30 @@ export class DriveSync {
     if (!this.GA) return;
     const m = this.GA.message();
     if (m) this.set('bad', m);
-    this.GA.boot(() => this.st.linked, () => (this.st.linked || this.justReturned() ? this.sync(false) : Promise.resolve(false)));
+    if (this.st.linked) this.bootWait(5000);
+    const was = this.leaveMark();
+    this.GA.boot(() => this.st.linked, () => {
+      const p = this.st.linked || this.justReturned() ? this.sync(false) : Promise.resolve(false);
+      // このあと boot が、画面ごとのログインの更新（ページが開き直る）をすることがある。始めたかどうかを見てから知らせる
+      p.then(() => setTimeout(() => { if (this.booting) { if (this.leaveMark() !== was) this.bootWait(6000); else this.bootEnd(); } }, 0));
+      return p;
+    });
   }
+  /* 起動時の同期が終わるまで booting。画面ごとのログインの更新でページが開き直ると、出したばかりの窓が消えてしまうので、
+   * ログインボーナスはこの間は出さない。通信がおそくても、ms たったら待つのをやめる */
+  bootWait(ms) {
+    this.booting = true;
+    clearTimeout(this.bootTimer);
+    this.bootTimer = setTimeout(() => this.bootEnd(), ms);
+  }
+  bootEnd() {
+    clearTimeout(this.bootTimer);
+    if (!this.booting) return;
+    this.booting = false;
+    this.onBooted();
+  }
+  /* 共通ファイルが、画面ごとのログインに出る直前に書く印（変わったら、これからページが動く） */
+  leaveMark() { try { return localStorage.getItem('piano_gauth_state'); } catch (e) { return null; } }
 
   /* 「戻る」などで、止まっていたページがそのまま復元されたとき */
   restored() {

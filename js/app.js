@@ -1,28 +1,28 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612240919';
-import * as Q from './quiz.js?v=202612240919';
-import * as S from './store.js?v=202612240919';
-import { renderQuestion, viewFor } from './staff.js?v=202612240919';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612240919';
-import * as ST from './stats.js?v=202612240919';
-import { DriveSync, trimRead } from './sync.js?v=202612240919';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612240919';
-import * as G from './gachan.js?v=202612240919';
-import * as SH from './shop.js?v=202612240919';
-import { createTrophies } from './trophy-app.js?v=202612240919';
-import { createRecitals } from './recital-app.js?v=202612240919';
-import * as GD from './garden.js?v=202612240919';
-import { createGuests } from './guests-app.js?v=202612240919';
-import * as RM from './room.js?v=202612240919';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612240919';
-import * as FX from './sparkle.js?v=202612240919';
-import * as PF from './profile.js?v=202612240919';
-import * as LT from './letter.js?v=202612240919';
-import * as QU from './quest.js?v=202612240919';
-import { LINES, songOf } from './gachan-lines.js?v=202612240919';
-import * as K from './keyboard.js?v=202612240919';
-import { PianoMic, micSupported } from './mic.js?v=202612240919';
-import { Piano } from './audio.js?v=202612240919';
+import * as T from './theory.js?v=202612270040';
+import * as Q from './quiz.js?v=202612270040';
+import * as S from './store.js?v=202612270040';
+import { renderQuestion, viewFor } from './staff.js?v=202612270040';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202612270040';
+import * as ST from './stats.js?v=202612270040';
+import { DriveSync, trimRead } from './sync.js?v=202612270040';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612270040';
+import * as G from './gachan.js?v=202612270040';
+import * as SH from './shop.js?v=202612270040';
+import { createTrophies } from './trophy-app.js?v=202612270040';
+import { createRecitals } from './recital-app.js?v=202612270040';
+import * as GD from './garden.js?v=202612270040';
+import { createGuests } from './guests-app.js?v=202612270040';
+import * as RM from './room.js?v=202612270040';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612270040';
+import * as FX from './sparkle.js?v=202612270040';
+import * as PF from './profile.js?v=202612270040';
+import * as LT from './letter.js?v=202612270040';
+import * as QU from './quest.js?v=202612270040';
+import { LINES, songOf } from './gachan-lines.js?v=202612270040';
+import * as K from './keyboard.js?v=202612270040';
+import { PianoMic, micSupported } from './mic.js?v=202612270040';
+import { Piano } from './audio.js?v=202612270040';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -61,6 +61,7 @@ const drive = new DriveSync({
     if (msg && state === 'bad') toast(msg, 6000);
     renderDriveBox();
   },
+  onBooted: () => { if (!tryBonus()) { tryDeliverDaily(); checkTrophies(); } },
 });
 function renderSyncChip(state = drive.state) {
   const c = $('#syncChip');
@@ -163,16 +164,18 @@ window.addEventListener('popstate', () => {
   away = inHistory();
   if (!was || away) return;
   // 端末の「戻る」が押された
-  if (openSheets().length) closeSheets();
+  if (openSheets().some(canClose)) closeSheets();
   else if (screen === 'play') $('#btnQuit').click();
   else show(isPage(screen) ? cameFrom : 'home');
   markHistory();   // まだホームでなければ、次の「戻る」のために足し直す
 });
 
 function openSheets() { return $$('.sheet-overlay').filter(o => !o.hidden); }
-function closeSheets() { openSheets().forEach(o => (o.hidden = true)); }
+/* ログインボーナスの窓だけは、「受け取る」でしか閉じない（外側のタップ・Esc・端末の「戻る」では閉じない） */
+const canClose = o => o.id !== 'bonusOverlay';
+function closeSheets() { openSheets().filter(canClose).forEach(o => (o.hidden = true)); }
 $$('.sheet-overlay').forEach(o => {
-  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) o.hidden = true; });
+  o.addEventListener('click', e => { if (canClose(o) && (e.target === o || e.target.closest('[data-close]'))) o.hidden = true; });
 });
 document.addEventListener('click', e => { if (e.target.closest('[data-back]')) goBack(); });
 $('#btnGoHome').addEventListener('click', () => show('home'));
@@ -449,37 +452,65 @@ function renderGachan() {
   if (!tryBonus()) { tryDeliverDaily(); checkTrophies(); }
 }
 
-/* ---------- ログインボーナス：その日はじめて開いたとき（ホームで）。来た日の合計で7日ごとにスタンプ ---------- */
+/* ---------- ログインボーナス：その日はじめて開いたとき（ホームで）。来た日の合計で7日ごとにスタンプ ----------
+ * 「受け取る」を押すまで窓は閉じず、押した時にはじめて受け取った日（settings.vis）として記録する。
+ * 押さないまま閉じたり、ページが開き直ったりしても、まだの日は K_BONUS に残っていて、次に開いた時にまた出る（日付がかわっていれば、古い日から順に）。
+ * 音符は通帳の「来た日」の行なので、2台で受け取っても1回分。手紙・トロフィー・お客さんのお知らせは、受け取ったあとに出る */
+const K_BONUS = 'pnt_bonus_wait_v1';
+let bonus = null, bonusAt = 0;   // いま窓に出している分と、出した時刻
+/* まだ受け取っていない日（古い順）。きょうの分もここで足す */
+function bonusDays() {
+  let days = [];
+  try { days = JSON.parse(localStorage.getItem(K_BONUS)) || []; } catch { /* こわれていたら、きょうの分だけ */ }
+  const today = S.localDate(), got = settings.vis || [];
+  return [...new Set([...(Array.isArray(days) ? days : []), today])].filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d <= today && !got.includes(d)).sort();
+}
+function keepBonusDays(days) { try { localStorage.setItem(K_BONUS, JSON.stringify(days)); } catch { /* 保存できない環境 */ } }
+/* ログインボーナスの番か（出ている・これから出る）。番のあいだ、ほかのお知らせは待つ */
+function bonusTurn() { return !!bonus || (!devMode() && $('#home').classList.contains('on') && bonusDays().length > 0); }
 function tryBonus() {
-  if (devMode() || !$('#home').classList.contains('on')) return false;
-  const day = S.localDate();
-  if ((settings.vis || []).includes(day)) return false;
-  const r = SH.visit(settings, day);
-  persistSettings();
-  if (!r) return false;
+  if (!bonus && (devMode() || !$('#home').classList.contains('on'))) return false;
+  const days = bonusDays();
+  if (!devMode()) keepBonusDays(days);
+  if (bonus && !days.includes(bonus.day)) return true;   // 出しているあいだに、ほかの端末で受け取った分がとどいた。窓は押すまで残す
+  if (!days.length) return false;
+  if (!bonus && drive.booting) return true;   // 起動時の同期が終わるのを待って出す（onBooted）
+  const r = SH.visitOf(settings, bonus ? bonus.day : days[0]);
+  if (bonus && JSON.stringify(bonus) === JSON.stringify(r)) return true;
+  const opening = !bonus, late = r.day !== S.localDate();
+  bonus = r;
   $('#bonusFig').innerHTML = GD.figureHtml({ wear: wearNow(), face: 'surprise', cls: 'bn-gachan' });
-  $('#bonusHello').textContent = r.count === 1 ? 'はじめまして！がちゃんの庭へようこそ' : 'おかえり！今日も来てくれたね';
+  $('#bonusHello').textContent = r.count === 1 ? 'はじめまして！がちゃんの庭へようこそ' : late ? `${+r.day.slice(5, 7)}月${+r.day.slice(8)}日の分を、とっておいたよ` : 'おかえり！今日も来てくれたね';
   $('#bonusNum').textContent = `+${r.notes}`;
+  const plus = r.notes - SH.PAY.visit;
+  $('#bonusWhy').hidden = !plus;
+  $('#bonusWhy').textContent = plus ? `来た日の♪${SH.PAY.visit}と、スタンプ7こそろった♪${plus}` : '';
   $('#bonusStamps').innerHTML = Array.from({ length: 7 }, (_, i) => `<li class="${i < r.stamp ? 'on' : ''}${i === r.stamp - 1 ? ' now' : ''}">${i === 6 ? `+${SH.PAY.stamp7}` : i + 1}</li>`).join('');
   $('#bonusNote').textContent = `がちゃんの庭に来たのは、ぜんぶで${r.count}日。お休みしても、スタンプは消えないよ。`;
   $('#bonusGifts').innerHTML = r.gifts.map(id => `<div class="bn-gift">${thumb(SH.ITEM[id])}<span>${SH.SEASONS[SH.ITEM[id].season][0]}のプレゼント！<br>「${SH.ITEM[id].name}」</span></div>`).join('');
-  fitThumbs($('#bonusGifts'));
-  // 季節のおくり物の服は、あいていればすぐ身につける（庭の物は、もようがえをしていなければ自動で並ぶ）
-  const w = wearNow();
-  let changed = false;
-  for (const id of r.gifts) { const it = SH.ITEM[id]; if (SH.isWear(it) && !w[it.kind]) { w[it.kind] = id; changed = true; } }
-  if (changed) { settings.wear = w; persistSettings(); }
   $('#bonusOverlay').hidden = false;
-  setTimeout(() => $('#btnBonusOk').focus(), 50);
-  gcSceneKey = '';
+  fitThumbs($('#bonusGifts'));
+  if (opening) { bonusAt = performance.now(); setTimeout(() => $('#btnBonusOk').focus({ preventScroll: true }), 50); }
   return true;
 }
 $('#btnBonusOk').addEventListener('click', () => {
+  // 窓が出たしゅんかんに、下のボタンをおそうとしていた指が当たっても、受け取ったことにしない
+  if (!bonus || performance.now() - bonusAt < 500) return;
+  const r = SH.visit(settings, bonus.day);   // ほかの端末でもう受け取っていれば null（二重にならない）
+  bonus = null;
+  if (r) {
+    // 季節のおくり物の服は、あいていればすぐ身につける（庭の物は、もようがえをしていなければ自動で並ぶ）
+    const w = wearNow();
+    let changed = false;
+    for (const id of r.gifts) { const it = SH.ITEM[id]; if (SH.isWear(it) && !w[it.kind]) { w[it.kind] = id; changed = true; } }
+    if (changed) settings.wear = w;
+    persistSettings();
+  }
+  keepBonusDays(bonusDays());
   $('#bonusOverlay').hidden = true;
-  renderGachan();
+  gcSceneKey = '';
+  renderGachan();   // まだの日があれば次の分を、なければ手紙やトロフィーのお知らせを出す
   if (gardenRun) gardenRun.jump();
-  tryDeliverDaily();
-  checkTrophies();
 });
 /* ---------- がちゃんのおたより（毎朝の手紙と、週刊おたより） ----------
  * 毎朝の手紙：その日はじめてアプリを開いたとき、きのうのことを書いた手紙が1通とどく（ホームの上に小さく知らせる）。
@@ -601,7 +632,7 @@ let arriveShown = false, arriveTimer = 0;
 function hideArrive() { $('#letterArrive').hidden = true; }
 function tryDeliverDaily(force = false) {
   const today = S.localDate();
-  if (arriveShown || !$('#home').classList.contains('on')) return;
+  if (arriveShown || !$('#home').classList.contains('on') || bonusTurn()) return;
   if (!devMode() && settings.dailyLetterDay === today) return;
   // ドライブにつないでいるときは、同期が終わるまで少し待つ（最長8秒）。待ちきれなければ、空いた日のことを書かない手紙にする
   if (!force && syncUncertain()) {
@@ -672,7 +703,7 @@ const trophies = createTrophies({
   },
   figure: face => GD.figureHtml({ wear: wearNow(), face, faces: [face] }),
   onHome: () => $('#home').classList.contains('on') || $('#result').classList.contains('on'),
-  wait: () => drive.state === 'busy' || (syncUncertain() && performance.now() < 8000),   // ほかの端末の分がとどくのを、少しだけ待つ
+  wait: () => bonusTurn() || drive.state === 'busy' || (syncUncertain() && performance.now() < 8000),   // ほかの端末の分がとどくのを、少しだけ待つ
   party: () => FX.confetti({ n: 28 }),
   onNotes: () => { if ($('#home').classList.contains('on')) renderGachan(); },
 });

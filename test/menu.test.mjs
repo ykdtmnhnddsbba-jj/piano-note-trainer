@@ -30,12 +30,25 @@ const back = async () => { history.back(); await wait(60); };
 const settings = () => JSON.parse(localStorage.getItem('pnt_settings_v1'));
 const PAGES = { btnSetup: 'setupOverlay', btnWeak: 'inputOverlay', btnTrophy: 'trophyOverlay', btnStats: 'statsOverlay', btnSettings: 'settingsOverlay' };
 
-test('はじめはホームで、ログインボーナスが上に重なって出る', () => {
+test('はじめはホームで、ログインボーナスが上に重なって出る。「受け取る」でだけ閉じて、その時に記録する', async () => {
+  const got = () => ((settings() || {}).vis || []).includes(today), open = () => !$('#bonusOverlay').hidden;
   assert.equal(on(), 'home'); assert.equal(lit(), 'btnGoHome');
-  assert.equal($('#bonusOverlay').hidden, false);
-  assert.ok(settings().vis.includes(today));
+  assert.ok(open()); assert.equal(got(), false, '出ただけでは、受け取ったことにしない');
   click('#btnBonusOk');
-  assert.equal($('#bonusOverlay').hidden, true);
+  assert.ok(open(), '出たしゅんかんのタップでは閉じない');
+  await wait(550);
+  $('#bonusOverlay').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.ok(open(), '外側のタップと Esc では閉じない'); assert.equal(got(), false);
+  assert.equal($('#letterArrive').hidden, true, '手紙のお知らせは、受け取ったあと');
+  assert.deepEqual(JSON.parse(localStorage.getItem('pnt_bonus_wait_v1')), [today], '閉じても、次に開いた時にまた出せる');
+  click('#btnBonusOk');
+  assert.equal(open(), false); assert.ok(got());
+  assert.equal(settings().led['v:' + today], 10);
+  $('#btnBonusOk').click();   // 二度おし
+  assert.equal(settings().vis.filter(d => d === today).length, 1);
+  assert.deepEqual(JSON.parse(localStorage.getItem('pnt_bonus_wait_v1')), []);
+  assert.equal($('#letterArrive').hidden, false);
 });
 test('メニューのどの画面からどの画面へも移れて、メニューはいつも出ている', async () => {
   for (const a of Object.keys(PAGES)) for (const b of Object.keys(PAGES)) {
