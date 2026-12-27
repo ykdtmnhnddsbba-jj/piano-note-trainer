@@ -330,7 +330,8 @@ def risu():
     return A
 
 
-NAMES = ['kotori', 'chou', 'tentou', 'kaeru', 'risu', 'kogamo', 'mogura', 'fukurou', 'hachi', 'tombo', 'katatsumuri', 'hotaru', 'suzumushi', 'shimaenaga', 'mejiro', 'tsubame', 'koumori', 'aoichou']
+# りす・こがも・ふくろう・しまえながは tools/small-guests/ で描き直した（ここの絵は、もう使わない）
+NAMES = ['kotori', 'chou', 'tentou', 'kaeru', 'mogura', 'hachi', 'tombo', 'katatsumuri', 'hotaru', 'suzumushi', 'mejiro', 'tsubame', 'koumori', 'aoichou']
 
 
 def one(n):

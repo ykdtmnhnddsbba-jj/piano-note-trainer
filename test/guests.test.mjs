@@ -39,19 +39,19 @@ test('一年のどの日の、朝・昼・夜でも、だれかは来られる�
 test('来る条件：池・季節・時間・家・続けた日', () => {
   const can = (id, o) => R.canCome(GUEST[id], ctx(o));
   assert.ok(!can('kaeru', {})); assert.ok(can('kaeru', { garden: new Set(['pond']) })); assert.ok(!can('kaeru', { garden: new Set(['pond']), day: '2027-01-10' }));
-  assert.ok(!can('fukurou', {})); assert.ok(can('fukurou', { hour: 22 })); assert.ok(can('fukurou', { hour: 3 }));
+  assert.ok(!can('koumori', { day: '2027-10-10' })); assert.ok(can('koumori', { day: '2027-10-10', hour: 22 })); assert.ok(can('koumori', { day: '2027-10-10', hour: 3 }));
   assert.ok(!can('tsubame', {})); assert.ok(can('tsubame', { home: 2 }));
   assert.ok(!can('aoichou', { streak: 6 })); assert.ok(can('aoichou', { streak: 7 }));
   assert.ok(!can('penguin', {})); assert.ok(can('penguin', { day: '2027-01-10' })); assert.ok(can('penguin', { garden: new Set(['pool']) }));
 });
-test('10問で1人、おつかいでもう1人。何度数えても、ふえない', () => {
+test('12月27日までの分は、10問で1人、おつかいでもう1人。何度数えても、ふえない', () => {
   const s = { led: {} };
   assert.equal(R.settleGuests(s, few(day0, 9), opt()).changed, false);
   assert.equal(s.guests, undefined);
   const r = R.settleGuests(s, fullDay(day0), opt());
   assert.equal(r.news.length, 2);
   assert.equal(R.guestsOn(s.guests, day0).length, 2);
-  assert.equal(R.guestsOn(s.guests, day0).filter(id => GUEST[id].big).length, 2);   // 小さなお客さんはお休みなので、2人とも主役
+  assert.equal(R.guestsOn(s.guests, day0).filter(id => GUEST[id].big).length, 2);   // 2人とも主役
   assert.equal(balance(s.led), 20);
   const was = JSON.stringify(s);
   assert.equal(R.settleGuests(s, fullDay(day0), opt()).changed, false);
@@ -100,13 +100,13 @@ test('なかよしは会った日の数で上がり、来ない日が続いて�
   assert.ok(R.linesOf('risu', 5).length > R.linesOf('risu', 1).length);
   for (const g of GUESTS) for (let i = 0; i < 5; i++) assert.ok(R.sayOf(g.id, 1, g.say[0][1]));
 });
-test('まだ会っていない子が来られるなら、長く待たせない', () => {
-  for (const [hour, items] of [[8, ['tree']], [21, []], [17, ['pond', 'flowers', 'tree']]]) {
+test('まだ会っていない子が来られるなら、長く待たせない（主役も、小さなお客さんも）', () => {
+  for (const slot of ['a', 'c']) for (const [hour, items] of [[8, ['tree']], [21, []], [17, ['pond', 'flowers', 'tree']]]) {
     const log = {}; let dry = 0;
     for (let i = 0; i < 400; i++) {
-      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !R.isAway(g.id) && !met[g.id] && R.canCome(g, c));
-      const id = R.choose('a', c, log); log[c.day] = ['a:' + id];
-      assert.ok(!R.isAway(id), id);   // 前の主役と、お休み中の子は来ない
+      const c = ctx({ day: add(day0, i), hour, garden: new Set(items), streak: i + 1 }), met = R.meetings(log), left = GUESTS.some(g => !!g.big === (slot === 'a') && !R.isAway(g.id) && !met[g.id] && R.canCome(g, c));
+      const id = R.choose(slot, c, log); log[c.day] = [`${slot}:${id}`];
+      assert.ok(!R.isAway(id), id);   // もう来ない子は来ない
       dry = left && met[id] ? dry + 1 : 0;
       assert.ok(dry <= R.NEWCOMER, `${c.day}`);
     }
@@ -128,26 +128,51 @@ test('前の主役に会った記録は、入れかえのあとも消えない�
   const m = mergeSettings({ updated_at: '2', guests: {}, led: {} }, { updated_at: '1', guests: { [day0]: ['a:neko'] }, led: {} });
   assert.deepEqual(m.guests[day0], ['a:neko']);
 });
-test('小さなお客さんは、みんなお休み。庭に何があっても、1年中来ない', () => {
-  assert.equal(GUESTS.filter(g => g.rest).length, 18); assert.ok(GUESTS.every(g => !!g.big !== !!g.rest));
-  const items = new Set(GUESTS.flatMap(g => g.likes)), log = {};
-  for (let i = 0; i < 366; i++) {
-    const c = ctx({ day: add(day0, i), hour: [6, 12, 18, 23][i % 4], garden: items, home: 5, streak: i + 1 }), a = R.choose('a', c, log), b = R.choose('b', c, log, { there: [a] });
-    assert.ok(GUEST[a].big && GUEST[b].big && a !== b && !R.isAway(a) && !R.isAway(b), `${a} ${b}`);
-    log[c.day] = ['a:' + a, 'b:' + b];
+const SIX = ['risu', 'shimaenaga', 'fukurou', 'kogamo', 'hamster', 'tareusagi'];
+test('小さなお客さんは、描き直した6匹だけ。季節・時刻・庭の物に関係なく、6匹とも来る。虫と前の絵の子は、1年中来ない', () => {
+  assert.deepEqual(GUESTS.filter(g => !g.big && !R.isAway(g.id)).map(g => g.id), SIX); assert.equal(GUESTS.filter(g => g.rest).length, 14);
+  for (const items of [new Set(), new Set(GUESTS.flatMap(g => g.likes))]) {
+    const log = {}, n = {};
+    for (let i = 0; i < 366; i++) {
+      const c = ctx({ day: add(R.SMALL_FROM, i), hour: [6, 12, 18, 23][i % 4], garden: items }), a = R.choose('a', c, log), b = R.choose('b', c, log, { there: [a] }), s = R.choose('c', c, log, { there: [a, b] });
+      assert.ok(GUEST[a].big && GUEST[b].big && a !== b && !R.isAway(a) && !R.isAway(b), `${a} ${b}`); assert.ok(SIX.includes(s), s);
+      n[s] = (n[s] || 0) + 1; log[c.day] = ['a:' + a, 'b:' + b, 'c:' + s];
+      if (i === 23) assert.ok(SIX.every(id => n[id]), JSON.stringify(n));   // 24日のうちに、みんなに会える
+    }
+    for (const id of SIX) assert.ok(n[id] > 35, JSON.stringify(n));
   }
 });
-test('きょう小さなお客さんが来ていたら、記録は残して、かわりの主役が来る。前の日の分はふやさない', () => {
-  const d1 = add(day0, 1), all = [...fullDay(day0), ...fullDay(d1)];
-  const s = { led: {}, guests: { [day0]: ['a:kotori', 'b:raion'], [d1]: ['a:risu', 'b:shimaenaga'] } };
+test('10問で、主役と小さなお客さんが1人ずつ。おつかいで主役がもう1人。始まりの日より前の日には、小さな子をふやさない', () => {
+  const d = R.SMALL_FROM, before = add(d, -1), all = [...fullDay(before), ...few(d, 10)], s = { led: {} };
+  R.settleGuests(s, all, opt({ today: d }));
+  const kinds = x => R.guestsOn(s.guests, x).map(id => !!GUEST[id].big);
+  assert.deepEqual(kinds(before), [true, true]); assert.equal(kinds(d).filter(x => !x).length, 1); assert.ok(kinds(d).includes(true));
+  const more = [...fullDay(before), ...fullDay(d)]; R.settleGuests(s, more, opt({ today: d }));
+  assert.equal(kinds(d).filter(Boolean).length, 2); assert.equal(kinds(d).filter(x => !x).length, 1);
+  const was = JSON.stringify(s); assert.equal(R.settleGuests(s, more, opt({ today: d, garden: new Set() })).changed, false); assert.equal(JSON.stringify(s), was);
+});
+test('小さなお客さんがいてもいなくても、主役の来かたは同じ', () => {
+  const x = {}, y = {};
+  for (let i = 0; i < 200; i++) {
+    const c = ctx({ day: add(R.SMALL_FROM, i) }), a = R.choose('a', c, x), b = R.choose('b', c, x, { there: [a] });
+    assert.equal(R.choose('a', c, y), a); assert.equal(R.choose('b', c, y, { there: [a, 'risu'] }), b);
+    x[c.day] = ['a:' + a, 'b:' + b, 'c:' + R.choose('c', c, x)]; y[c.day] = ['a:' + a, 'b:' + b];
+  }
+});
+test('きょう、前の版が小さな子を書いていても、記録は残して、主役が来る。小さな子は1人のまま。前の日の分はふやさない', () => {
+  const d1 = R.SMALL_FROM, d0 = add(d1, -1), all = [...fullDay(d0), ...fullDay(d1)];
+  const s = { led: {}, guests: { [d0]: ['a:kotori', 'b:raion'], [d1]: ['a:risu', 'b:chou'] } };
   R.settleGuests(s, all, opt({ today: d1 }));
-  assert.deepEqual(s.guests[day0], ['a:kotori', 'b:raion']);
-  assert.deepEqual(s.guests[d1].slice(0, 2), ['a:risu', 'b:shimaenaga']); assert.equal(s.guests[d1].length, 4);
-  assert.equal(R.guestsOn(s.guests, d1).filter(id => !R.isAway(id)).length, 2);
-  assert.equal(R.friendOf('risu', R.meetings(s.guests).risu).level, 1);
+  assert.deepEqual(s.guests[d0], ['a:kotori', 'b:raion']); assert.deepEqual(s.guests[d1].slice(0, 2), ['a:risu', 'b:chou']);
+  const now = R.guestsOn(s.guests, d1).filter(id => !R.isAway(id)); assert.deepEqual([now.filter(id => GUEST[id].big).length, now.filter(id => !GUEST[id].big)], [2, ['risu']]);
   const was = JSON.stringify(s); assert.equal(R.settleGuests(s, all, opt({ today: d1 })).changed, false); assert.equal(JSON.stringify(s), was);
-  // つぎの日になっても、ふえない
-  assert.equal(R.settleGuests(s, all, opt({ today: add(d1, 1) })).changed, false);
+  assert.equal(R.settleGuests(s, all, opt({ today: add(d1, 1) })).changed, false);   // つぎの日になっても、ふえない
+});
+test('描き直した4匹に前に会った回数は、そのまま続きから数える', () => {
+  const s = { led: {}, guests: { [day0]: ['a:risu', 'b:raion'], [add(day0, 1)]: ['a:koara', 'b:risu'] } };
+  R.settleGuests(s, [], opt()); const n = balance(s.led);
+  s.guests[R.SMALL_FROM] = ['a:raion', 'c:risu']; R.settleGuests(s, [], opt({ today: R.SMALL_FROM }));
+  assert.equal(R.friendOf('risu', R.meetings(s.guests).risu).times, 3); assert.equal(balance(s.led), n);
 });
 test('前の版の端末が、あとから小さなお客さんを書いても、記録はまざって残り、2台とも同じになる', () => {
   const A = { updated_at: '2', led: {}, guests: {} }, B = { updated_at: '1', led: {}, guests: { [day0]: ['a:kotori', 'b:raion'] } }, all = fullDay(day0);

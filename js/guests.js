@@ -1,17 +1,18 @@
 /* 庭のお客さんの決まり（だれが来るか・会った記録・なかよし・おみやげ）。画面は guests-ui.js と guests-app.js
  *
- * ・その日に NEED 問練習すると1人、その日のおつかいができると、もう1人来る
- * ・もう来ない子（前の主役 old と、お休み中の rest）は、選ばないし、庭にも出さない。会った記録と、なかよし・音符は残す
- * ・主役はランダム（日付から決めるので、同じ記録なら、どの端末でも同じ子になる）。小さなお客さんは、季節・練習した時刻・庭に置いた物でも変わる
- * ・会った記録は settings.guests に { 日付: ['a:id', 'b:id'] } で残す（a=練習の分、b=おつかいの分）。消したり減らしたりはしない
+ * ・その日に NEED 問練習すると、主役が1人と、小さなお客さんが1人いっしょに来る。その日のおつかいができると、主役がもう1人来る
+ * ・もう来ない子（前の主役 old と、前の小さな子 rest）は、選ばないし、庭にも出さない。会った記録と、なかよし・音符は残す
+ * ・主役はランダム（日付から決めるので、同じ記録なら、どの端末でも同じ子になる）。小さなお客さんは、好きな物が庭にある子と、まだ会っていない子が来やすい
+ * ・会った記録は settings.guests に { 日付: ['a:id', 'b:id', 'c:id'] } で残す（a=練習の分の主役、b=おつかいの分の主役、c=小さなお客さん。2026-12-27 までは a と b に小さな子もいる）。消したり減らしたりはしない
  *   2台で別々に来ていたら、どちらも残す（同じ日の同じ子は1回と数える）。来ない日が続いても、なかよしは下がらない
  * ・なかよしの段階が上がると音符をくれる。通帳（notes.js）の a:g:id:段階 の行なので、2台でも1回だけ
  * ・アプリを開かなかった日の分や、ほかの端末で練習した日の分は、あとから数える */
-import { grant } from './notes.js?v=202612272337';
-import { questOf } from './quest.js?v=202612272337';
-import { GUESTS, GUEST } from './guests-data.js?v=202612272337';
+import { grant } from './notes.js?v=202612272351';
+import { questOf } from './quest.js?v=202612272351';
+import { GUESTS, GUEST } from './guests-data.js?v=202612272351';
 
 export const GUEST_FROM = '2026-12-23';   // この日の練習から来る
+export const SMALL_FROM = '2026-12-28';   // この日から、小さなお客さん（描き直した6匹）が c の分で来る
 export const NEED = 10;
 export const LEVELS = ['', 'はじめまして', 'ともだち', 'なかよし', 'だいのなかよし', 'しんゆう'];
 const STEPS = { big: [1, 3, 7, 15, 30], small: [1, 2, 4, 7, 12] };   // 何回会うと、その段階になるか
@@ -44,7 +45,7 @@ function draw(list, c, met, seed) {
 }
 
 const idOf = e => e.slice(e.indexOf(':') + 1);
-/* もう来ない子か（前の主役と、お休み中の小さなお客さん） */
+/* もう来ない子か（前の主役と、前の小さなお客さん） */
 export const isAway = id => !!(GUEST[id].old || GUEST[id].rest);
 /* その日に来た子（同じ子は1つに） */
 export const guestsOn = (log, day) => [...new Set(((log || {})[day] || []).map(idOf))].filter(id => GUEST[id]);
@@ -62,28 +63,25 @@ export function friendOf(id, days = []) {
 }
 
 export const NEWCOMER = 3;   // 来た日が3日続けて知っている子だけなら、つぎは、まだ会っていない子が来る（来られる子がいれば）
-/* だれが来るかを決める。pool は絵のある子。先に来ている子（there）とはちがう子で、2人目は、主役と小さなお客さんが1人ずつになるように（小さなお客さんがみんなお休みなら、2人とも主役） */
+/* だれが来るかを決める。pool は絵のある子。slot が c なら小さなお客さん、ほかは主役から、先に来ている子（there）とはちがう子を選ぶ */
 export function choose(slot, c, log, { pool = GUESTS, there = [] } = {}) {
-  const past = Object.keys(log || {}).filter(d => d < c.day).sort(), met = new Set(past.flatMap(d => guestsOn(log, d)));
-  const can = pool.filter(g => !isAway(g.id) && !there.includes(g.id) && canCome(g, c));
+  const kin = id => !!GUEST[id].big === (slot !== 'c'), on = d => guestsOn(log, d).filter(kin);
+  const past = Object.keys(log || {}).filter(d => d < c.day).sort(), met = new Set(past.flatMap(on));
+  const can = pool.filter(g => kin(g.id) && !isAway(g.id) && !there.includes(g.id) && canCome(g, c));
   if (!can.length) return null;
-  const fresh = can.filter(g => !met.has(g.id)), seen = new Set(), recent = past.slice(-NEWCOMER);
-  for (const d of past.slice(0, -NEWCOMER)) for (const id of guestsOn(log, d)) seen.add(id);
-  const dull = recent.length === NEWCOMER && recent.every(d => guestsOn(log, d).every(id => seen.has(id)));
-  const big = can.filter(g => g.big), small = can.filter(g => !g.big), seed = `guest:${c.day}:${slot}`;
-  let list = can;
-  if (dull && fresh.length && slot === 'a') list = fresh;
-  else if (big.length && small.length) list = (there.length ? !GUEST[there[0]].big : hash(seed + ':k') < 0.5) ? big : small;
+  const fresh = can.filter(g => !met.has(g.id)), seen = new Set(past.slice(0, -NEWCOMER).flatMap(on)), recent = past.slice(-NEWCOMER), seed = `guest:${c.day}:${slot}`;
+  const dull = recent.length === NEWCOMER && recent.every(d => on(d).every(id => seen.has(id)));
+  const list = dull && fresh.length && slot !== 'b' ? fresh : can;
   // きのう来た子は、ほかにいれば続けては来ない
-  const last = past.length ? guestsOn(log, past[past.length - 1]) : [], other = list.filter(g => !last.includes(g.id));
+  const last = past.length ? on(past[past.length - 1]) : [], other = list.filter(g => !last.includes(g.id));
   return draw(other.length ? other : list, c, met, seed).id;
 }
 
-/* その日の記録から、来る条件がそろった時刻を出す。{ a: 時, b: 時 }（まだなら無い） */
+/* その日の記録から、来る条件がそろった時刻を出す。{ a: 時, b: 時, c: 時 }（まだなら無い。c は a といっしょ） */
 export function earned(day, list) {
   const l = list.filter(x => x.v !== 'fail').sort((p, q) => p.t - q.t), out = {};
   if (l.length < NEED) return out;
-  out.a = new Date(l[NEED - 1].t).getHours();
+  out.a = out.c = new Date(l[NEED - 1].t).getHours();
   const q = questOf(day), ok = n => q.count(l.slice(0, n)) >= q.target;
   if (ok(l.length)) {
     let lo = 1, hi = l.length;
@@ -101,10 +99,13 @@ export function settleGuests(settings, answers, { today, garden, home, streakAt,
   let log = settings.guests || {}, changed = false;
   for (const day of [...byDay.keys()].sort()) {
     // きょうの分だけは、来ていたのがもう来ない子だけなら、かわりの子を足す（前の版の端末が書いた分もふくめて。記録は消さない）。前の日の分は、ふやさない
-    const has = s => (log[day] || []).some(e => e.startsWith(s + ':') && (day !== today || !GUEST[idOf(e)] || !isAway(idOf(e))));
-    if (has('a') && has('b')) continue;
+    // 前の版が a や b に書いた小さな子は、きょうなら c の分と数える
+    const l = () => log[day] || [], small = id => !!GUEST[id] && !GUEST[id].big, ok = id => day !== today || !GUEST[id] || !isAway(id);
+    const has = s => l().some(e => { const id = idOf(e); return ok(id) && (s === 'c' ? e.startsWith('c:') || small(id) : e.startsWith(s + ':') && (day !== today || !small(id))); });
+    const slots = day >= SMALL_FROM ? ['a', 'b', 'c'] : ['a', 'b'];
+    if (slots.every(has)) continue;
     const e = earned(day, byDay.get(day));
-    for (const slot of ['a', 'b']) {
+    for (const slot of slots) {
       if (!(slot in e) || has(slot)) continue;
       const id = choose(slot, { day, hour: e[slot], garden, home, streak: streakAt(day) }, log, { pool, there: guestsOn(log, day) });
       if (!id) continue;

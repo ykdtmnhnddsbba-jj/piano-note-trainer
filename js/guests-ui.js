@@ -1,13 +1,13 @@
 /* 庭のお客さんのHTML（庭にいる姿・庭の下の知らせ・図鑑・はじめて会った時の窓）。決まりは guests.js、動かすのは guests-app.js */
-import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612272337';
-import { GUESTS, GUEST } from './guests-data.js?v=202612272337';
-import { LEVELS, GIFT, linesOf, nameOf, inTime, isAway } from './guests.js?v=202612272337';
-import { ITEM } from './shop.js?v=202612272337';
-import { itemSrc } from './garden.js?v=202612272337';
+import { GUEST_ART, GUEST_V } from './guest-art-data.js?v=202612272351';
+import { GUESTS, GUEST } from './guests-data.js?v=202612272351';
+import { LEVELS, GIFT, linesOf, nameOf, inTime, isAway } from './guests.js?v=202612272351';
+import { ITEM } from './shop.js?v=202612272351';
+import { itemSrc } from './garden.js?v=202612272351';
 
 /* 絵のある子だけ（主役は、絵がとどいた子から） */
 export const POOL = GUESTS.filter(g => GUEST_ART[g.id]);
-/* 図鑑に出す子：いま来る子と、会ったことがある、もう来ない子（前の主役と、お休み中の小さなお客さん）。会った数が減って見えないように、数にも入れる */
+/* 図鑑に出す子：いま来る子と、会ったことがある、もう来ない子（前の主役と、前の小さなお客さん）。会った数が減って見えないように、数にも入れる */
 export const bookOf = friends => POOL.filter(g => !isAway(g.id) || friends[g.id].level);
 const src = id => `img/guest/${id}.webp?v=${GUEST_V}`;
 const pct = v => `${+(100 * v).toFixed(3)}%`;
@@ -66,7 +66,7 @@ export function bookHtml(friends, { day, sel = '', figure = '' } = {}) {
     return out;
   };
   return `<p class="gv-sum">会ったお客さん <b class="num">${met}</b><small class="num">/${all.length}</small></p>
-    <p class="hint">1日に10問練習すると1人、おつかいができると、もう1人遊びに来ます。来ない日があっても、なかよしは減りません。</p>
+    <p class="hint">1日に10問練習すると、がちゃんのお友だちと小さなお客さんが、1人ずつ遊びに来ます。おつかいができると、お友だちがもう1人来ます。来ない日があっても、なかよしは減りません。</p>
     ${group('がちゃんのお友だち', all.filter(g => g.big && !isAway(g.id)))}${group('小さなお客さん', all.filter(g => !g.big && !isAway(g.id)))}${group('前に来てくれたお友だち', all.filter(g => isAway(g.id)))}`;
 }
 export function detailHtml(f, figure = '') {
