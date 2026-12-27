@@ -5,6 +5,8 @@
 .gc-stage-box { isolation: isolate; }
 .gv-layer { position: absolute; inset: 0; pointer-events: none; }
 .gc-house { z-index: 3; } .gc-side { z-index: 3; } .gc-bubble { z-index: 4; }   /* お客さんが、名札やふきだしをかくさないように */
+/* 主役が2人の日は、左の子の顔にかからないよう、「中に入る」を家の左よりに */
+.gc-stage-box:has(.gv-big + .gv-big) .gc-house:not(.in) > span { left: -4%; transform: translate(0, 72%); }
 .gv { position: absolute; z-index: 2; padding: 0; border: 0; background: none; line-height: 0; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .gv::after { content: ''; position: absolute; inset: -4px; }   /* 指でおしやすいように、少し広く */
 .gv:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 14px; }
