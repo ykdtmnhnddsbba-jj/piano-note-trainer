@@ -23,8 +23,8 @@ export function createFx(back, front, { reduced = () => false, onBurst = () => {
   function burst(x, y, color, { shape = '', r = 1, n = 54, two = '' } = {}) {
     if (!b) return;
     const R = Math.min(W, H * .8) * .27 * r, S = R * 1.75;   // S：はじめの速さ（空気でだんだん止まる）
-    const add = (vx, vy, c, life, sz) => sparks.push({ x, y, px: x, py: y, vx, vy, c, t: 0, life, sz, tw: Math.random() * 6 });
-    if (SHAPES[shape]) for (const [a, c] of SHAPES[shape]) add(a * S, c * S, color, 1.9 + Math.random() * .3, 2.5);
+    const add = (vx, vy, c, life, sz, d = 2.5) => sparks.push({ x, y, px: x, py: y, vx, vy, c, t: 0, life, sz, d, tw: Math.random() * 6 });
+    if (SHAPES[shape]) for (const [a, c] of SHAPES[shape]) add(a * R * 5, c * R * 5, color, 2.2 + Math.random() * .3, 3.2, 5);   // 形の花火は、すぐ形になって、しばらく止まる
     else {
       for (let i = 0; i < n; i++) { const a = TAU * i / n + Math.random() * .08, k = .86 + Math.random() * .2; add(Math.cos(a) * S * k, Math.sin(a) * S * k, color, 1.5 + Math.random() * .6, 2.2); }
       for (let i = 0; i < n * .5; i++) { const a = Math.random() * TAU, k = .2 + Math.random() * .45; add(Math.cos(a) * S * k, Math.sin(a) * S * k, two || '#fff6d8', 1.1 + Math.random() * .6, 1.8); }
@@ -67,7 +67,7 @@ export function createFx(back, front, { reduced = () => false, onBurst = () => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     // うしろの空：前のコマを少しずつ消して、尾を引かせる
     b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'destination-out'; b.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 7.5).toFixed(3)})`; b.fillRect(0, 0, back.width, back.height);
-    b.setTransform(dpr, 0, 0, dpr, 0, 0); b.globalCompositeOperation = 'lighter'; b.lineCap = 'round';
+    b.setTransform(dpr, 0, 0, dpr, 0, 0); b.globalCompositeOperation = 'source-over'; b.lineCap = 'round';
     for (const r of rockets) {
       r.t += dt; const q = Math.min(1, r.t / r.d), e = 1 - (1 - q) ** 2, y = r.y0 + (r.y1 - r.y0) * e, x = r.x + (r.x1 - r.x) * e;
       b.fillStyle = '#fff3c8'; b.beginPath(); b.arc(x, y, 2.3, 0, TAU); b.fill();
@@ -75,9 +75,9 @@ export function createFx(back, front, { reduced = () => false, onBurst = () => {
     }
     rockets = rockets.filter(r => r.t < r.d);
     for (const s of sparks) {
-      s.t += dt; const k = Math.exp(-2.5 * dt); s.vx *= k; s.vy = s.vy * k + 34 * dt; s.px = s.x; s.py = s.y; s.x += s.vx * dt; s.y += s.vy * dt;
+      s.t += dt; const k = Math.exp(-s.d * dt); s.vx *= k; s.vy = s.vy * k + (s.d > 4 ? 14 : 34) * dt; s.px = s.x; s.py = s.y; s.x += s.vx * dt; s.y += s.vy * dt;
       const a = Math.max(0, 1 - (s.t / s.life) ** 2.2); if (a <= 0) continue;
-      b.globalAlpha = a * (s.t > s.life * .55 ? .55 + .45 * Math.sin(now / 45 + s.tw) : 1); b.strokeStyle = s.t < .12 ? '#ffffff' : s.c; b.lineWidth = s.sz;
+      b.globalAlpha = a * (s.t > s.life * .55 ? .55 + .45 * Math.sin(now / 45 + s.tw) : 1); b.strokeStyle = s.t < .1 ? '#ffffff' : s.c; b.lineWidth = s.sz;
       b.beginPath(); b.moveTo(s.px, s.py); b.lineTo(s.x + .1, s.y); b.stroke();
     }
     b.globalAlpha = 1; sparks = sparks.filter(s => s.t < s.life);

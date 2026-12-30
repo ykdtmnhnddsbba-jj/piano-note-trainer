@@ -1,11 +1,11 @@
 /* お祝いの日の舞台を動かす：招待状の窓 → 舞台（開幕・7人の登場・名前を呼ぶ・ケーキと演奏・ろうそく・花火）→ ホームの入口
  * きまりと台本は party.js、花火と音は party-fx.js */
-import * as P from './party.js?v=202612302242';
-import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302242';
-import { PARTY_V } from './party-data.js?v=202612302242';
-import { REC_V } from './recital-data.js?v=202612302242';
-import { applause } from './recital-app.js?v=202612302242';
-import { pic } from './guests-ui.js?v=202612302242';
+import * as P from './party.js?v=202612302246';
+import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302246';
+import { PARTY_V } from './party-data.js?v=202612302246';
+import { REC_V } from './recital-data.js?v=202612302246';
+import { applause } from './recital-app.js?v=202612302246';
+import { pic } from './guests-ui.js?v=202612302246';
 
 const K_PARTY = 'pnt_party_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -138,7 +138,7 @@ export function createParty(deps) {
     const n = nameNow(), nm = q('.bd-name');
     nm.style.setProperty('--fs', P.nameSize(n)); nm.querySelector('small').textContent = 'HAPPY BIRTHDAY'; nm.querySelector('em').textContent = 'お誕生日おめでとう！';
     nm.querySelector('b').append(...[...n].map((ch, i) => { const s = document.createElement('i'); s.textContent = ch === ' ' ? ' ' : ch; s.style.setProperty('--i', i); return s; }));
-    const plate = q('.bd-plate'); plate.textContent = n; plate.style.setProperty('--fs', Math.min(5, P.nameSize(n) * .33));
+    const plate = q('.bd-plate'); plate.textContent = n; plate.style.setProperty('--fs', P.plateSize(n));
     $('#bdSkip').hidden = false; cap.innerHTML = ''; sayNo = {};
   }
   function start() {
@@ -205,7 +205,7 @@ export function createParty(deps) {
     await wait(1700, true);
     scene.querySelectorAll('.bd-flame').forEach((el, i) => at(i * 170, () => { el.classList.add('lit'); tone(72 + [0, 2, 4, 5, 7, 9, 11][i], .4, .45); spark(el, SEVEN[i], 5, .5); }));
     await wait(1600);
-    set('dim'); say('gachan', `${nameNow()}のために、7人で弾くぞ。きいてね。`); await wait(2300, true);
+    set('dim'); say('gachan', 'お祝いの曲、7人で弾くぞ。きいてね。'); await wait(2300, true);
     say('', '♪　♪　♪'); set('song');
     for (const [t, m] of P.songTimes()) at(t, () => { tone(m, .7, .85); const c = P.playerOf(m); if (c) { hop(c.id); rise(c); } });
     for (const [b, ...ms] of P.BASS) at(b * P.BEAT, () => ms.forEach(m => tone(m, 1.1, .38)));
@@ -219,7 +219,7 @@ export function createParty(deps) {
     set('open'); set('cake'); set('named'); set('dim'); set('wish'); light(''); face('smile');
     scene.querySelectorAll('.bd-act').forEach(e => e.classList.add('in')); scene.querySelectorAll('.bn').forEach(e => e.classList.add('on')); scene.querySelectorAll('.bd-flame').forEach(e => e.classList.add('lit'));
     $('#bdSkip').hidden = true;
-    say('gachan', 'お願いごとは、きまった？　それじゃあ、せーので……', '<button class="btn-primary bd-blow" data-bd="blow">ろうそくを、ふーっ！</button>');
+    say('gachan', 'お願いごとは、きまった？　せーので……', '<button class="btn-primary bd-blow" data-bd="blow">ろうそくを、ふーっ！</button>');
   }
   async function blow() {
     set('wish', false); say('', 'ふーっ……'); sfx(breath);
@@ -230,7 +230,7 @@ export function createParty(deps) {
     say('7人', 'おめでとうーっ！！'); chord([48, 60, 64, 67, 72, 76, 84], 2.4, .75);
     clap = sfx(applause, 6);
     P.CAST.forEach(c => hop(c.id)); fx.confetti(130, { up: true }); at(700, () => fx.confetti(90));
-    show7(); await wait(4200);
+    show7(); await wait(5600); barrage();
     [72, 74, 76, 77, 79, 81, 83, 84].forEach((m, i) => at(i * 90, () => tone(m, .8, .5)));
     say('gachan', `${nameNow()}、生まれてきてくれて、ありがとう。`); face('smile'); await wait(3400, true);
     say('gachan', 'これからも、オレがいちばん近くで、きみの音を聴いてるからな。'); face('happy'); hop('gachan'); await wait(3800, true);
@@ -240,12 +240,15 @@ export function createParty(deps) {
   function show7() {
     const xs = [.18, .78, .4, .62, .24, .8, .5], ys = [.2, .15, .1, .24, .12, .24, .16], sh = ['', '', 'note', '', 'star', '', 'heart'];
     (deps.reduced() ? P.CAST.slice(0, 6) : P.CAST).forEach((c, i) => at(i * 430, () => fx.launch(xs[i], ys[i], c.color, { shape: sh[i], r: .95 })));
-    at(3500, () => { fx.launch(.5, .17, '#7cc0ff', { shape: 'paw', r: 1.35 }); fx.launch(.12, .1, SEVEN[4], { r: .7 }); fx.launch(.88, .1, SEVEN[1], { r: .7 }); });
+    at(3500, () => { fx.launch(.5, .17, '#5fb0ff', { shape: 'paw', r: 1.45 }); });
+    if (!deps.reduced()) at(4300, () => { fx.launch(.14, .13, SEVEN[4], { r: .8 }); fx.launch(.86, .12, SEVEN[1], { r: .8 }); });
   }
+  /* がちゃんが話しているあいだも、うしろで上がりつづける */
+  function barrage(n = 9) { if (deps.reduced()) return; for (let i = 0; i < n; i++) at(i * 780, () => fx.launch(.12 + ((i * 37) % 76) / 100, .07 + ((i * 23) % 17) / 100, SEVEN[(i * 3) % 7], { r: .75, shape: i % 4 === 3 ? 'heart' : '', two: SEVEN[(i * 3 + 2) % 7] })); }
   function finale() {
     if (today()) saveMemo({ ...loadMemo(), seen: P.partyYear(deps.day()) });
     renderHome(); set('free');
-    say('', 'みんなをタップすると、お祝いのひとことが聞けるよ。', '<button class="btn-ghost" data-bd="again">もう一度見る</button><button class="btn-primary" data-bd="home">ホームへ</button>');
+    say('', 'みんなをタップすると、ひとこと聞けるよ。', '<button class="btn-ghost" data-bd="again">もう一度見る</button><button class="btn-primary" data-bd="home">ホームへ</button>');
     let k = 0; const more = () => { if (k++ > 40 || document.hidden) { if (k <= 40) at(2600, more); return; } const c = P.CAST[k % 7]; fx.launch(.12 + Math.random() * .76, .08 + Math.random() * .18, c.color, { shape: ['', '', 'note', '', 'heart', '', 'star', 'paw'][k % 8], r: .7 + Math.random() * .4 }); if (k % 5 === 0) fx.confetti(24); at(1900 + Math.random() * 900, more); };
     if (!deps.reduced()) at(1500, more);
   }

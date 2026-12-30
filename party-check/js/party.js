@@ -8,13 +8,13 @@ export const partyYear = day => String(day).slice(0, 4);
 
 /* 7人：id、名前、色、音（MIDI）、舞台の場所 [よこのまん中 %, 下のはし cqw, よこはば cqw]（cqw は舞台のはばの %）。back はだんの上 */
 export const CAST = [
-  { id: 'raion', name: 'かげ', color: '#ff6b62', midi: 60, at: [14, 14.5, 25] },
-  { id: 'momoneko', name: 'あらちゃん', color: '#ff9cc8', midi: 62, at: [21, 33.5, 22.5], back: true },
-  { id: 'kawauso', name: 'もってぃー', color: '#7ddc97', midi: 64, at: [40, 34, 22], back: true },
-  { id: 'ooinu', name: 'みなち', color: '#ffd95e', midi: 65, at: [60, 34, 23], back: true },
-  { id: 'murakitsune', name: 'よこ', color: '#bd9bff', midi: 67, at: [80, 33.5, 23.5], back: true },
-  { id: 'koara', name: 'ばっきー', color: '#ffab66', midi: 69, at: [87, 14.5, 25] },
-  { id: 'gachan', name: 'がちゃん', color: '#6db4ff', midi: 71, at: [50, 17.5, 41] },
+  { id: 'raion', name: 'かげ', color: '#ff6b62', midi: 60, at: [16, 13.5, 25] },
+  { id: 'momoneko', name: 'あらちゃん', color: '#ff9cc8', midi: 62, at: [16.5, 33.5, 21.5], back: true },
+  { id: 'kawauso', name: 'もってぃー', color: '#7ddc97', midi: 64, at: [33.5, 35.5, 21.5], back: true },
+  { id: 'ooinu', name: 'みなち', color: '#ffd95e', midi: 65, at: [66.5, 35.5, 22.5], back: true },
+  { id: 'murakitsune', name: 'よこ', color: '#bd9bff', midi: 67, at: [84, 33.5, 22.5], back: true },
+  { id: 'koara', name: 'ばっきー', color: '#ffab66', midi: 69, at: [85, 13.5, 25] },
+  { id: 'gachan', name: 'がちゃん', color: '#6db4ff', midi: 71, at: [50, 17.5, 39] },
 ];
 export const STAR = { color: '#ffe27a', midi: 72 };   // さいごの「ド」
 export const byId = Object.fromEntries(CAST.map(c => [c.id, c]));
@@ -58,4 +58,6 @@ export const songLength = (beat = BEAT) => { const l = songTimes(beat).at(-1); r
 /* 声で呼ぶ時、読みかたを決めた方がよい名前か（ひらがな・カタカナだけなら、そのまま読める） */
 export const needsYomi = name => /[^\p{Script=Hiragana}\p{Script=Katakana}ー・～~〜♪!！\s]/u.test(name || '');
 /* 名前の文字の大きさ（舞台のはばの %）。長い名前でも1行に入る */
-export function nameSize(name) { const w = [...(name || '')].reduce((s, c) => s + (/[ -~]/.test(c) ? .62 : 1), 0); return Math.min(19, +(86 / Math.max(1, w * 1.06)).toFixed(2)); }
+const nameWidth = name => Math.max(1, [...(name || '')].reduce((s, c) => s + (/[ -~]/.test(c) ? .62 : 1), 0) * 1.06);
+export const nameSize = name => Math.min(19, +(84 / nameWidth(name)).toFixed(2));
+export const plateSize = name => Math.min(3.2, +(13.2 / nameWidth(name)).toFixed(2));   // ケーキの札
