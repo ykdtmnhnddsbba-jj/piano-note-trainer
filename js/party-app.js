@@ -1,11 +1,11 @@
 /* お祝いの日の舞台を動かす：招待状の窓 → 舞台（開幕・7人の登場・名前を呼ぶ・ケーキと演奏・ろうそく・花火）→ ホームの入口
  * きまりと台本は party.js、花火と音は party-fx.js */
-import * as P from './party.js?v=202612302250';
-import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302250';
-import { PARTY_V } from './party-data.js?v=202612302250';
-import { REC_V } from './recital-data.js?v=202612302250';
-import { applause } from './recital-app.js?v=202612302250';
-import { pic } from './guests-ui.js?v=202612302250';
+import * as P from './party.js?v=202612302253';
+import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302253';
+import { PARTY_V } from './party-data.js?v=202612302253';
+import { REC_V } from './recital-data.js?v=202612302253';
+import { applause } from './recital-app.js?v=202612302253';
+import { pic } from './guests-ui.js?v=202612302253';
 
 const K_PARTY = 'pnt_party_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
