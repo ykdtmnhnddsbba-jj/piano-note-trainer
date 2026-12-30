@@ -20,15 +20,16 @@
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="css/style.css?v=202612272351">
-<link rel="stylesheet" href="css/trophy.css?v=202612272351">
-<link rel="stylesheet" href="css/guests.css?v=202612272351">
-<link rel="stylesheet" href="css/recital.css?v=202612272351">
+<link rel="stylesheet" href="css/style.css?v=202612302250">
+<link rel="stylesheet" href="css/trophy.css?v=202612302250">
+<link rel="stylesheet" href="css/guests.css?v=202612302250">
+<link rel="stylesheet" href="css/recital.css?v=202612302250">
+<link rel="stylesheet" href="css/party.css?v=202612302250">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="js/app.js?v=202612272351"></script>
+<script type="module" src="js/app.js?v=202612302250"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>
@@ -51,6 +52,8 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
     <span class="la-ico" aria-hidden="true">✉</span><span class="la-text" id="letterArriveText">がちゃんから、けさの手紙がとどいたよ</span>
     <button class="chip la-read" id="btnArriveRead">読む</button><button class="la-close" id="btnArriveClose" aria-label="知らせを閉じる">✕</button>
   </div>
+
+  <button class="bd-home" id="bdHome" data-bd="invite" hidden></button>
 
   <section class="card today">
     <div class="today-top">
@@ -393,6 +396,16 @@ if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]stat
 <main class="screen" id="rcStage">
   <div id="rcScene"></div>
   <div id="rcCap" aria-live="polite"></div>
+</main>
+
+<!-- ================= お祝いの日の舞台 ================= -->
+<div class="sheet-overlay bonus-overlay" id="bdInvite" hidden>
+  <section class="panel bonus bd-iv" role="dialog" aria-modal="true" aria-labelledby="bdInviteTitle"><div id="bdInviteBody"></div></section>
+</div>
+<main class="screen" id="bdStage" aria-label="お祝いの舞台">
+  <div class="bd-top"><button data-bd="home">ホームへ</button><button data-bd="skip" id="bdSkip">ケーキまで進む</button><button data-bd="mute" id="bdMute" aria-label="音を消す">🔊</button></div>
+  <div class="bd-scene" id="bdScene"></div>
+  <div id="bdCap" aria-live="polite"></div>
 </main>
 
 <main class="screen page" id="installOverlay" aria-labelledby="installTitle">
