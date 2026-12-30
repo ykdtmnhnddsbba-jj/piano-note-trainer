@@ -1,11 +1,11 @@
 /* お祝いの日の舞台を動かす：招待状の窓 → 舞台（開幕・7人の登場・名前を呼ぶ・ケーキと演奏・ろうそく・花火）→ ホームの入口
  * きまりと台本は party.js、花火と音は party-fx.js */
-import * as P from './party.js?v=202612302246';
-import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302246';
-import { PARTY_V } from './party-data.js?v=202612302246';
-import { REC_V } from './recital-data.js?v=202612302246';
-import { applause } from './recital-app.js?v=202612302246';
-import { pic } from './guests-ui.js?v=202612302246';
+import * as P from './party.js?v=202612302250';
+import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302250';
+import { PARTY_V } from './party-data.js?v=202612302250';
+import { REC_V } from './recital-data.js?v=202612302250';
+import { applause } from './recital-app.js?v=202612302250';
+import { pic } from './guests-ui.js?v=202612302250';
 
 const K_PARTY = 'pnt_party_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -70,7 +70,7 @@ export function createParty(deps) {
     $('#bdInviteBody').innerHTML = `<p class="bd-iv-top">がちゃんから、招待状がとどいたよ</p>
       <button class="bd-iv-env" data-bd="open" aria-label="招待状をひらく">${img(art('invite'), '')}</button>
       <h2 id="bdInviteTitle">${name ? `<span></span>へ` : 'きょうの主役へ'}</h2>
-      <p class="bd-iv-text">きょうだけの、とくべつな舞台をひらきます。<br>いちばんいい席で、見ていてね。</p>
+      <p class="bd-iv-text">きょうだけの、とくべつな舞台へ。<br>いちばんいい席で、見ていてね。</p>
       ${ask ? '<label class="bd-iv-ask">招待状に、名前を書いてね<input type="text" class="text-input" id="bdName" maxlength="20" autocomplete="nickname" placeholder="よばれたい名前"></label>' : ''}
       ${yomi ? '<details class="bd-iv-yomi"><summary>名前の読みかた</summary><input type="text" class="text-input" id="bdYomi" maxlength="30" autocomplete="off" aria-label="名前の読みかた（ひらがな）" placeholder="ひらがなで"></details>' : ''}
       <button class="btn-primary" data-bd="open">幕をあける</button><button class="linkish" data-bd="later">あとで見る</button><p class="hint">音が出ます。舞台の上の 🔊 で消せます。</p>`;
@@ -103,7 +103,7 @@ export function createParty(deps) {
   const hop = id => again(actor(id), 'hop');
   const box = el => { const r = el.getBoundingClientRect(), s = scene.getBoundingClientRect(); return { x: r.left - s.left + r.width / 2, y: r.top - s.top, w: r.width, h: r.height }; };
   const spark = (el, color, n, k = .4) => { if (!el || !fx) return; const r = box(el); fx.sparkle(r.x, r.y + r.h * k, color, n); };
-  const light = id => { for (const b of scene.querySelectorAll('.bd-beam')) b.classList.toggle('on', id === 'all' || b.dataset.id === id); };
+  const light = id => { for (const b of scene.querySelectorAll('.bd-beam')) b.classList.toggle('on', id === 'all' || b.dataset.id === id); set('many', id === 'all'); };
   function say(who, text, btns = '') {
     const c = P.byId[who];
     cap.innerHTML = `<p class="bd-say">${c ? `<b style="--c:${c.color}">${c.name}</b>` : who ? `<b style="--c:#fff3c8">${who}</b>` : ''}<span></span></p>${btns ? `<div class="bd-btns">${btns}</div>` : ''}`;
@@ -129,7 +129,7 @@ export function createParty(deps) {
   const wakeVoice = () => { const s = synth(); if (!s) return; try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch { /* 声なしで進む */ } };   // おした時に1回使っておくと、あとで声が出せる（iPhone）
   function hush() { waiters = []; timers.forEach(clearTimeout); timers = []; if (clap) { try { clap.stop(); } catch { /* もう止まっている */ } clap = null; } if (deps.piano.stopAll) deps.piano.stopAll(.2); const s = synth(); if (s) try { s.cancel(); } catch { /* なし */ } }
   /* 舞台からはなれる時（ホームへ・端末の「戻る」） */
-  function stop() { later = true; run++; hush(); if (fx) { fx.clear(); fx = null; } scene.innerHTML = ''; cap.innerHTML = ''; }
+  function stop() { later = true; run++; hush(); if (fx) { fx.clear(); fx = null; } scene.innerHTML = ''; cap.innerHTML = ''; renderHome(); }
 
   /* ---------- 台本 ---------- */
   function setup() {
@@ -190,8 +190,8 @@ export function createParty(deps) {
   async function callName() {
     const n = nameNow(), memo = loadMemo();
     light(''); set('hushed'); say('', 'せーのっ……'); sfx(drumroll, 1.1); await wait(1200);
-    set('hushed', false); set('miss', false); light('all'); note(7); tone(72, 2.2, 1); chord([48, 60, 64, 67], 2, .55);
-    set('named'); face('happy'); say('gachan', `${n}、お誕生日おめでとう！`);
+    set('hushed', false); set('miss', false); light('all'); note(7); tone(72, 2.2, 1); say('', '……ド！'); await wait(1000);
+    chord([48, 60, 64, 67, 72], 2.2, .7); set('named'); face('happy'); say('gachan', `${n}、お誕生日おめでとう！`);
     P.CAST.forEach((c, i) => hopLater(c.id, 80 * i));
     const r = [...scene.querySelectorAll('.bd-name b i')]; r.forEach((el, i) => at(120 + i * Math.min(110, 700 / r.length), () => spark(el, P.STAR.color, 12, .5)));
     fx.confetti(60, { up: true });
@@ -264,7 +264,7 @@ export function createParty(deps) {
   /* ---------- ホームの入口（その日のあいだ、何度でも） ---------- */
   function renderHome() {
     const el = $('#bdHome'); if (!el) return;
-    el.hidden = !(today() || deps.dev()); if (el.hidden) return;
+    el.hidden = !(deps.dev() || (today() && (later || seen()))); if (el.hidden) return;   // 招待状を見るまでは出さない（おどろかせたいので）
     el.innerHTML = `${img(art('invite'), '')}<span><b></b><small></small></span><i aria-hidden="true">›</i>`;
     const n = deps.name();
     el.querySelector('b').textContent = today() ? `${n ? n + '、' : ''}お誕生日おめでとう！` : 'お祝いの舞台の見本';
@@ -275,7 +275,7 @@ export function createParty(deps) {
     const b = ev.target.closest && ev.target.closest('[data-bd]'), a = b && b.dataset.bd;
     if (a === 'invite') invite();
     else if (a === 'open') open();
-    else if (a === 'later') { later = true; pop.hidden = true; deps.closed(); }
+    else if (a === 'later') { later = true; pop.hidden = true; renderHome(); deps.closed(); }
     else if (a === 'blow') { b.disabled = true; blow(); }
     else if (a === 'again') start();
     else if (a === 'home') deps.show('home');

@@ -10,7 +10,7 @@
 .bd-scene img { -webkit-user-drag: none; }
 .bd-stars { position: absolute; inset: 0 0 40cqw; background-image: radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 34% 44%, #fff, transparent), radial-gradient(2px 2px at 58% 14%, #ffeab0, transparent), radial-gradient(1.2px 1.2px at 77% 52%, #cfe0ff, transparent), radial-gradient(1.6px 1.6px at 91% 24%, #fff, transparent), radial-gradient(1px 1px at 22% 78%, #fff, transparent), radial-gradient(1.4px 1.4px at 66% 84%, #ffd3ea, transparent); background-size: 230px 200px; animation: bdTwinkle 4s ease-in-out infinite alternate; }
 .bd-floor { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; z-index: 1; }
-.bd-flags { position: absolute; left: -2%; top: max(52px, env(safe-area-inset-top)); width: 104%; height: auto; z-index: 1; transform: translateY(-260%); transition: transform 1.2s cubic-bezier(.3, 1.3, .5, 1); } .named .bd-flags { transform: none; }
+.bd-flags { position: absolute; left: -2%; top: -1cqw; width: 104%; height: auto; z-index: 1; transform: translateY(-110%); transition: transform 1.2s cubic-bezier(.3, 1.3, .5, 1); } .named .bd-flags { transform: none; }
 .bd-bal { position: absolute; left: -5cqw; bottom: 32cqw; width: 23cqw; height: auto; z-index: 1; opacity: 0; transform: translateY(60cqw); transition: transform 1.8s cubic-bezier(.2, .8, .3, 1), opacity .5s; } .bd-bal.r { left: auto; right: -5cqw; scale: -1 1; } .named .bd-bal { opacity: 1; transform: none; }
 
 /* 7人 */
@@ -31,11 +31,11 @@
 .bd-dark { position: absolute; inset: 0; z-index: 5; background: #070a22; opacity: .52; pointer-events: none; transition: opacity .7s; } .named .bd-dark { opacity: .1; } .dim .bd-dark { opacity: .42; } .grand .bd-dark { opacity: 0; } .hushed .bd-dark { opacity: .88; transition-duration: .18s; }
 .hushed .bd-act.main.in { z-index: 6; }
 .bd-beam { position: absolute; z-index: 6; left: calc((var(--x) - var(--w) * .8) * 1cqw); width: calc(var(--w) * 1.6cqw); bottom: calc((var(--b) - 3) * 1cqw); top: 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 34%, transparent) 60%, color-mix(in srgb, var(--c) 46%, transparent)); -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); mix-blend-mode: screen; opacity: 0; pointer-events: none; transform-origin: 50% 0; transition: opacity .25s; }
-.bd-beam.on { opacity: .62; } .named .bd-beam.on { opacity: .2; } .grand .bd-beam.on { opacity: .3; animation: bdSweep 3.4s ease-in-out calc(var(--i) * -.6s) infinite alternate; }
+.bd-beam.on { opacity: .62; } .many .bd-beam.on { opacity: .34; } .named .bd-beam.on { opacity: .2; } .grand .bd-beam.on { opacity: .3; animation: bdSweep 3.4s ease-in-out calc(var(--i) * -.6s) infinite alternate; }
 .bd-flash { position: absolute; inset: 0; z-index: 7; background: radial-gradient(90% 60% at 50% 12%, var(--c, #fff), transparent 75%); mix-blend-mode: screen; opacity: 0; pointer-events: none; } .bd-flash.on { animation: bdFlash .7s ease-out; }
 
 /* 空の五線 */
-.bd-staff { position: absolute; z-index: 8; left: 3%; width: 94%; bottom: 82cqw; opacity: 0; transition: opacity .6s, transform .9s; pointer-events: none; } .open .bd-staff { opacity: 1; } .named .bd-staff { opacity: 0; transform: translateY(-8cqw) scale(1.12); transition-delay: .5s; }
+.bd-staff { position: absolute; z-index: 8; left: 3%; width: 94%; bottom: 82cqw; opacity: 0; transition: opacity .35s, transform .6s; pointer-events: none; } .open .bd-staff { opacity: 1; } .named .bd-staff { opacity: 0; transform: translateY(-8cqw) scale(1.12); }
 .bd-staff .lines path { stroke: #fff4d4; stroke-width: 3; opacity: .75; } .bn { opacity: .16; transition: opacity .3s; } .bn.on { opacity: 1; } .bn .head { fill: var(--c); } .bn .stem, .bn .led { stroke: var(--c); stroke-width: 6; stroke-linecap: round; } .bn .halo { fill: var(--c); opacity: 0; } .bn.on .halo { opacity: .28; animation: bdHalo .9s ease-out; transform-box: fill-box; transform-origin: center; }
 .bn text { fill: #fff; font-size: 34px; font-weight: 900; text-anchor: middle; } .bn:not(.on) text { opacity: 0; }
 .miss .bn.n7 { opacity: .8; animation: bdBlink .7s ease-in-out infinite alternate; }
