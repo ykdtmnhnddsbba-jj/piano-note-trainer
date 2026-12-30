@@ -1,3 +1,0 @@
-/* 道具が書く（手で直さない）：お客さんの絵の大きさ [よこ, たて]。ここにある子だけが、庭と図鑑に出る */
-export const GUEST_ART = {"kotori":[245,232],"chou":[294,212],"tentou":[243,193],"kaeru":[254,285],"risu":[374,400],"kogamo":[368,400],"mogura":[294,274],"fukurou":[400,387],"hachi":[257,230],"tombo":[282,247],"katatsumuri":[294,220],"hotaru":[224,294],"suzumushi":[284,248],"shimaenaga":[400,344],"mejiro":[245,232],"tsubame":[262,200],"koumori":[320,209],"aoichou":[293,257],"kuma":[247,380],"kitsune":[297,380],"usagi":[227,380],"neko":[325,380],"harinezumi":[245,380],"penguin":[237,380],"raion":[282,380],"momoneko":[285,380],"kawauso":[283,380],"ooinu":[302,380],"murakitsune":[299,380],"koara":[308,380],"hamster":[346,400],"tareusagi":[370,400]};
-export const GUEST_V = '202612272349';
