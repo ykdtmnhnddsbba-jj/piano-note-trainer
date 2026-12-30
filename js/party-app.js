@@ -1,11 +1,11 @@
 /* お祝いの日の舞台を動かす：招待状の窓 → 舞台（開幕・7人の登場・名前を呼ぶ・ケーキと演奏・ろうそく・花火）→ ホームの入口
  * きまりと台本は party.js、花火と音は party-fx.js */
-import * as P from './party.js?v=202612302253';
-import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302253';
-import { PARTY_V } from './party-data.js?v=202612302253';
-import { REC_V } from './recital-data.js?v=202612302253';
-import { applause } from './recital-app.js?v=202612302253';
-import { pic } from './guests-ui.js?v=202612302253';
+import * as P from './party.js?v=202612302254';
+import { createFx, drumroll, boom, breath, SEVEN } from './party-fx.js?v=202612302254';
+import { PARTY_V } from './party-data.js?v=202612302254';
+import { REC_V } from './recital-data.js?v=202612302254';
+import { applause } from './recital-app.js?v=202612302254';
+import { pic } from './guests-ui.js?v=202612302254';
 
 const K_PARTY = 'pnt_party_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -195,7 +195,7 @@ export function createParty(deps) {
     P.CAST.forEach((c, i) => hopLater(c.id, 80 * i));
     const r = [...scene.querySelectorAll('.bd-name b i')]; r.forEach((el, i) => at(120 + i * Math.min(110, 700 / r.length), () => spark(el, P.STAR.color, 12, .5)));
     fx.confetti(60, { up: true });
-    [[.24, .2, 3], [.76, .16, 1], [.5, .1, 4]].forEach(([x, y, k], i) => at(500 + i * 380, () => fx.launch(x, y, SEVEN[k])));
+    if (!deps.reduced()) [[.24, .2, 3], [.76, .16, 1], [.5, .1, 4]].forEach(([x, y, k], i) => at(500 + i * 380, () => fx.launch(x, y, SEVEN[k])));
     await wait(900);
     await Promise.all([voice(`${(deps.name() === n && P.needsYomi(n) && memo.yomi) || n}、お誕生日、おめでとう！`), wait(3000)]);
     await wait(500, true);
@@ -238,10 +238,11 @@ export function createParty(deps) {
   }
   /* 7色の花火：1人1色ずつ上がって、さいごに、がちゃんの肉球 */
   function show7() {
+    if (deps.reduced()) { fx.clear(); fx.launch(.2, .19, SEVEN[0], { r: .8 }); fx.launch(.8, .19, SEVEN[4], { r: .8, shape: 'heart' }); fx.launch(.5, .15, SEVEN[3], { r: .9, shape: 'paw' }); return; }   // 動きを減らす設定：重ならない3つの、動かない花火
     const xs = [.18, .78, .4, .62, .24, .8, .5], ys = [.2, .15, .1, .24, .12, .24, .16], sh = ['', '', 'note', '', 'star', '', 'heart'];
-    (deps.reduced() ? P.CAST.slice(0, 6) : P.CAST).forEach((c, i) => at(i * 430, () => fx.launch(xs[i], ys[i], c.color, { shape: sh[i], r: .95 })));
+    P.CAST.forEach((c, i) => at(i * 430, () => fx.launch(xs[i], ys[i], c.color, { shape: sh[i], r: .95 })));
     at(3500, () => { fx.launch(.5, .17, '#5fb0ff', { shape: 'paw', r: 1.45 }); });
-    if (!deps.reduced()) at(4300, () => { fx.launch(.14, .13, SEVEN[4], { r: .8 }); fx.launch(.86, .12, SEVEN[1], { r: .8 }); });
+    at(4300, () => { fx.launch(.14, .13, SEVEN[4], { r: .8 }); fx.launch(.86, .12, SEVEN[1], { r: .8 }); });
   }
   /* がちゃんが話しているあいだも、うしろで上がりつづける */
   function barrage(n = 9) { if (deps.reduced()) return; for (let i = 0; i < n; i++) at(i * 780, () => fx.launch(.12 + ((i * 37) % 76) / 100, .07 + ((i * 23) % 17) / 100, SEVEN[(i * 3) % 7], { r: .75, shape: i % 4 === 3 ? 'heart' : '', two: SEVEN[(i * 3 + 2) % 7] })); }
