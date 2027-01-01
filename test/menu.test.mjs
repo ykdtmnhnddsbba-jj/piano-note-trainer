@@ -19,6 +19,8 @@ const today = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 /* 前の日の記録：まちがいの多い音が2つ（苦手克服が開くように） */
 const t0 = d.getTime() - 86400000, dy = new Date(t0), yest = `${dy.getFullYear()}-${p2(dy.getMonth() + 1)}-${p2(dy.getDate())}`;
 localStorage.setItem('pnt_answers_v1', JSON.stringify(Array.from({ length: 40 }, (_, i) => ({ id: `${(t0 + i * 3000).toString(36)}-abcdef-${i}`, t: t0 + i * 3000, d: yest, m: 'see', l: 'single', c: 'treble', n: ['E4', 'F4', 'G4', 'A4'][i % 4], a: 2, ok: i % 4 > 1, ms: 1500, i: 'tap', lv: 'beginner' }))));
+/* 1年に何日かだけ出る窓（お祝いの日・お正月）は、もう見終わった年にしておく。このテストをその日に動かしても、同じ結果になる */
+for (const k of ['pnt_party_v1', 'pnt_omikuji_v1']) localStorage.setItem(k, JSON.stringify({ seen: String(d.getFullYear()) }));
 await import('../js/app.js');
 
 const $ = s => document.querySelector(s);
