@@ -1,12 +1,12 @@
 /* お正月のおみくじの舞台を動かす：ごあいさつの窓 → 神社の舞台（筒をふる・最凶・7人が集まる・最強・いっしょに魔法・最高・ワーワー）→ ホームの入口
  * きまりと台本は omikuji.js、音は omikuji-fx.js。7人と舞台の並び・花火は、お祝いの日の舞台（party*.js）と同じ物を使う */
-import * as O from './omikuji.js?v=202701010003';
-import * as X from './omikuji-fx.js?v=202701010003';
-import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010003';
-import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010003';
-import { OMIKUJI_V } from './omikuji-data.js?v=202701010003';
-import { applause } from './recital-app.js?v=202701010003';
-import { pic } from './guests-ui.js?v=202701010003';
+import * as O from './omikuji.js?v=202701010011';
+import * as X from './omikuji-fx.js?v=202701010011';
+import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010011';
+import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010011';
+import { OMIKUJI_V } from './omikuji-data.js?v=202701010011';
+import { applause } from './recital-app.js?v=202701010011';
+import { pic } from './guests-ui.js?v=202701010011';
 
 const K_OMIKUJI = 'pnt_omikuji_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -97,7 +97,8 @@ export function createOmikuji(deps) {
   function say(who, text, btns = '', head = '') {
     const c = byId[who];
     cap.innerHTML = `<p class="bd-say${text.includes('\n') ? ' list' : ''}">${c ? `<b style="--c:${c.color}">${c.name}</b>` : who ? `<b style="--c:#fff3c8">${who}</b>` : ''}<span></span></p>${btns ? `<div class="bd-btns">${btns}</div>` : ''}`;
-    const s = cap.querySelector('.bd-say > span'); s.textContent = text;
+    const s = cap.querySelector('.bd-say > span'), n = nameNow();
+    text.split(n).forEach((p, i) => { if (i) { const b = document.createElement('i'); b.className = 'om-nm'; b.textContent = n; s.append(b); } s.append(p); });   // 名前のとちゅうで、行をかえない
     if (head) { const h = document.createElement('i'); h.className = 'om-note'; h.style.setProperty('--c', c.color); h.textContent = head; s.prepend(h); }
   }
   /* ふきだしのさけび。その子の頭の上に出て、消える */
@@ -105,7 +106,7 @@ export function createOmikuji(deps) {
     const layer = q('.om-shouts'), el = actor(id); if (!layer || !el) return;
     const c = byId[id], s = document.createElement('span'); s.className = 'om-shout'; s.textContent = text; s.style.setProperty('--c', c.color);
     const W = scene.clientWidth || 1, r = box(el); layer.append(s);
-    const half = s.offsetWidth / 2 + 4; s.style.left = `${Math.max(half, Math.min(W - half, r.x))}px`; s.style.top = `${r.y + r.h * (id === 'gachan' ? .1 : .16)}px`;
+    const half = s.offsetWidth / 2 + 4; s.style.left = `${Math.max(half, Math.min(W - half, r.x))}px`; s.style.top = `${r.y + r.h * .02}px`;
     setTimeout(() => s.remove(), ms);
   }
   /* つえの先から紙へ、魔法が飛ぶ */
@@ -214,7 +215,7 @@ export function createOmikuji(deps) {
     face('smile'); say('gachan', 'ドレミファソラシの魔法で、あの「凶」をふきとばすぞ。せーのっ！'); power(0); set('power'); await wait(2500, true);
     for (const [i, c] of CAST.entries()) { const [h, s] = O.SPELL[c.id]; if (c.id === 'gachan') face('happy'); say(c.id, s, '', h); bolt(c.id, () => power(i + 1)); await wait(c.id === 'gachan' ? 1500 : 1700); }
     say('7人', 'かわれーーっ！！'); CAST.forEach(c => hop(c.id)); sfx(X.rise, 1); set('spin'); await wait(1050);
-    slip('kyou'); set('spin', false); mood('kyou'); flash('#ffd34f'); set('quake'); sfx(X.taiko, .8); chord([48, 55, 60, 64, 67, 72], 2.4, .85); power(0); fx.confetti(50, { up: true }); spark(q('.om-slip'), '#ffb14e', 50, .5);
+    slip('kyou'); set('spin', false); set('power', false); mood('kyou'); flash('#ffd34f'); set('quake'); sfx(X.taiko, .8); chord([48, 55, 60, 64, 67, 72], 2.4, .85); power(0); fx.confetti(50, { up: true }); spark(q('.om-slip'), '#ffb14e', 50, .5);
     say('', '最強！！'); await wait(1500); set('quake', false);
     face('happy'); CAST.forEach((c, i) => at(i * 70, () => hop(c.id)));
     say('gachan', 'よっしゃーっ！「最凶」が「最強」になったぞーっ！'); await wait(2700, true);

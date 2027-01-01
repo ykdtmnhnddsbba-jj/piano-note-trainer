@@ -23,7 +23,7 @@
 .om-wand::after, .om-power i { clip-path: polygon(50% 0, 63% 34%, 99% 36%, 71% 58%, 81% 94%, 50% 73%, 19% 94%, 29% 58%, 1% 36%, 37% 34%); }
 .om-wand::before { content: ''; position: absolute; left: 50%; top: -4.6cqw; width: 8.4cqw; height: 8.4cqw; margin: -1.2cqw 0 0 -4.2cqw; border-radius: 50%; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--c) 75%, transparent) 45%, transparent); opacity: .85; }
 .om-wand::after { content: ''; position: absolute; left: 50%; top: -4.2cqw; width: 5.6cqw; height: 5.6cqw; margin-left: -2.8cqw; background: linear-gradient(135deg, #fff 8%, var(--c) 55%); }
-.bd-act.back .om-wand { height: 8.5cqw; } .power .om-wand, .grand .om-wand { animation: bdWave .9s ease-in-out infinite alternate; }
+.bd-act.back .om-wand { height: 8.5cqw; } .power .om-wand, .grand .om-wand { animation: omWave .9s ease-in-out infinite alternate; }
 .om-bolt { position: absolute; z-index: 8; height: 2.6cqw; margin-top: -1.3cqw; border-radius: 2cqw; background: linear-gradient(90deg, transparent, var(--c) 30%, #fff); box-shadow: 0 0 3cqw .6cqw color-mix(in srgb, var(--c) 70%, transparent); transform-origin: 0 50%; transform: rotate(var(--a)); animation: omBolt .74s ease-out both; pointer-events: none; }
 
 /* みくじ筒 */
@@ -62,6 +62,8 @@
 .om-push { max-width: 320px !important; }
 .om-iv-tube { display: block; width: 104px; margin: 8px auto 4px; padding: 0; border: 0; background: none; line-height: 0; transform-origin: 50% 90%; animation: omAsk 1.5s ease-in-out infinite; } .om-iv-tube img { width: 100%; height: auto; } #omInvite { background: rgba(60, 24, 50, .62); } #omHome img { width: 38px; margin: 0 6px; }
 
+#omCap .om-nm { font-style: normal; white-space: nowrap; }
+@keyframes omWave { from { transform: rotate(-36deg); } to { transform: rotate(-10deg); } }
 @keyframes omTurn { to { transform: rotate(360deg); } }
 @keyframes omDrift { to { transform: translate(3cqw, 1cqw); } }
 @keyframes omQuake { from { translate: -.7cqw .3cqw; } to { translate: .7cqw -.3cqw; } }
