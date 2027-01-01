@@ -34,17 +34,17 @@ const RD = Date, off = new RD(D).getTime() - RD.now(); window.Date = class exten
 /* ログインの自動更新（../portal/lib/techo-google.js の renew）：見えない枠の中では、結果を親の画面に渡してすぐ止まる */
 if (self !== top && /[#&](access_token|error)=/.test(location.hash) && /[#&]state=techoframe_/.test(location.hash)) { parent.postMessage({ type: 'techo-gauth', hash: location.hash }, location.origin); window.stop(); }
 </script>
-<link rel="stylesheet" href="omikuji-check/css/style.css?v=202701010011">
-<link rel="stylesheet" href="omikuji-check/css/trophy.css?v=202701010011">
-<link rel="stylesheet" href="omikuji-check/css/guests.css?v=202701010011">
-<link rel="stylesheet" href="omikuji-check/css/recital.css?v=202701010011">
-<link rel="stylesheet" href="omikuji-check/css/party.css?v=202701010011">
-<link rel="stylesheet" href="omikuji-check/css/omikuji.css?v=202701010011">
+<link rel="stylesheet" href="omikuji-check/css/style.css?v=202701010015">
+<link rel="stylesheet" href="omikuji-check/css/trophy.css?v=202701010015">
+<link rel="stylesheet" href="omikuji-check/css/guests.css?v=202701010015">
+<link rel="stylesheet" href="omikuji-check/css/recital.css?v=202701010015">
+<link rel="stylesheet" href="omikuji-check/css/party.css?v=202701010015">
+<link rel="stylesheet" href="omikuji-check/css/omikuji.css?v=202701010015">
 <!-- 楽譜描画：VexFlow 5（MIT）。バージョン固定 -->
 <script defer src="https://cdn.jsdelivr.net/npm/vexflow@5.12.0/build/cjs/vexflow-bravura.js"></script>
 <!-- Google ログインとドライブ読み書き：たろうさんの他のサイトと共通の部品（portal リポジトリ） -->
 <script defer src="../portal/lib/techo-google.js?v=2"></script>
-<script type="module" src="omikuji-check/js/app.js?v=202701010011"></script>
+<script type="module" src="omikuji-check/js/app.js?v=202701010015"></script>
 </head>
 <body>
 <div class="bg-deco" aria-hidden="true"></div>

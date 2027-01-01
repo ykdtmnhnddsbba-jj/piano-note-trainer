@@ -57,11 +57,13 @@
 .om-shout { position: absolute; padding: .8cqw 2.6cqw; border-radius: 4cqw; border: .6cqw solid var(--c); background: #fff; color: #33305e; font-size: max(12px, 4cqw); font-weight: 900; line-height: 1.35; white-space: nowrap; transform: translate(-50%, -50%); animation: omShout 1.5s cubic-bezier(.2, 1.4, .4, 1) both; box-shadow: 0 .6cqw 1.4cqw rgba(40, 30, 90, .28); }
 
 /* 下の言葉 */
-#omCap { position: relative; z-index: 4; width: 100%; max-width: max(var(--bdw), 340px); min-height: 176px; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#3a2350, #1d1a46); }
+#omCap { display: flex; flex-direction: column; position: relative; z-index: 4; width: 100%; max-width: max(var(--bdw), 340px); min-height: 176px; padding: 14px 20px max(16px, env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#3a2350, #1d1a46); }
 #omCap .bd-say.list { min-height: 0; } #omCap .bd-say.list > span { display: inline-block; text-align: left; white-space: pre-line; font-size: .92rem; line-height: 1.75; } #omCap .om-note { font-style: normal; font-size: 1.7em; line-height: 1; margin-right: .06em; color: var(--c); }
 .om-push { max-width: 320px !important; }
 .om-iv-tube { display: block; width: 104px; margin: 8px auto 4px; padding: 0; border: 0; background: none; line-height: 0; transform-origin: 50% 90%; animation: omAsk 1.5s ease-in-out infinite; } .om-iv-tube img { width: 100%; height: auto; } #omInvite { background: rgba(60, 24, 50, .62); } #omHome img { width: 38px; margin: 0 6px; }
 
+#omCap .bd-btns { margin-top: auto; }   /* 言葉の長さがかわっても、ボタンは動かない */
+.om-tube:disabled { opacity: 1; }
 #omCap .om-nm { font-style: normal; white-space: nowrap; }
 @keyframes omWave { from { transform: rotate(-36deg); } to { transform: rotate(-10deg); } }
 @keyframes omTurn { to { transform: rotate(360deg); } }
