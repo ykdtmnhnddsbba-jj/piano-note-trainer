@@ -1,12 +1,12 @@
 /* お正月のおみくじの舞台を動かす：ごあいさつの窓 → 神社の舞台（筒をふる・最凶・7人が集まる・最強・いっしょに魔法・最高・ワーワー）→ ホームの入口
  * きまりと台本は omikuji.js、音は omikuji-fx.js。7人と舞台の並び・花火は、お祝いの日の舞台（party*.js）と同じ物を使う */
-import * as O from './omikuji.js?v=202701010011';
-import * as X from './omikuji-fx.js?v=202701010011';
-import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010011';
-import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010011';
-import { OMIKUJI_V } from './omikuji-data.js?v=202701010011';
-import { applause } from './recital-app.js?v=202701010011';
-import { pic } from './guests-ui.js?v=202701010011';
+import * as O from './omikuji.js?v=202701010015';
+import * as X from './omikuji-fx.js?v=202701010015';
+import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010015';
+import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010015';
+import { OMIKUJI_V } from './omikuji-data.js?v=202701010015';
+import { applause } from './recital-app.js?v=202701010015';
+import { pic } from './guests-ui.js?v=202701010015';
 
 const K_OMIKUJI = 'pnt_omikuji_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -96,7 +96,9 @@ export function createOmikuji(deps) {
   const flash = c => { const f = q('.bd-flash'); if (f) { f.style.setProperty('--c', c); again(f, 'on'); } };
   function say(who, text, btns = '', head = '') {
     const c = byId[who];
-    cap.innerHTML = `<p class="bd-say${text.includes('\n') ? ' list' : ''}">${c ? `<b style="--c:${c.color}">${c.name}</b>` : who ? `<b style="--c:#fff3c8">${who}</b>` : ''}<span></span></p>${btns ? `<div class="bd-btns">${btns}</div>` : ''}`;
+    const held = btns && cap.querySelector('.bd-btns');   // ボタンがもう出ていれば、作り直さない（つづけておす時に、おした分が消えないように）
+    const line = `<p class="bd-say${text.includes('\n') ? ' list' : ''}">${c ? `<b style="--c:${c.color}">${c.name}</b>` : who ? `<b style="--c:#fff3c8">${who}</b>` : ''}<span></span></p>`;
+    if (held) cap.querySelector('.bd-say').outerHTML = line; else cap.innerHTML = line + (btns ? `<div class="bd-btns">${btns}</div>` : '');
     const s = cap.querySelector('.bd-say > span'), n = nameNow();
     text.split(n).forEach((p, i) => { if (i) { const b = document.createElement('i'); b.className = 'om-nm'; b.textContent = n; s.append(b); } s.append(p); });   // 名前のとちゅうで、行をかえない
     if (head) { const h = document.createElement('i'); h.className = 'om-note'; h.style.setProperty('--c', c.color); h.textContent = head; s.prepend(h); }
@@ -234,9 +236,9 @@ export function createOmikuji(deps) {
   function push() {
     if (!scene.classList.contains('push') || count >= O.PUSHES) return;
     const [id, s] = O.PUSH[count], c = byId[id]; count++;
-    bolt(id); power(count); say(id, t(s), count < O.PUSHES ? '<button class="btn-primary bd-blow om-push" data-om="push">★ もっとおくる！</button>' : '');
+    bolt(id); power(count); say(id, t(s), count < O.PUSHES ? ' ' : '');
     scene.style.setProperty('--k', count / O.PUSHES);
-    if (count < O.PUSHES) { const b = cap.querySelector('.om-push'); if (b) b.focus({ preventScroll: true }); }
+    if (count < O.PUSHES) cap.querySelector('.om-push').textContent = '★ もっとおくる！';
     else { face('happy'); set('push', false); at(1500, best); }
   }
   async function best() {
@@ -308,7 +310,7 @@ export function createOmikuji(deps) {
     else if (a === 'skip') skip();
     else if (a === 'mute') { muted = !muted; if (muted) { if (deps.piano.stopAll) deps.piano.stopAll(.1); endCheer(); const s = synth(); if (s) s.cancel(); } b.textContent = muted ? '🔇' : '🔊'; b.setAttribute('aria-label', muted ? '音を出す' : '音を消す'); }
     else if (a === 'act' && scene.classList.contains('free')) wish(b.dataset.id);
-    else if (hit('#omScene') && scene.classList.contains('push')) push();   // 舞台のどこをおしても、魔法がとぶ
+    else if (hit('#omStage') && scene.classList.contains('push')) push();   // 舞台のどこをおしても、魔法がとぶ
     else if (hit('#omStage')) { const w = waiters.find(x => x.tap); if (w) w.done(); }
   });
   if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (fx) fit(); });

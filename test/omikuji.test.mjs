@@ -58,8 +58,8 @@ test('はじめから終わりまで：最凶 → みんなの魔法で最強 �
   for (let i = 0; i < O.SHAKES; i++) press('shake');
   await until(() => slip('kyo'), '最凶'); await until(() => slip('kyou'), '最強'); assert.equal(document.querySelectorAll('.bd-act.in').length, 7);
   await until(() => cls('push'), 'いっしょに魔法'); assert.equal(memo().seen, undefined); assert.ok(!slip('kou'), 'おすまでは、最高にならない');
-  for (let i = 0; i < O.PUSHES; i++) press('push');
-  await until(() => slip('kou'), '最高'); await until(() => cls('free'), 'さいご');
+  const btn = $('.om-push'); for (let i = 0; i < O.PUSHES; i++) { assert.equal($('.om-push'), btn, 'つづけておしても、同じボタンのまま'); press('push'); }
+  assert.equal($('.om-push'), null); await until(() => slip('kou'), '最高'); await until(() => cls('free'), 'さいご');
   const all = s.words.join('\n'); assert.match(all, /<b>花のために、みんな、いくぞーっ/); assert.match(all, /<b>花の今年の運勢は、最高/); assert.ok(!/\{name\}/.test(all + $('#omStage').textContent));
   for (const c of CAST) assert.ok(all.includes(c.name + O.SPELL[c.id][0]), c.name);
   assert.equal($('.om-head b').textContent, '<b>花の'); assert.ok(s.spoken.includes('はなのために、みんな、いくぞー！')); assert.ok(s.spoken.includes('はなの、今年の運勢は、さいこうー！'));
