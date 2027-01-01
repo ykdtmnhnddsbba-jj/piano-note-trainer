@@ -1,12 +1,12 @@
 /* お正月のおみくじの舞台を動かす：ごあいさつの窓 → 神社の舞台（筒をふる・最凶・7人が集まる・最強・いっしょに魔法・最高・ワーワー）→ ホームの入口
  * きまりと台本は omikuji.js、音は omikuji-fx.js。7人と舞台の並び・花火は、お祝いの日の舞台（party*.js）と同じ物を使う */
-import * as O from './omikuji.js?v=202701010015';
-import * as X from './omikuji-fx.js?v=202701010015';
-import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010015';
-import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010015';
-import { OMIKUJI_V } from './omikuji-data.js?v=202701010015';
-import { applause } from './recital-app.js?v=202701010015';
-import { pic } from './guests-ui.js?v=202701010015';
+import * as O from './omikuji.js?v=202701010017';
+import * as X from './omikuji-fx.js?v=202701010017';
+import { CAST, byId, needsYomi, nameSize } from './party.js?v=202701010017';
+import { createFx, drumroll, boom, SEVEN } from './party-fx.js?v=202701010017';
+import { OMIKUJI_V } from './omikuji-data.js?v=202701010017';
+import { applause } from './recital-app.js?v=202701010017';
+import { pic } from './guests-ui.js?v=202701010017';
 
 const K_OMIKUJI = 'pnt_omikuji_v1';   // { seen: 見終わった年, yomi: 声で呼ぶ時の読みかた }（この端末だけ。同期しない）
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -284,7 +284,7 @@ export function createOmikuji(deps) {
   /* とばす：いっしょに魔法をかける場面まで進む（いちばんのところは、とばさない） */
   function skip() {
     if (!q('.bd-front')) return;
-    run++; hush(); scene.className = 'bd-scene m-kyou slip henshin'; cap.innerHTML = ''; gather(); slip('kyou'); power(0);
+    run++; hush(); scene.className = 'bd-scene m-kyou slip henshin'; cap.innerHTML = ''; q('.om-tube').disabled = true; gather(); slip('kyou'); power(0);
     askPush();
   }
 
