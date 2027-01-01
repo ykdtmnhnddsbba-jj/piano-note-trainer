@@ -1,29 +1,30 @@
 /* Piano Note Trainer — 画面とアプリの流れ */
-import * as T from './theory.js?v=202612302254';
-import * as Q from './quiz.js?v=202612302254';
-import * as S from './store.js?v=202612302254';
-import { renderQuestion, viewFor } from './staff.js?v=202612302254';
-import { VoiceAnswer, speechSupported } from './speech.js?v=202612302254';
-import * as ST from './stats.js?v=202612302254';
-import { DriveSync, trimRead } from './sync.js?v=202612302254';
-import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202612302254';
-import * as G from './gachan.js?v=202612302254';
-import * as SH from './shop.js?v=202612302254';
-import { createTrophies } from './trophy-app.js?v=202612302254';
-import { createRecitals } from './recital-app.js?v=202612302254';
-import { createParty } from './party-app.js?v=202612302254';
-import * as GD from './garden.js?v=202612302254';
-import { createGuests } from './guests-app.js?v=202612302254';
-import * as RM from './room.js?v=202612302254';
-import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202612302254';
-import * as FX from './sparkle.js?v=202612302254';
-import * as PF from './profile.js?v=202612302254';
-import * as LT from './letter.js?v=202612302254';
-import * as QU from './quest.js?v=202612302254';
-import { LINES, songOf } from './gachan-lines.js?v=202612302254';
-import * as K from './keyboard.js?v=202612302254';
-import { PianoMic, micSupported } from './mic.js?v=202612302254';
-import { Piano } from './audio.js?v=202612302254';
+import * as T from './theory.js?v=202701010003';
+import * as Q from './quiz.js?v=202701010003';
+import * as S from './store.js?v=202701010003';
+import { renderQuestion, viewFor } from './staff.js?v=202701010003';
+import { VoiceAnswer, speechSupported } from './speech.js?v=202701010003';
+import * as ST from './stats.js?v=202701010003';
+import { DriveSync, trimRead } from './sync.js?v=202701010003';
+import { MidiInput, midiSupported, judgeKey, letterOfMidi, octaveOfMidi } from './midi.js?v=202701010003';
+import * as G from './gachan.js?v=202701010003';
+import * as SH from './shop.js?v=202701010003';
+import { createTrophies } from './trophy-app.js?v=202701010003';
+import { createRecitals } from './recital-app.js?v=202701010003';
+import { createParty } from './party-app.js?v=202701010003';
+import { createOmikuji } from './omikuji-app.js?v=202701010003';
+import * as GD from './garden.js?v=202701010003';
+import { createGuests } from './guests-app.js?v=202701010003';
+import * as RM from './room.js?v=202701010003';
+import { createGachanUi, thumb, fitThumbs } from './gachan-ui.js?v=202701010003';
+import * as FX from './sparkle.js?v=202701010003';
+import * as PF from './profile.js?v=202701010003';
+import * as LT from './letter.js?v=202701010003';
+import * as QU from './quest.js?v=202701010003';
+import { LINES, songOf } from './gachan-lines.js?v=202701010003';
+import * as K from './keyboard.js?v=202701010003';
+import { PianoMic, micSupported } from './mic.js?v=202701010003';
+import { Piano } from './audio.js?v=202701010003';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -126,12 +127,13 @@ function show(id, { menu = MENU_OF[id] || 'btnGoHome' } = {}) {
     // もどる先：結果の画面や、メニューの画面（成績など）から開いた時は、そこへ。ほかはホームへ
     if (prev === 'rcStage') recitals.stop();
     if (prev === 'bdStage') party.stop();
+    if (prev === 'omStage') omikuji.stop();
     if (id === 'certOverlay') cameFrom = 'recitalOverlay';
     else if (isPage(id)) cameFrom = prev === 'result' || (MENU_OF[prev] && !MENU_OF[id]) ? prev : 'home';
   }
   screen = id;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  $('#menu').hidden = id === 'play' || id === 'rcStage' || id === 'bdStage';   // 練習中と、発表会のステージだけは、押しまちがいで止まらないように出さない
+  $('#menu').hidden = id === 'play' || id === 'rcStage' || id === 'bdStage' || id === 'omStage';   // 練習中と、発表会のステージだけは、押しまちがいで止まらないように出さない
   $$('#menu .menu-item').forEach(b => (b.id === menu ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   const back = $(`#${id} [data-back]`);
   if (back) back.hidden = !!MENU_OF[id] && cameFrom === 'home';
@@ -147,8 +149,9 @@ function arriveHome() {
   if (homeStale) { homeStale = false; renderHome(); return; }
   homeNews();
 }
-/* ホームのお知らせを、1つずつ順に：ログインボーナス → お祝いの日の招待状 → 手紙・トロフィー・お客さん */
-function homeNews() { if (!tryBonus() && !party.check()) { tryDeliverDaily(); checkTrophies(); } }
+/* ホームのお知らせを、1つずつ順に：ログインボーナス → お祝いの日の招待状・お正月のおみくじ → 手紙・トロフィー・お客さん */
+const showTurn = () => party.turn() || omikuji.turn();
+function homeNews() { if (!tryBonus() && !party.check() && !omikuji.check()) { tryDeliverDaily(); checkTrophies(); } }
 function goBack() { if (isPage(screen)) show(cameFrom); }
 
 const inHistory = () => { try { return !!(history.state && history.state.pntAway); } catch { return false; } };
@@ -176,7 +179,7 @@ window.addEventListener('popstate', () => {
 
 function openSheets() { return $$('.sheet-overlay').filter(o => !o.hidden); }
 /* ログインボーナスの窓だけは、「受け取る」でしか閉じない（外側のタップ・Esc・端末の「戻る」では閉じない） */
-const canClose = o => o.id !== 'bonusOverlay' && o.id !== 'bdInvite';   // お祝いの招待状も、「あとで見る」でとじる
+const canClose = o => o.id !== 'bonusOverlay' && o.id !== 'bdInvite' && o.id !== 'omInvite';   // お祝いの招待状とお正月のごあいさつも、「あとで」でとじる
 function closeSheets() { openSheets().filter(canClose).forEach(o => (o.hidden = true)); }
 $$('.sheet-overlay').forEach(o => {
   o.addEventListener('click', e => { if (canClose(o) && (e.target === o || e.target.closest('[data-close]'))) o.hidden = true; });
@@ -453,7 +456,7 @@ function renderGachan() {
   if (line && line.levelUp) gcJump();
   if (!devMode() && seen !== lv.level) { settings.gachanSeen = lv.level; persistSettings(); }
   renderLetterBtn();
-  party.renderHome();
+  party.renderHome(); omikuji.renderHome();
   homeNews();
 }
 
@@ -637,7 +640,7 @@ let arriveShown = false, arriveTimer = 0;
 function hideArrive() { $('#letterArrive').hidden = true; }
 function tryDeliverDaily(force = false) {
   const today = S.localDate();
-  if (arriveShown || !$('#home').classList.contains('on') || bonusTurn() || party.turn()) return;
+  if (arriveShown || !$('#home').classList.contains('on') || bonusTurn() || showTurn()) return;
   if (!devMode() && settings.dailyLetterDay === today) return;
   // ドライブにつないでいるときは、同期が終わるまで少し待つ（最長8秒）。待ちきれなければ、空いた日のことを書かない手紙にする
   if (!force && syncUncertain()) {
@@ -708,7 +711,7 @@ const trophies = createTrophies({
   },
   figure: face => GD.figureHtml({ wear: wearNow(), face, faces: [face] }),
   onHome: () => $('#home').classList.contains('on') || $('#result').classList.contains('on'),
-  wait: () => bonusTurn() || party.turn() || drive.state === 'busy' || (syncUncertain() && performance.now() < 8000),   // ほかの端末の分がとどくのを、少しだけ待つ
+  wait: () => bonusTurn() || showTurn() || drive.state === 'busy' || (syncUncertain() && performance.now() < 8000),   // ほかの端末の分がとどくのを、少しだけ待つ
   party: () => FX.confetti({ n: 28 }),
   onNotes: () => { if ($('#home').classList.contains('on')) renderGachan(); },
 });
@@ -727,14 +730,16 @@ function startRecital(program, run) {
 }
 let trophyTimer = null;
 function checkTrophies(ms = 400) { clearTimeout(trophyTimer); trophyTimer = setTimeout(() => { if (trophies.waiting()) return checkTrophies(1500); notesNow(); guests.check(); trophies.check(); }, ms); }
-/* ---------- お祝いの日の舞台（party-app.js） ---------- */
-const party = createParty({
+/* ---------- お祝いの日の舞台（party-app.js）・お正月のおみくじの舞台（omikuji-app.js） ---------- */
+const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stageDeps = {
   day: () => S.localDate(), dev: devMode, name: () => LT.cleanName(settings.letterName), show: id => show(id), on: () => screen, piano, volume: () => settings.volume,
   saveName: v => { const n = LT.cleanName(v); if (n && !devMode()) { settings.letterName = n; persistSettings(); } return n; },   // 開発者モードでは、設定に書かない
-  figure: () => GD.figureHtml({ wear: { T: 'stage' }, faces: ['smile', 'happy', 'surprise'] }),
-  ready: () => !bonusTurn() && !drive.booting && !openSheets().length, closed: () => homeNews(),
-  reduced: () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-});
+  ready: () => !bonusTurn() && !drive.booting && !openSheets().length, closed: () => homeNews(), reduced: reducedMotion,
+};
+const party = createParty({ ...stageDeps, figure: () => GD.figureHtml({ wear: { T: 'stage' }, faces: ['smile', 'happy', 'surprise'] }) });
+const OM_FACES = ['smile', 'normal', 'happy', 'surprise', 'sad'];
+const omikuji = createOmikuji({ ...stageDeps, figures: () => [{ H: 'kadomatsu-pin', G: 'sensu' }, { H: 'kadomatsu-pin', C: 'royalcape', G: 'starwand' }].map(wear => GD.figureHtml({ wear, faces: OM_FACES })) });
 /* 開いたまま日付がかわった時：もどってきたら、きょうのホームにする */
 let shownDay = S.localDate();
 document.addEventListener('visibilitychange', () => { if (document.hidden || shownDay === S.localDate()) return; shownDay = S.localDate(); if (screen === 'home') renderHome(); });
